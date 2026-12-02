@@ -1,0 +1,39 @@
+muir 2
+mode program
+environment "env"
+profile "profile"
+types 1
+type t0 intrinsic int
+
+entry "$entry" t0 bb0 slots 2 blocks 1 lifetime-regions 1 exception-regions 0 {
+  lifetime-region lr0 parent none entry bb0
+  slot %0 temporary t0 mutable region lr0
+  slot %1 local t0 readonly region lr0
+  block bb0 region lr0 instructions 2 {
+    ins constant 0 1 %0 t0 int 21
+    ins user-call 1 1 %1 "user.double" t0 [%0]
+    term return 2 1 %1
+  }
+}
+users 1
+
+user "user.double" t0 bb0 slots 2 blocks 1 lifetime-regions 1 exception-regions 0 {
+  lifetime-region lr0 parent none entry bb0
+  slot %0 parameter t0 readonly region lr0
+  slot %1 local t0 mutable region lr0
+  block bb0 region lr0 instructions 1 {
+    ins binary 3 1 %1 add %0 %0
+    term return 4 1 %1
+  }
+}
+
+attributes 7 {
+  attribute function entry qualified-source-name { "sample.main" }
+  attribute function entry source-name { "main" }
+  attribute slot entry %1 source-name { "answer" }
+  attribute function user "user.double" qualified-source-name { "sample.double" }
+  attribute function user "user.double" source-name { "double" }
+  attribute slot user "user.double" %0 source-name { "value" }
+  attribute slot user "user.double" %1 source-name { "result" }
+}
+end

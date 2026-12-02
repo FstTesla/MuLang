@@ -1524,7 +1524,7 @@ public sealed class LanguageServerTests
             values,
             Is.EqualTo(
                 [
-                    "*(variable)* missing: &lt;unresolved&gt;",
+                    "*(variable)* missing: ‹unresolved›",
                     "*(variable)* key: string",
                     "*(operator)* &gt;(int, int): bool",
                 ]
@@ -1626,6 +1626,9 @@ public sealed class LanguageServerTests
             {"jsonrpc":"2.0","id":4,"method":"textDocument/hover","params":{"textDocument":{"uri":"file:///test.mu"},"position":{"line":0,"character":13}}}
             """,
             """
+            {"jsonrpc":"2.0","id":5,"method":"mulang/quickInfo","params":{"textDocument":{"uri":"file:///test.mu"},"position":{"line":0,"character":13}}}
+            """,
+            """
             {"jsonrpc":"2.0","id":2,"method":"shutdown"}
             """,
             """
@@ -1642,6 +1645,11 @@ public sealed class LanguageServerTests
                 message.TryGetProperty("id", out JsonElement id) &&
                 id.GetInt32() == 4
         ).GetProperty("result");
+        JsonElement quickInfo = output.Single(
+            static message =>
+                message.TryGetProperty("id", out JsonElement id) &&
+                id.GetInt32() == 5
+        ).GetProperty("result").GetProperty("items")[0];
 
         using (Assert.EnterMultipleScope())
         {
@@ -1650,14 +1658,22 @@ public sealed class LanguageServerTests
                     .GetProperty("contents")
                     .GetProperty("value")
                     .GetString(),
-                Is.EqualTo("[variable] value: <unresolved>")
+                Is.EqualTo("[variable] value: ‹unresolved›")
             );
             Assert.That(
                 missingHover
                     .GetProperty("contents")
                     .GetProperty("value")
                     .GetString(),
-                Is.EqualTo("[variable] missing: <unresolved>")
+                Is.EqualTo("[variable] missing: ‹unresolved›")
+            );
+            Assert.That(quickInfo.GetProperty("content").GetString(), Is.EqualTo("missing: ‹unresolved›"));
+            Assert.That(
+                quickInfo.GetProperty("parts").EnumerateArray().Any(
+                    static part => part.GetProperty("kind").GetString() == "text" &&
+                        part.GetProperty("text").GetString() == "‹unresolved›"
+                ),
+                Is.True
             );
         }
     }
@@ -1752,7 +1768,7 @@ public sealed class LanguageServerTests
             Is.EqualTo(
                 [
                     "[literal] 1: int",
-                    "[function] missing(...): <unresolved>",
+                    "[function] missing(...): ‹unresolved›",
                     "[literal] 2: int",
                     "[variable] key: string",
                     "[property] dynamic: unknown?",
@@ -4259,7 +4275,7 @@ public sealed class LanguageServerTests
             );
             Assert.That(
                 MuIrResponse(output, 10).GetProperty("contents").GetProperty("value").GetString(),
-                Does.Contain(visualStudio ? "result" : "input").And.Contain("%0").And.Contain("int")
+                Is.EqualTo(visualStudio ? "[local variable] result: int" : "[local variable] input: int")
             );
             Assert.That(MuIrResponse(output, 11).GetProperty("items")[0].GetProperty("parts").GetArrayLength(), Is.GreaterThan(1));
             Assert.That(MuIrResponse(output, 12).GetProperty("uri").GetString(), Is.EqualTo("file:///test.muir"));
@@ -4280,21 +4296,27 @@ public sealed class LanguageServerTests
         }
     }
 
-    [TestCase("complete.muir", "slot ", "%0", "local variable", "%0: int [input]")]
-    [TestCase("complete.muir", "slot ", "%2", "temporary variable", "%2: int?")]
-    [TestCase("complete.muir", "slot ", "%11", "local variable", "%11 readonly: int [result]")]
-    [TestCase("complete.muir", "slot ", "%0 parameter", "parameter", "%0 readonly: int [value]")]
-    [TestCase("diagnostic-attributes-v2.muir", "slot ", "%0", "local variable", "%0: int [result]")]
-    [TestCase("exception-regions-v2.muir", "block ", "bb0", "block", "bb0")]
-    [TestCase("exception-regions-v2.muir", "lifetime-region ", "lr0", "lifetime region", "lr0")]
-    [TestCase("exception-regions-v2.muir", "lifetime-region ", "lr1", "lifetime region", "lr1")]
-    [TestCase("exception-regions-v2.muir", "exception-region ", "er0", "exception region", "er0")]
+    [TestCase("complete.muir", "slot ", "%0", "local variable", "input: int", "variable")]
+    [TestCase("complete.muir", "slot ", "%2", "temporary variable", "%2: int?", "variable")]
+    [TestCase("complete.muir", "slot ", "%11", "local variable", "result$: int", "variable")]
+    [TestCase("complete.muir", "slot ", "%0 parameter", "parameter", "value$: int", "parameter")]
+    [TestCase("complete.muir", "user ", "\"user.call\"", "function", "\"user.call\"(value$: int): void", "function")]
+    [TestCase("diagnostic-attributes-v2.muir", "slot ", "%0", "local variable", "result: int", "variable")]
+    [TestCase("diagnostic-attributes-v2.muir", "entry ", "\"$entry\"", "function", "main(): int", "function")]
+    [TestCase("user-function-names-v2.muir", "user ", "\"user.double\"", "function", "double(value$: int): int", "function")]
+    [TestCase("user-function-names-v2.muir", "slot ", "%0 parameter", "parameter", "value$: int", "parameter")]
+    [TestCase("user-function-names-v2.muir", "slot ", "%1 local t0 mutable", "local variable", "result: int", "variable")]
+    [TestCase("exception-regions-v2.muir", "block ", "bb0", "block", "bb0", "label")]
+    [TestCase("exception-regions-v2.muir", "lifetime-region ", "lr0", "lifetime region", "lr0", "label")]
+    [TestCase("exception-regions-v2.muir", "lifetime-region ", "lr1", "lifetime region", "lr1", "label")]
+    [TestCase("exception-regions-v2.muir", "exception-region ", "er0", "exception region", "er0", "label")]
     public async Task MuIrQuickInfoUsesSpecificCategoriesWithoutStructuralDetails(
         string fixture,
         string prefix,
         string identifier,
         string category,
-        string content
+        string content,
+        string identifierKind
     )
     {
         string source = ReadMuIrFixture(fixture);
@@ -4323,10 +4345,58 @@ public sealed class LanguageServerTests
             );
             Assert.That(item.GetProperty("category").GetString(), Is.EqualTo(category));
             Assert.That(item.GetProperty("content").GetString(), Is.EqualTo(content));
+            Assert.That(item.GetProperty("parts")[0].GetProperty("kind").GetString(), Is.EqualTo(identifierKind));
+            Assert.That(
+                item.GetProperty("parts").EnumerateArray()
+                    .Where(static part => part.GetProperty("text").GetString() == "$")
+                    .Select(static part => part.GetProperty("kind").GetString()),
+                Has.All.EqualTo("operator")
+            );
             Assert.That(
                 string.Concat(item.GetProperty("parts").EnumerateArray().Select(static part => part.GetProperty("text").GetString())),
                 Is.EqualTo(content)
             );
+        }
+    }
+
+    [TestCase("double", null, "double")]
+    [TestCase(null, "sample.double", "sample.double")]
+    [TestCase(null, null, "\"user.double\"")]
+    public void MuIrQuickInfoFallsBackToQualifiedAndInternalNames(
+        string? sourceName,
+        string? qualifiedSourceName,
+        string functionName
+    )
+    {
+        string source = ReadMuIrFixture("user-function-names-v2.muir");
+        IList<string> attributes = new List<string>();
+
+        if (sourceName is not null)
+        {
+            attributes.Add($"  attribute function user \"user.double\" source-name {{ \"{sourceName}\" }}");
+        }
+
+        if (qualifiedSourceName is not null)
+        {
+            attributes.Add($"  attribute function user \"user.double\" qualified-source-name {{ \"{qualifiedSourceName}\" }}");
+        }
+
+        source = $"{source[..source.IndexOf("attributes ", StringComparison.Ordinal)]}attributes {attributes.Count} {{\n{string.Join("\n", attributes)}\n}}\nend\n";
+        MuIrEditorDocument projection = new (source, SourceText.From(source));
+        int functionPosition = source.IndexOf("user \"user.double\"", StringComparison.Ordinal) + "user ".Length;
+        int parameterPosition = source.IndexOf("slot %0 parameter", StringComparison.Ordinal) + "slot ".Length;
+        EditorHoverItem function = projection.Occurrences.Single(
+            occurrence => occurrence.Span.Start == functionPosition
+        ).HoverItems.Single();
+        EditorHoverItem parameter = projection.Occurrences.Single(
+            occurrence => occurrence.Span.Start == parameterPosition
+        ).HoverItems.Single();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(function.Content, Is.EqualTo($"{functionName}(%0$: int): int"));
+            Assert.That(parameter.Content, Is.EqualTo("%0$: int"));
+            Assert.That(parameter.Parts[0].Kind, Is.EqualTo(SemanticHoverPartKind.Parameter));
         }
     }
 
@@ -4336,8 +4406,8 @@ public sealed class LanguageServerTests
     [TestCase("complete.muir", "type ", "t9", "t9: { items: number[]$ }", "number")]
     [TestCase("complete.muir", "type ", "t6", "t6: @{\n  label?: string,\n  value: int\n}", "string,int")]
     [TestCase("complete.muir", "slot ", "%6", "%6: @{\n  label?: string,\n  value: int\n}", "string,int")]
-    [TestCase("complete.muir", "slot ", "%0", "%0: int [input]", "int")]
-    [TestCase("complete.muir", "user ", "\"user.call\"", "\"user.call\"(%0: int [value]): void", "int,void")]
+    [TestCase("complete.muir", "slot ", "%0", "input: int", "int")]
+    [TestCase("complete.muir", "user ", "\"user.call\"", "\"user.call\"(value$: int): void", "int,void")]
     [TestCase("recursive-types-v2.muir", "type ", "t1", "t1: {\n  next$?: t1,\n  payload: primitive\n} [Node]", "primitive")]
     [TestCase("recursive-types-v2.muir", "slot ", "%2", "%2: {\n  next$?: t1,\n  payload: primitive\n}", "primitive")]
     [TestCase("recursive-types-v2.muir", "entry ", "\"$entry\"", "\"$entry\"(): {\n  next$?: t1,\n  payload: primitive\n}", "primitive")]

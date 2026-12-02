@@ -77,6 +77,12 @@ Fold ranges include their closing delimiters. `lineFoldingOnly` omits character
 positions and includes the closing line. The existing semantic-token indices
 remain unchanged; the appended
 `label` classification covers blocks and regions (`label name` in Visual Studio).
+Classified Quick Info uses the same label classification for these identifiers.
+Slot signatures use the source name when available, otherwise the MuIR `%`
+identifier, followed by the colon and type. Read-only slots append `$` directly
+to the displayed name, classified as an operator. This format also applies to
+parameters within function signatures. Function signatures prefer the simple
+source name, then the qualified source name, then the quoted MuIR identifier.
 
 Pair this with the
 [MuIR TextMate grammar](https://github.com/FstTesla/MuLang/blob/main/src/MuLang.VisualStudio/Grammars/MuIR.tmLanguage.json)

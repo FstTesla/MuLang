@@ -162,6 +162,7 @@ internal sealed class MuLangQuickInfoSource : IAsyncQuickInfoSource
             "function" => "method name",
             "type" => "class name",
             "property" => "property name",
+            "label" => "label name",
             "string" => "string",
             "number" => "number",
             "operator" => "operator",

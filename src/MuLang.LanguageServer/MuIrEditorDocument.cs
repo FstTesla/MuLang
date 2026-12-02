@@ -148,9 +148,17 @@ internal sealed class MuIrEditorDocument : EditorDocument
             MuIrSymbolKind.Type => SemanticHoverPartKind.Type,
             MuIrSymbolKind.Function => SemanticHoverPartKind.Function,
             MuIrSymbolKind.Slot when slot?.Kind == IrSlotKind.Parameter => SemanticHoverPartKind.Parameter,
+            MuIrSymbolKind.Block or MuIrSymbolKind.LifetimeRegion or MuIrSymbolKind.ExceptionRegion => SemanticHoverPartKind.Label,
             _ => SemanticHoverPartKind.Variable,
         };
-        parts.Add(new EditorHoverPart(partKind, Identifier(occurrence)));
+        string name = occurrence.Kind switch
+        {
+            MuIrSymbolKind.Function when program.Attributes.TryGetFunction(occurrence.Id, out IrFunctionAttributes? functionAttributes) =>
+                functionAttributes.SourceName ?? functionAttributes.QualifiedSourceName ?? Identifier(occurrence),
+            MuIrSymbolKind.Slot when function is not null && slot is not null => SlotName(function, slot),
+            _ => Identifier(occurrence),
+        };
+        parts.Add(new EditorHoverPart(partKind, name));
 
         switch (occurrence.Kind)
         {
@@ -180,45 +188,41 @@ internal sealed class MuIrEditorDocument : EditorDocument
                     }
 
                     IrSlot parameter = parameters[index];
-                    parts.Add(new EditorHoverPart(SemanticHoverPartKind.Parameter, $"%{parameter.Id}"));
-                    AddType(parameter.Type);
-
-                    if (program.Attributes.TryGetSlot(function.Id, parameter.Id, out IrSlotAttributes? attributes))
-                    {
-                        AddName(attributes.SourceName);
-                    }
+                    parts.Add(new EditorHoverPart(SemanticHoverPartKind.Parameter, SlotName(function, parameter)));
+                    AddSlotDetails(parameter);
                 }
 
                 parts.Add(new EditorHoverPart(SemanticHoverPartKind.Punctuation, ")"));
                 AddType(function.ReturnType);
-
-                if (program.Attributes.TryGetFunction(function.Id, out IrFunctionAttributes? functionAttributes))
-                {
-                    AddName(functionAttributes.QualifiedSourceName ?? functionAttributes.SourceName);
-                }
 
                 break;
             }
 
             case MuIrSymbolKind.Slot when slot is not null && function is not null:
             {
-                if (slot.Mutability == IrSlotMutability.ReadOnly)
-                {
-                    parts.Add(new EditorHoverPart(SemanticHoverPartKind.Operator, " readonly"));
-                }
-
-                AddType(slot.Type);
-
-                if (program.Attributes.TryGetSlot(function.Id, slot.Id, out IrSlotAttributes? attributes))
-                {
-                    AddName(attributes.SourceName);
-                }
-
+                AddSlotDetails(slot);
                 break;
             }
         }
 
         return new EditorHoverItem(category, [ .. parts ]);
+
+        string SlotName(IrFunction owner, IrSlot value)
+        {
+            return program.Attributes.TryGetSlot(owner.Id, value.Id, out IrSlotAttributes? attributes)
+                ? attributes.SourceName ?? $"%{value.Id}"
+                : $"%{value.Id}";
+        }
+
+        void AddSlotDetails(IrSlot value)
+        {
+            if (value.Mutability == IrSlotMutability.ReadOnly)
+            {
+                parts.Add(new EditorHoverPart(SemanticHoverPartKind.Operator, "$"));
+            }
+
+            AddType(value.Type);
+        }
 
         void AddType(TypeSymbol type)
         {
@@ -233,11 +237,11 @@ internal sealed class MuIrEditorDocument : EditorDocument
             }
         }
 
-        void AddName(string? name)
+        void AddName(string? sourceName)
         {
-            if (!string.IsNullOrEmpty(name))
+            if (!string.IsNullOrEmpty(sourceName))
             {
-                parts.Add(new EditorHoverPart(SemanticHoverPartKind.Text, $" [{name}]"));
+                parts.Add(new EditorHoverPart(SemanticHoverPartKind.Text, $" [{sourceName}]"));
             }
         }
     }

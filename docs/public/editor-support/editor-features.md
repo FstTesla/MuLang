@@ -27,6 +27,8 @@ unavailable.
 Hover over a symbol to see its type or signature, including inferred types,
 read-only and optional modifiers, function parameters, and return types.
 Hover also provides type information for literals and supported operators.
+Generated type placeholders use U+2039 and U+203A delimiters:
+`‹unresolved›` and `‹null›`. Source text and operators retain their original characters.
 
 Visual Studio displays this information through Quick Info, with syntax
 coloring and multiline signatures where appropriate.

@@ -278,7 +278,12 @@ internal static class SymbolDisplay
                             TypeKind.ErrorRecovery or TypeKind.Null => SemanticHoverPartKind.Text,
                             _ => SemanticHoverPartKind.Keyword,
                         },
-                        type.DisplayName
+                        type.Kind switch
+                        {
+                            TypeKind.ErrorRecovery => "\u2039unresolved\u203A",
+                            TypeKind.Null => "\u2039null\u203A",
+                            _ => type.DisplayName,
+                        }
                     );
                     break;
                 }

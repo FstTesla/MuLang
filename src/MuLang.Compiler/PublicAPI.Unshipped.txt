@@ -1,1 +1,2 @@
 #nullable enable
+MuLang.Compiler.SemanticHoverPartKind.Label = 11 -> MuLang.Compiler.SemanticHoverPartKind

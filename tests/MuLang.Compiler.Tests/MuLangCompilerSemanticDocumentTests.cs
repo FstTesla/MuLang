@@ -663,7 +663,7 @@ public sealed class MuLangCompilerSemanticDocumentTests
         SemanticOccurrence missing = result.Occurrences.Single(
             static occurrence =>
                 occurrence.HoverContent ==
-                "[variable] missing: <unresolved>"
+                "[variable] missing: ‹unresolved›"
         );
 
         using (Assert.EnterMultipleScope())

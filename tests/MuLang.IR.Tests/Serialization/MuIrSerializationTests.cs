@@ -18,6 +18,7 @@ public sealed class MuIrSerializationTests
     [TestCase("exception-regions-v2.muir")]
     [TestCase("diagnostic-attributes-v2.muir")]
     [TestCase("recursive-types-v2.muir")]
+    [TestCase("user-function-names-v2.muir")]
     public void SharedAnalysisPreservesReaderOutputAndDocumentRanges(string fileName)
     {
         string text = File.ReadAllText(
@@ -187,6 +188,7 @@ public sealed class MuIrSerializationTests
     [TestCase("exception-regions-v2.muir")]
     [TestCase("diagnostic-attributes-v2.muir")]
     [TestCase("recursive-types-v2.muir")]
+    [TestCase("user-function-names-v2.muir")]
     public void CanonicalFixtureRemainsStable(string fileName)
     {
         string path = Path.Combine(

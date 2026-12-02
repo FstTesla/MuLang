@@ -35,4 +35,7 @@ public enum SemanticHoverPartKind
 
     /// <summary>Identifies signature punctuation.</summary>
     Punctuation,
+
+    /// <summary>Identifies a block or region label.</summary>
+    Label,
 }
