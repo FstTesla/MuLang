@@ -145,12 +145,13 @@ internal static class SymbolDisplay
 
     public static IReadOnlyList<SemanticHoverPart> Type(
         TypeSymbol type,
-        Func<ObjectTypeSymbol, string> getObjectTypeName
+        Func<ObjectTypeSymbol, string?> getObjectTypeName,
+        bool expandObject = false
     )
     {
         Builder builder = new (getObjectTypeName);
 
-        if (type is ObjectTypeSymbol value)
+        if (expandObject && type is ObjectTypeSymbol value)
         {
             builder.AppendObjectBody(value, 0);
         }
@@ -183,9 +184,9 @@ internal static class SymbolDisplay
     private sealed class Builder
     {
         private readonly IList<SemanticHoverPart> parts = new List<SemanticHoverPart>();
-        private readonly Func<ObjectTypeSymbol, string>? getObjectTypeName;
+        private readonly Func<ObjectTypeSymbol, string?>? getObjectTypeName;
 
-        public Builder(Func<ObjectTypeSymbol, string>? getObjectTypeName = null)
+        public Builder(Func<ObjectTypeSymbol, string?>? getObjectTypeName = null)
         {
             this.getObjectTypeName = getObjectTypeName;
         }
@@ -259,7 +260,15 @@ internal static class SymbolDisplay
 
                 case ObjectTypeSymbol value when getObjectTypeName is not null:
                 {
-                    Add(SemanticHoverPartKind.Type, getObjectTypeName(value));
+                    if (getObjectTypeName(value) is { } name)
+                    {
+                        Add(SemanticHoverPartKind.Type, name);
+                    }
+                    else
+                    {
+                        AppendObjectBody(value, indentation);
+                    }
+
                     break;
                 }
 

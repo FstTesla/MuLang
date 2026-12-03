@@ -4400,17 +4400,17 @@ public sealed class LanguageServerTests
         }
     }
 
-    [TestCase("complete.muir", "type ", "t0", "t0: int", "int")]
-    [TestCase("complete.muir", "type ", "t2", "t2: int?", "int")]
-    [TestCase("complete.muir", "type ", "t8", "t8: number[]$", "number")]
-    [TestCase("complete.muir", "type ", "t9", "t9: { items: number[]$ }", "number")]
-    [TestCase("complete.muir", "type ", "t6", "t6: @{\n  label?: string,\n  value: int\n}", "string,int")]
+    [TestCase("complete.muir", "type ", "t0", "int", "int")]
+    [TestCase("complete.muir", "type ", "t2", "int?", "int")]
+    [TestCase("complete.muir", "type ", "t8", "number[]$", "number")]
+    [TestCase("complete.muir", "type ", "t9", "{ items: number[]$ }", "number")]
+    [TestCase("complete.muir", "type ", "t6", "@{\n  label?: string,\n  value: int\n}", "string,int")]
     [TestCase("complete.muir", "slot ", "%6", "%6: @{\n  label?: string,\n  value: int\n}", "string,int")]
     [TestCase("complete.muir", "slot ", "%0", "input: int", "int")]
     [TestCase("complete.muir", "user ", "\"user.call\"", "\"user.call\"(value$: int): void", "int,void")]
-    [TestCase("recursive-types-v2.muir", "type ", "t1", "t1: {\n  next$?: t1,\n  payload: primitive\n} [Node]", "primitive")]
-    [TestCase("recursive-types-v2.muir", "slot ", "%2", "%2: {\n  next$?: t1,\n  payload: primitive\n}", "primitive")]
-    [TestCase("recursive-types-v2.muir", "entry ", "\"$entry\"", "\"$entry\"(): {\n  next$?: t1,\n  payload: primitive\n}", "primitive")]
+    [TestCase("recursive-types-v2.muir", "type ", "t1", "Node = {\n  next$?: Node,\n  payload: primitive\n}", "primitive")]
+    [TestCase("recursive-types-v2.muir", "slot ", "%2", "%2: Node", "")]
+    [TestCase("recursive-types-v2.muir", "entry ", "\"$entry\"", "\"$entry\"(): Node", "")]
     public async Task MuIrQuickInfoClassifiesIntrinsicTypesAsKeywords(
         string fixture,
         string prefix,
@@ -4452,7 +4452,7 @@ public sealed class LanguageServerTests
                 Is.EqualTo($"[{item.GetProperty("category").GetString()}] {content}")
             );
 
-            foreach (string keyword in keywords.Split(','))
+            foreach (string keyword in keywords.Split(',', StringSplitOptions.RemoveEmptyEntries))
             {
                 Assert.That(parts, Does.Contain(("keyword", keyword)));
                 Assert.That(parts.Any(part => part.Text == keyword && part.Kind != "keyword"), Is.False);
@@ -4473,6 +4473,62 @@ public sealed class LanguageServerTests
         }
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task MuIrRecursiveTypeQuickInfoDistinguishesDeclarationsAndUses(bool markdown)
+    {
+        string source = ReadMuIrFixture("recursive-types-v2.muir")
+            .Replace("attributes 1", "attributes 0", StringComparison.Ordinal)
+            .Replace("attribute type t1 source-type-names { 1 [\"Node\"] }", "", StringComparison.Ordinal);
+        int declaration = source.IndexOf("type t1", StringComparison.Ordinal) + "type ".Length;
+        int reference = source.IndexOf("entry \"$entry\" t1", StringComparison.Ordinal) + "entry \"$entry\" ".Length;
+        IReadOnlyList<JsonElement> output = await RunServerAsync(
+            markdown
+                ? """
+                  {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{"textDocument":{"hover":{"contentFormat":["markdown"]}}}}}
+                  """
+                : """
+                  {"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}
+                  """,
+            CreateOpenDocumentMessage("file:///test.muir", source),
+            CreateMuIrRequest(10, "textDocument/hover", source, declaration),
+            CreateMuIrRequest(11, "textDocument/hover", source, reference),
+            CreateMuIrRequest(12, "mulang/quickInfo", source, declaration),
+            CreateMuIrRequest(13, "mulang/quickInfo", source, reference),
+            """
+            {"jsonrpc":"2.0","method":"shutdown","id":99}
+            """,
+            """
+            {"jsonrpc":"2.0","method":"exit"}
+            """
+        );
+        const string signature = "t1 = {\n  next$?: «t1»,\n  payload: primitive\n}";
+        JsonElement declarationItem = MuIrResponse(output, 12).GetProperty("items")[0];
+        JsonElement referenceItem = MuIrResponse(output, 13).GetProperty("items")[0];
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(
+                MuIrResponse(output, 10).GetProperty("contents").GetProperty("value").GetString(),
+                Is.EqualTo(markdown ? $"*(type)*\n```muir\n{signature}\n```" : $"[type] {signature}")
+            );
+            Assert.That(
+                MuIrResponse(output, 11).GetProperty("contents").GetProperty("value").GetString(),
+                Is.EqualTo(markdown ? "*(type)* «t1»" : "[type] «t1»")
+            );
+            Assert.That(declarationItem.GetProperty("content").GetString(), Is.EqualTo(signature));
+            Assert.That(referenceItem.GetProperty("content").GetString(), Is.EqualTo("«t1»"));
+            Assert.That(referenceItem.GetProperty("parts")[0].GetProperty("kind").GetString(), Is.EqualTo("type"));
+            Assert.That(
+                declarationItem.GetProperty("parts").EnumerateArray().Any(
+                    static part => part.GetProperty("text").GetString() == "«t1»" &&
+                        part.GetProperty("kind").GetString() == "type"
+                ),
+                Is.True
+            );
+        }
+    }
+
     [TestCase("closed 0 []", "{}")]
     [TestCase("open 0 []", "@{}")]
     [TestCase("closed 1 [\"first-name\" t0 required mutable]", "{ \"first-name\": int }")]
@@ -4489,7 +4545,7 @@ public sealed class LanguageServerTests
             occurrence => occurrence.Span.Start == position
         );
 
-        Assert.That(declaration.HoverItems.Single().Content, Is.EqualTo($"t1: {content} [Item, Record]"));
+        Assert.That(declaration.HoverItems.Single().Content, Is.EqualTo($"Item·Record = {content}"));
     }
 
     [Test]
@@ -4629,7 +4685,7 @@ public sealed class LanguageServerTests
                 MuIrResponse(output, 10).GetProperty("range").GetProperty("start").GetRawText(),
                 Is.EqualTo(MuIrPosition(source, source.IndexOf("type t2", StringComparison.Ordinal) + 5).GetRawText())
             );
-            Assert.That(MuIrResponse(output, 11).GetProperty("contents").GetProperty("value").GetString(), Does.Contain("Item, Record"));
+            Assert.That(MuIrResponse(output, 11).GetProperty("contents").GetProperty("value").GetString(), Is.EqualTo("*(type)* Item·Record"));
             Assert.That(MuIrResponse(output, 12).ValueKind, Is.EqualTo(JsonValueKind.Null));
             Assert.That(MuIrResponse(output, 13).EnumerateArray().Count(static symbol => symbol.GetProperty("kind").GetInt32() == 5), Is.EqualTo(3));
             Assert.That(MuIrResponse(output, 14).GetArrayLength(), Is.GreaterThan(0));
@@ -4921,7 +4977,7 @@ public sealed class LanguageServerTests
                 Assert.That(
                     projection.Occurrences.Any(
                         static occurrence =>
-                            occurrence.HoverItems.Any(static item => item.Content.Contains("next$?: t1", StringComparison.Ordinal))
+                            occurrence.HoverItems.Any(static item => item.Content.Contains("next$?: Node", StringComparison.Ordinal))
                     ), Is.True
                 );
             }

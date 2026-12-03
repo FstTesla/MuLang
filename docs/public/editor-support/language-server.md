@@ -84,6 +84,17 @@ to the displayed name, classified as an operator. This format also applies to
 parameters within function signatures. Function signatures prefer the simple
 source name, then the qualified source name, then the quoted MuIR identifier.
 
+Type Quick Info uses MuLang syntax without wire IDs for intrinsic and composite
+types. Structured types with source aliases show all aliases in attribute
+order, separated by `·` without spaces; their declarations show the names, `=`, and the
+expanded body. Anonymous objects outside a cycle are expanded, including
+containers of recursive types.
+Anonymous objects belonging to a cycle use `«tX»` references, including cycles
+through arrays and nullable types. Their declarations show `tX =` and expand
+only that object's body; other recursive objects remain references. Type uses,
+slot types, and function parameter and result types never expand these recursive
+objects. These rules do not change semantic coloring or navigation identities.
+
 Pair this with the
 [MuIR TextMate grammar](https://github.com/FstTesla/MuLang/blob/main/src/MuLang.VisualStudio/Grammars/MuIR.tmLanguage.json)
 and [MuIR language configuration](https://github.com/FstTesla/MuLang/blob/main/src/MuLang.VisualStudio/MuIR-language-configuration.json).

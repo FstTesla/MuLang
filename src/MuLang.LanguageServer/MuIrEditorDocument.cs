@@ -1,5 +1,4 @@
 using MuLang.Compiler;
-using MuLang.Compiler.Binding;
 using MuLang.Core.Text;
 using MuLang.Core.Types;
 using MuLang.IR;
@@ -29,6 +28,7 @@ internal sealed class MuIrEditorDocument : EditorDocument
                 .Where(static group => group.Count() == 1)
                 .ToDictionary(static group => group.Key, static group => group.Single());
         IReadOnlyList<IrFunction> functions = [ program.EntryFunction, .. program.UserFunctions ];
+        MuIrTypeDisplay typeDisplay = new (document.Types, program.Attributes);
         IList<EditorOccurrence> occurrences = new List<EditorOccurrence>();
 
         foreach (MuIrOccurrence occurrence in document.Occurrences)
@@ -74,7 +74,7 @@ internal sealed class MuIrEditorDocument : EditorDocument
                     },
                     modifiers,
                     ConvertRange(source, occurrence.SelectionRange),
-                    [ CreateHover(occurrence, document, program, function, slot) ],
+                    [ CreateHover(occurrence, document, program, function, slot, typeDisplay) ],
                     ConvertRange(source, declaration.SelectionRange),
                     true
                 )
@@ -126,7 +126,8 @@ internal sealed class MuIrEditorDocument : EditorDocument
         MuIrDocument document,
         IrProgram program,
         IrFunction? function,
-        IrSlot? slot
+        IrSlot? slot,
+        MuIrTypeDisplay typeDisplay
     )
     {
         IList<EditorHoverPart> parts = new List<EditorHoverPart>();
@@ -158,18 +159,19 @@ internal sealed class MuIrEditorDocument : EditorDocument
             MuIrSymbolKind.Slot when function is not null && slot is not null => SlotName(function, slot),
             _ => Identifier(occurrence),
         };
-        parts.Add(new EditorHoverPart(partKind, name));
+        if (occurrence.Kind != MuIrSymbolKind.Type)
+        {
+            parts.Add(new EditorHoverPart(partKind, name));
+        }
 
         switch (occurrence.Kind)
         {
             case MuIrSymbolKind.Type:
             {
                 TypeSymbol type = document.Types[ParseId(occurrence.Id)];
-                AddType(type);
-
-                if (program.Attributes.TryGetType(type, out IrTypeAttributes? attributes))
+                foreach (SemanticHoverPart part in typeDisplay.Format(type, occurrence.Role == MuIrOccurrenceRole.Declaration))
                 {
-                    AddName(string.Join(", ", attributes.SourceNames));
+                    parts.Add(new EditorHoverPart(part.Kind, part.Text));
                 }
 
                 break;
@@ -228,20 +230,9 @@ internal sealed class MuIrEditorDocument : EditorDocument
         {
             parts.Add(new EditorHoverPart(SemanticHoverPartKind.Punctuation, ": "));
 
-            foreach (SemanticHoverPart part in SymbolDisplay.Type(
-                type,
-                objectType => $"t{Enumerable.Range(0, document.Types.Count).First(id => ReferenceEquals(document.Types[id], objectType))}"
-            ))
+            foreach (SemanticHoverPart part in typeDisplay.Format(type))
             {
                 parts.Add(new EditorHoverPart(part.Kind, part.Text));
-            }
-        }
-
-        void AddName(string? sourceName)
-        {
-            if (!string.IsNullOrEmpty(sourceName))
-            {
-                parts.Add(new EditorHoverPart(SemanticHoverPartKind.Text, $" [{sourceName}]"));
             }
         }
     }
