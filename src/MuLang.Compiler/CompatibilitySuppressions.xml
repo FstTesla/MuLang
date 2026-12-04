@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 0.4.0-beta.5 baseline: 0.4.0-beta.4. No compatibility suppressions required. -->
+<!-- 0.4.0 baseline: 0.4.0-beta.5. No compatibility suppressions required. -->
 <Suppressions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
 </Suppressions>

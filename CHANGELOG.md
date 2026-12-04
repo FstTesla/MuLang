@@ -12,6 +12,23 @@ Each release section describes the final stable outcome since the preceding stab
 
 Each release heading identifies the stable version range covered by the section, from the preceding stable version to the released version.
 
+## `0.3.0` → `0.4.0` - 2026-12-04
+
+### New features
+
+- Added [workspace configuration](https://fsttesla.github.io/MuLang/editor-support/configuration.html) for program or expression mode, language profiles, host types, globals and functions, and expected result types. Hierarchical `mulang.config.json` files support ordered include/exclude overrides, automatic reloads, live validation, and a published JSON Schema; invalid updates retain the last valid configuration.
+- Added language-server semantic hover, Go to Definition, read/write occurrence highlights, related control-flow keyword highlights, and Find All References. Reference searches include unopened files and unsaved editor snapshots; Visual Studio Solution View searches solution and project files, including linked files.
+- Added native Visual Studio Quick Info with theme-aware coloring and multiline signatures, plus file icons for `.mu`, `.mulang`, and `.muir` files.
+- Added MuLang document outlines and code folding for statement blocks, named and inline object types, object literals, and arrays. Recoverable declarations and complete constructs remain available while editing invalid source.
+- Added a public [semantic-document API](https://fsttesla.github.io/MuLang/api/MuLang.Compiler.SemanticDocumentResult.html) exposing resolved symbol identities, declaration/read/write/reference occurrences, source definitions, classified hover signatures, diagnostics, declaration hierarchies, and folding spans. Source spans use Unicode scalar offsets.
+- Added [MuIR 1 and 2 editor consultation](https://fsttesla.github.io/MuLang/editor-support/editor-features.html#muir-consultation) in the language server and Visual Studio: coloring, source-aware signatures, definitions, references, occurrence highlights, outlines, and folding, plus hover documentation for instructions, terminators, operators, conversion kinds, and known attributes. Navigation is document-local; unreadable documents retain lexical coloring without stale semantic results. Consultation requires no host configuration and does not provide execution validation or MuIR diagnostics.
+- Added [`MuIrReader.Analyze`](https://fsttesla.github.io/MuLang/api/MuLang.IR.Serialization.MuIrReader.html), returning the reader result together with all declared wire types, decoded tokens, scoped identifier occurrences, and structural ranges after successful parsing and materialization. MuIR document ranges use UTF-16 code units; existing reader overloads and canonical serialization remain unchanged.
+
+### Fixes
+
+- Fixed type-inference recovery for empty and null-only array literals without an expected element type, retaining unresolved types and reporting one inference error instead of cascading diagnostics. Compiler recovery types now display as `<unresolved>` rather than `<error>`.
+- Fixed missing semantic property coloring for literal-key access and property tests, and missing symbol coloring in `try`, `catch`, `finally`, and thrown expressions, including read-only catch variables.
+
 ## `0.2.0` → `0.3.0` - 2026-10-14
 
 ### Breaking changes

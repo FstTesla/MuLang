@@ -12,6 +12,10 @@ Stable entries describe the incremental change since the preceding prerelease. T
 
 Each release heading identifies the incremental version range covered by the section, from the comparison version to the released version.
 
+## `0.4.0-beta.5` → `0.4.0` - 2026-12-04
+
+No consumer-visible changes.
+
 ## `0.4.0-beta.4` → `0.4.0-beta.5` - 2026-12-04
 
 ### New features
