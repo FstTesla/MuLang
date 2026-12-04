@@ -4520,8 +4520,12 @@ public sealed class LanguageServerTests
                 lineMap.EnumerateArray().Select(static argument => argument.GetProperty("name").GetString()),
                 Is.EqualTo(new[] { "sourceLength", "lineCount", "lineStarts" })
             );
-            Assert.That(lineMap[2].GetProperty("type").GetString(), Is.EqualTo("[integer]"));
-            Assert.That(lineMap[2].GetProperty("indexLabel").GetString(), Is.EqualTo("#3"));
+            Assert.That(lineMap[2].GetProperty("type").GetString(), Is.EqualTo("integer..."));
+            Assert.That(lineMap[2].GetProperty("indexLabel").GetString(), Is.EqualTo("#3..."));
+            Assert.That(
+                MuIrResponse(output, 12).GetProperty("contents").GetProperty("value").GetString(),
+                Does.Contain(markdown ? "`#3...` - `lineStarts: integer...`" : "#3... - lineStarts: integer...")
+            );
             JsonElement declarationSpan = MuIrResponse(output, 23).GetProperty("items")[0].GetProperty("arguments");
             Assert.That(declarationSpan[0].GetProperty("type").GetString(), Is.EqualTo("span"));
             Assert.That(declarationSpan[0].GetProperty("indexLabel").GetString(), Is.EqualTo("#1A #1B"));

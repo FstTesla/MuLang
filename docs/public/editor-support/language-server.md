@@ -114,8 +114,8 @@ The eight known MuIR 2 attribute names provide the same documentation layout
 with category `attribute`. Their argument lists describe only the payload
 inside braces, starting at `#1`; the target selector is not included.
 Declaration spans use the same `#1A #1B` label. Lists of source aliases use
-`[string]`, and source line-start offsets use `[integer]`; the latter are
-serialized without brackets. Attribute hovers are limited to supported targets
+`[string]`, and source line-start offsets use `integer...` with index label
+`#3...`; these offsets are serialized without brackets. Attribute hovers are limited to supported targets
 and never interpret nested content inside an unknown attribute payload.
 
 The `mulang/quickInfo` response retains each item's `category`, signature

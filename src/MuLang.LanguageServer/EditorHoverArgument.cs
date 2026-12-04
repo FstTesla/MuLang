@@ -10,6 +10,7 @@ internal sealed record EditorHoverArgument(
     {
         "span" => $"#{index}A #{index}B",
         "constant" => $"#{index}A #{index}B?",
+        "integer..." => $"#{index}...",
         _ => $"#{index}",
     };
 }

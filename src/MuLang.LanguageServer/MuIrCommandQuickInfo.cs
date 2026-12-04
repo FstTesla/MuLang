@@ -224,7 +224,7 @@ internal static class MuIrCommandQuickInfo
                 [
                     Argument("sourceLength", "integer", "Length of the source in Unicode scalar values."),
                     Argument("lineCount", "integer", "Number of source lines."),
-                    Argument("lineStarts", "[integer]", "Line-start offsets, beginning with zero, written without brackets."),
+                    Argument("lineStarts", "integer...", "Line-start offsets, beginning with zero, written without brackets."),
                 ]
             ),
             "provider-global-name" => (
