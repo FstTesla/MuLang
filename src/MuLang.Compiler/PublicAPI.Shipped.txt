@@ -90,6 +90,7 @@ MuLang.Compiler.SemanticHoverPart.Text.get -> string!
 MuLang.Compiler.SemanticHoverPartKind
 MuLang.Compiler.SemanticHoverPartKind.Function = 5 -> MuLang.Compiler.SemanticHoverPartKind
 MuLang.Compiler.SemanticHoverPartKind.Keyword = 1 -> MuLang.Compiler.SemanticHoverPartKind
+MuLang.Compiler.SemanticHoverPartKind.Label = 11 -> MuLang.Compiler.SemanticHoverPartKind
 MuLang.Compiler.SemanticHoverPartKind.Number = 8 -> MuLang.Compiler.SemanticHoverPartKind
 MuLang.Compiler.SemanticHoverPartKind.Operator = 9 -> MuLang.Compiler.SemanticHoverPartKind
 MuLang.Compiler.SemanticHoverPartKind.Parameter = 4 -> MuLang.Compiler.SemanticHoverPartKind

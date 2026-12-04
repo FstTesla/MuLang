@@ -2,7 +2,9 @@
 
 ## Current state
 
-Package release `0.3.0` is complete. MuLang `1.2` provides the complete
+The latest stable package release is `0.3.0`; `0.4.0-beta.5` is prepared
+against `0.4.0-beta.4` for the tooling-focused release cycle.
+MuLang `1.2` provides the complete
 object-literal model, user-defined and inline structural object types,
 `primitive`, and source-level exception handling. MuIR 2 provides lifetime and
 exception regions, property mutability, source metadata, and well-known
@@ -24,6 +26,14 @@ symbols, and structural folding. Consultation is independent of MuLang source
 compilation and host configuration; it does not publish diagnostics or validate
 execution eligibility. Invalid documents retain lexical fallback without stale
 semantic results.
+
+The `0.4.0-beta.5` editor updates add MuIR command Quick Info with operand
+details and optional original names, expanded structural type hover with
+cycle-safe references, and native Visual Studio label classification.
+Generated unresolved and null hover placeholders use distinct delimiters
+without changing language types or source spellings. Public API baselines
+include the additive hover label classification; package compatibility
+targets `0.4.0-beta.4` without suppressions.
 
 ## Goal: package release `0.4.0`
 

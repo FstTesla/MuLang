@@ -12,6 +12,20 @@ Stable entries describe the incremental change since the preceding prerelease. T
 
 Each release heading identifies the incremental version range covered by the section, from the comparison version to the released version.
 
+## `0.4.0-beta.4` → `0.4.0-beta.5` - 2026-12-04
+
+### New features
+
+- Added MuIR hover documentation for instructions, terminators, unary and binary operators, conversion kinds, and all eight known MuIR 2 attributes. Commands and attributes include numbered operand descriptions, grouping source-span pairs and tagged constants as logical arguments. Visual Studio Quick Info and standard Markdown or plain-text hover expose the same documentation; matching words in strings, comments, and unknown attribute payloads do not produce these hovers.
+- Extended `mulang/quickInfo` with optional classified `description` parts and `arguments` containing logical indices, display labels, operand names, pseudo-types, and descriptions, while retaining existing signature fields. See the [MuIR language-server integration details](https://fsttesla.github.io/MuLang/editor-support/language-server.html#muir-documents).
+- Improved MuIR symbol signatures to prefer available source names, distinguish parameters, locals, and temporaries, and show read-only slots and parameters with `$`. Type signatures now use MuLang syntax, preserve source aliases, expand anonymous object shapes, and represent unnamed recursive objects with `«tX»` references while expanding their declarations without recursive duplication.
+- Added [`SemanticHoverPartKind.Label`](https://fsttesla.github.io/MuLang/api/MuLang.Compiler.SemanticHoverPartKind.html) for classified block and region identifiers, rendered with native label coloring in Visual Studio Quick Info.
+
+### Fixes
+
+- Changed generated hover type placeholders to `‹unresolved›` and `‹null›`, avoiding ambiguity with angle-bracket markup while preserving literal source text and operators.
+- Aligned MuIR terminator coloring with instruction operator coloring; `ins` and `term` remain structural keywords.
+
 ## `0.4.0-beta.3` → `0.4.0-beta.4` - 2026-11-10
 
 ### New features
