@@ -68,6 +68,40 @@ MuLang `1.2` compilations. Update the parser, diagnostics, language specificatio
 editor support, samples, and tests together. This syntax change belongs to the
 next release cycle, not `0.4.x` servicing releases.
 
+Allow type and function declarations to be freely interleaved before executable
+statements, both at the program top level and at the start of each function
+body. Support lexically scoped local types and nested functions, including
+further nesting, but not declarations inside arbitrary statement blocks.
+Once an executable statement appears, no further type or function declaration
+is permitted in that body. Preserve MuLang `1.2` placement rules.
+
+Make declarations visible throughout their declaring body and its nested
+functions, with forward references and direct or mutual recursion. Complete
+types before binding function signatures, independently of source order;
+function recursion remains subject to the existing profile setting.
+Variable capture is explicitly out of scope: nested functions cannot access
+enclosing parameters or locals, including top-level locals. Pass those values
+through explicit arguments; host globals remain accessible.
+
+Use common shadowing rules with independently configurable policies for
+variables, types, and functions. Keep their namespaces separate, always reject
+duplicates in the same scope, and resolve the nearest declaration without
+falling back to an outer declaration when its use is incompatible. Preserve
+the default prohibition on shadowing.
+
+For variables, `Globals` permits shadowing host globals, `NestedScopes`
+permits shadowing enclosing locals or parameters within the same function,
+and a new `NestedFunctions` flag permits reusing names of locals or parameters
+across enclosing function boundaries, including the program body. Check all
+locals in the relevant enclosing lexical scopes, including declarations
+appearing later in the source. These independent permissions control name
+collisions, never capture or access to outer variables.
+
+For types and functions, only `Globals` and `NestedFunctions` apply:
+`Globals` covers host symbols, while `NestedFunctions` covers enclosing
+source declaration scopes, including the program top level. `NestedScopes`
+does not apply because statement blocks cannot declare types or functions.
+
 Add a feature-flag-controlled declaration-mutability mode for MuLang `1.3`.
 When enabled, local variables and user-defined function parameters are read-only
 by default; an explicit modifier makes their bindings read-write. Keep `$`
@@ -77,11 +111,33 @@ disabled, preserve existing defaults: mutable locals and read-only parameters.
 Choose the final modifier before implementation, with `%` as a candidate, and
 define the flag, its defaults in standard profiles, and modifier availability
 when the flag is disabled. Binding mutability is independent of object-property
-and array-element capabilities; this work does
+and array-element capabilities; this mode does
 not change their defaults or host-global mutability. Read-only locals retain
 the existing definite-assignment and single-assignment rules. Read-write
 parameters permit rebinding inside the callee, not `ref`/`out` passing or
 reassignment of the caller's binding.
+
+Allow host-declared globals to opt into mutable bindings while remaining
+read-only by default. The host declares each global's type, mutability, and
+initial value; source code cannot elevate its permissions. Keep binding
+mutability separate from object-property and array-element capabilities.
+All functions within an execution share its global bindings, including nested
+functions, without introducing variable capture.
+
+Make global state private to each execution, with no cross-execution
+persistence or shared mutable state and no automatic write-back to host
+inputs. Each execution must receive an independent value graph, including
+mutable objects and arrays reachable from read-only globals, while preserving
+aliases and cycles within that execution. Copying only the global-value map
+is insufficient. Decide before implementation whether the host must supply
+independent values or the runtime must acquire a deep copy.
+
+Prefer a complete, coherent breaking change over incomplete compatibility
+layers. Update global-symbol and environment APIs and fingerprints, assignment
+binding and diagnostics, IR/MuIR global-write representation and validation,
+the .NET runtime and exporter, editor support, documentation, and tests
+together. Enforce declared types and write permissions throughout compilation,
+IR validation, and execution.
 
 Update declaration syntax, binding and flow analysis, profile validation and
 fingerprints, diagnostics, specifications, editor configuration, highlighting,
