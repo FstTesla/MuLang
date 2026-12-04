@@ -99,10 +99,6 @@
         {
           "name": "constant.language.muir",
           "match": "(?<![^\\s#\"{}\\[\\],:])(?:true|false|null|none|positive-infinity|negative-infinity|negative-zero|nan)(?![^\\s#\"{}\\[\\],:])"
-        },
-        {
-          "name": "keyword.control.muir",
-          "match": "(?<![^\\s#\"{}\\[\\],:])(?:jump|branch|return|throw|resume)(?![^\\s#\"{}\\[\\],:])"
         }
       ]
     },
@@ -110,7 +106,7 @@
       "patterns": [
         {
           "name": "keyword.operator.muir",
-          "match": "(?<![^\\s#\"{}\\[\\],:])(?:constant|copy|load-global|unary|binary|convert|truthiness|type-test|is-null|has-property|create-array|create-object|get-property|set-property|remove-property|get-element|set-element|remove-element-property|provider-call|user-call|identity|negate|logical-not|bitwise-not|add|subtract|multiply|divide|remainder|left-shift|right-shift|less-than|less-than-or-equal|greater-than|greater-than-or-equal|structural-equal|structural-not-equal|identity-equal|identity-not-equal|bitwise-and|bitwise-xor|bitwise-or)(?![^\\s#\"{}\\[\\],:])"
+          "match": "(?<![^\\s#\"{}\\[\\],:])(?:constant|copy|load-global|unary|binary|convert|truthiness|type-test|is-null|has-property|create-array|create-object|get-property|set-property|remove-property|get-element|set-element|remove-element-property|provider-call|user-call|jump|branch|return|throw|resume|identity|negate|logical-not|bitwise-not|add|subtract|multiply|divide|remainder|left-shift|right-shift|less-than|less-than-or-equal|greater-than|greater-than-or-equal|structural-equal|structural-not-equal|identity-equal|identity-not-equal|bitwise-and|bitwise-xor|bitwise-or)(?![^\\s#\"{}\\[\\],:])"
         }
       ]
     }

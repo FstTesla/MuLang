@@ -64,7 +64,7 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           $commit = git -C ../source rev-parse HEAD
-          ./eng/Verify-Packages.ps1 `
+          ./eng/internal/Verify-Packages.ps1 `
             -PackageDirectory "../artifacts/packages" `
             -Version $env:VERSION `
             -RepositoryRoot '../source' `
@@ -108,7 +108,7 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: |
-          $vsixVersion = ./eng/Get-VsixVersion.ps1 -Version $env:VERSION
+          $vsixVersion = ./eng/internal/Get-VsixVersion.ps1 -Version $env:VERSION
           "VSIX_VERSION=$vsixVersion" >> $env:GITHUB_ENV
 
       - name: Restore

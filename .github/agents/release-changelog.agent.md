@@ -33,7 +33,7 @@ Stop and request any required missing value. Resolve each base input determinist
    analyzing changes.
 5. Stop if neither form resolves.
 
-Use `eng/Get-ReleaseHistory.ps1` to verify any claim that the target is the
+Use `eng/internal/Get-ReleaseHistory.ps1` to verify any claim that the target is the
 first MuLang release or the first stable release. Stop if the reachable release
 tag history contradicts the claim. Do not infer first-release status from a
 missing changelog section.
@@ -59,10 +59,11 @@ target version must either be stable SemVer or use exactly one of the
 
 Unless the target is the first MuLang release, review the complete committed change set from the resolved incremental base commit through `HEAD`, including commit history, source diff, public API changes, language specification changes, runtime behavior, packaging, and consumer documentation. Do not classify changes solely from commit subjects.
 
-Treat `eng/PackageContract.psd1` at the target commit as the authoritative
+Treat `eng/internal/PackageContract.psd1` at the target commit as the authoritative
 target release package set and dependency graph. Determine the base package
-set from the same file at the incremental base ref when it exists. When the
-base predates the package contract, derive its released package set from the
+set from the same file at the incremental base ref when it exists, also checking
+the legacy `eng/PackageContract.psd1` path. When the base predates the package
+contract, derive its released package set from the
 packable projects and package identities at that ref.
 
 Compare the base and target package sets before inspecting individual API
@@ -93,9 +94,9 @@ For every target version other than the first MuLang release:
 - add an alpha section only when the agent was explicitly invoked to document that alpha;
 - reject a duplicate target-version section in `CHANGELOG.detailed.md`;
 - validate every written detailed section with
-  `eng/Get-ChangelogReleaseNotes.ps1`.
+  `eng/internal/Get-ChangelogReleaseNotes.ps1`.
 
-For a stable target version with a preceding stable release, additionally review the complete committed change set from the resolved stable base commit through `HEAD` and write a consolidated section to `CHANGELOG.md`. Identify both the displayed stable base version and the target version in the section heading. The stable section describes the final consumer-visible outcome since the preceding stable release. Do not concatenate prerelease entries mechanically. Omit changes introduced and later reverted, superseded intermediate behavior, and prerelease-only implementation history. Reject a duplicate target-version section in `CHANGELOG.md` and validate the written section with `eng/Get-ChangelogReleaseNotes.ps1`.
+For a stable target version with a preceding stable release, additionally review the complete committed change set from the resolved stable base commit through `HEAD` and write a consolidated section to `CHANGELOG.md`. Identify both the displayed stable base version and the target version in the section heading. The stable section describes the final consumer-visible outcome since the preceding stable release. Do not concatenate prerelease entries mechanically. Omit changes introduced and later reverted, superseded intermediate behavior, and prerelease-only implementation history. Reject a duplicate target-version section in `CHANGELOG.md` and validate the written section with `eng/internal/Get-ChangelogReleaseNotes.ps1`.
 
 For the first stable release, do not add a section to `CHANGELOG.md`. If it is
 not also the first MuLang release, still write the incremental section to
@@ -108,7 +109,7 @@ Do not add prerelease sections to `CHANGELOG.md`.
 
 Treat the API governance files as authoritative evidence:
 
-- discover every released project from `eng/PackageContract.psd1`;
+- discover every released project from `eng/internal/PackageContract.psd1`;
 - compare each target package's `PublicAPI.Shipped.txt` and
   `PublicAPI.Unshipped.txt` with its versions at the base ref when that
   package exists at both refs;

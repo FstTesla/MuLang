@@ -22,6 +22,9 @@ Colors follow the Visual Studio theme and Fonts and Colors settings. Basic
 syntax coloring remains available while the language server starts or is
 unavailable.
 
+MuIR instruction and terminator names share the same operator classification;
+`ins` and `term` retain their structural-keyword classification.
+
 ## Hover information
 
 Hover over a symbol to see its type or signature, including inferred types,
@@ -32,6 +35,20 @@ Generated type placeholders use U+2039 and U+203A delimiters:
 
 Visual Studio displays this information through Quick Info, with syntax
 coloring and multiline signatures where appropriate.
+
+In MuIR, instruction and terminator names show a short description and a
+numbered **Arguments** list with pseudo-names and pseudo-types. The source span
+is presented as one argument combining its start offset and length, labeled
+`#1A #1B`. Constants distinguish their tag and optional payload using A and B?
+suffixes on the logical argument index. Slot lists use `[slot]`, and
+property-value lists use `[string: slot]`. Binary
+operators, unary operators, and conversion kinds show their category, name,
+and short description. Descriptions use normal text, with code font reserved
+for names, argument signatures, indices, and inline code tokens.
+
+Known MuIR 2 attribute names also show their category, description, and payload
+arguments in the same format. Arguments refer only to values inside the
+attribute's braces, not its target selector.
 
 ## Highlighting related occurrences
 

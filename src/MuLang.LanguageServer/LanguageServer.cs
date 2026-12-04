@@ -1,6 +1,7 @@
 using MuLang.Compiler;
 using MuLang.Core.Diagnostics;
 using MuLang.Core.Text;
+using System.Text;
 using System.Text.Json;
 
 namespace MuLang.LanguageServer;
@@ -809,20 +810,32 @@ internal sealed class LanguageServer
                         item.Category
                     );
                     result.WriteString("content", item.Content);
-                    result.WriteStartArray("parts");
+                    WriteHoverParts(result, "parts", item.Parts);
 
-                    foreach (EditorHoverPart part in item.Parts)
+                    if (item.Description.Count > 0)
                     {
-                        result.WriteStartObject();
-                        result.WriteString(
-                            "kind",
-                            part.Kind.ToString().ToLowerInvariant()
-                        );
-                        result.WriteString("text", part.Text);
-                        result.WriteEndObject();
+                        WriteHoverParts(result, "description", item.Description);
                     }
 
-                    result.WriteEndArray();
+                    if (item.Arguments.Count > 0)
+                    {
+                        result.WriteStartArray("arguments");
+
+                        for (int index = 0; index < item.Arguments.Count; index++)
+                        {
+                            EditorHoverArgument argument = item.Arguments[index];
+                            result.WriteStartObject();
+                            result.WriteNumber("index", index + 1);
+                            result.WriteString("indexLabel", argument.FormatIndex(index + 1));
+                            result.WriteString("name", argument.Name);
+                            result.WriteString("type", argument.Type);
+                            WriteHoverParts(result, "description", argument.Description);
+                            result.WriteEndObject();
+                        }
+
+                        result.WriteEndArray();
+                    }
+
                     result.WriteEndObject();
                 }
 
@@ -2407,11 +2420,63 @@ internal sealed class LanguageServer
             "\n\n",
             items.Select(
                 item =>
-                    item.Content.Contains('\n')
-                        ? $"*({item.Category})*\n```{languageId}\n{item.Content}\n```"
-                        : $"*({item.Category})* {EscapeMarkdown(item.Content)}"
+                    item.Description.Count > 0 || item.Arguments.Count > 0
+                        ? FormatDocumentedMarkdownHover(item)
+                        : item.Content.Contains('\n')
+                            ? $"*({item.Category})*\n```{languageId}\n{item.Content}\n```"
+                            : $"*({item.Category})* {EscapeMarkdown(item.Content)}"
             )
         );
+    }
+
+    private static string FormatDocumentedMarkdownHover(EditorHoverItem item)
+    {
+        StringBuilder result = new ($"*({item.Category})* `{item.Content}`");
+
+        if (item.Description.Count > 0)
+        {
+            result.Append("\n\n");
+            result.Append(FormatMarkdownDescription(item.Description));
+        }
+
+        if (item.Arguments.Count > 0)
+        {
+            result.Append("\n\n**Arguments**");
+
+            for (int index = 0; index < item.Arguments.Count; index++)
+            {
+                EditorHoverArgument argument = item.Arguments[index];
+                result.Append($"\n- `{argument.FormatIndex(index + 1)}` - `{argument.Name}: {argument.Type}` - ");
+                result.Append(FormatMarkdownDescription(argument.Description));
+            }
+        }
+
+        return result.ToString();
+    }
+
+    private static string FormatMarkdownDescription(IReadOnlyList<EditorHoverPart> parts) =>
+        string.Concat(parts.Select(static part =>
+            part.Kind == SemanticHoverPartKind.Text
+                ? EscapeMarkdown(part.Text)
+                : $"`{part.Text}`"));
+
+    private static void WriteHoverParts(
+        Utf8JsonWriter result,
+        string propertyName,
+        IReadOnlyList<EditorHoverPart> parts
+    )
+    {
+        result.WriteStartArray(propertyName);
+
+        foreach (EditorHoverPart part in parts)
+        {
+            result.WriteStartObject();
+            result.WriteString("kind", part.Kind.ToString().ToLowerInvariant());
+            result.WriteString("text", part.Text);
+            result.WriteEndObject();
+        }
+
+        result.WriteEndArray();
     }
 
     private static string EscapeMarkdown(string value)

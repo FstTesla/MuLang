@@ -90,6 +90,14 @@ to the GitHub Release.
 
 ## Manual verification
 
+Run `eng\Reinstall-Vsix.ps1` for a non-incremental Release rebuild without
+restore, followed by a quiet uninstall and reinstall. The script uses
+`vswhere` to select the latest supported Visual Studio installation and locate
+VSIXInstaller. Close all Visual Studio instances before running it: the script
+checks for running IDE processes before each installer operation and stops with
+an error rather than terminating them. It waits for each operation and checks
+the installer's exit code.
+
 Save work and close Visual Studio instances yourself, open
 `src\MuLang.VisualStudio\bin\Debug\net472\MuLang.VisualStudio.vsix`, select the
 intended Visual Studio 2022 or 2026 installation, and complete the installer.

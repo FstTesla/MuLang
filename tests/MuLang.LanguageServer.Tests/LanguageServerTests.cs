@@ -4296,6 +4296,420 @@ public sealed class LanguageServerTests
         }
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task MuIrDocumentedQuickInfoFormatsCommandsAndOperators(bool markdown)
+    {
+        string source = ReadMuIrFixture("complete.muir")
+            .Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Replace("\\u{1}", "😀", StringComparison.Ordinal)
+            .Replace("\n    ins copy", " ins copy", StringComparison.Ordinal)
+            .Replace("\n", "\r\n", StringComparison.Ordinal);
+        string[] names = [ "copy", "branch", "user-call", "negate", "add", "value", "constant", "create-array", "create-object" ];
+        string[] categories =
+        [
+            "instruction", "terminator", "instruction", "unary operator", "binary operator", "conversion kind",
+            "instruction", "instruction", "instruction",
+        ];
+        int[] positions =
+        [
+            source.IndexOf("ins copy", StringComparison.Ordinal) + "ins ".Length,
+            source.IndexOf("term branch", StringComparison.Ordinal) + "term ".Length,
+            source.IndexOf("ins user-call", StringComparison.Ordinal) + "ins ".Length,
+            source.IndexOf(" negate ", StringComparison.Ordinal) + 1,
+            source.IndexOf(" add ", StringComparison.Ordinal) + 1,
+            source.IndexOf("t7 value", StringComparison.Ordinal) + "t7 ".Length,
+            source.IndexOf("ins constant", StringComparison.Ordinal) + "ins ".Length,
+            source.IndexOf("ins create-array", StringComparison.Ordinal) + "ins ".Length,
+            source.IndexOf("ins create-object", StringComparison.Ordinal) + "ins ".Length,
+        ];
+        IList<string> messages = new List<string>
+        {
+            markdown
+                ? """
+                  {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{"textDocument":{"hover":{"contentFormat":["markdown"]}}}}}
+                  """
+                : """
+                  {"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}
+                  """,
+            CreateOpenDocumentMessage("file:///test.muir", source),
+        };
+
+        for (int index = 0; index < names.Length; index++)
+        {
+            messages.Add(CreateMuIrRequest(10 + index * 2, "textDocument/hover", source, positions[index]));
+            messages.Add(CreateMuIrRequest(11 + index * 2, "mulang/quickInfo", source, positions[index]));
+        }
+
+        messages.Add("""{"jsonrpc":"2.0","method":"shutdown","id":99}""");
+        messages.Add("""{"jsonrpc":"2.0","method":"exit"}""");
+        IReadOnlyList<JsonElement> output = await RunServerAsync([ .. messages ]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            for (int index = 0; index < names.Length; index++)
+            {
+                JsonElement hover = MuIrResponse(output, 10 + index * 2);
+                JsonElement quickInfo = MuIrResponse(output, 11 + index * 2);
+                JsonElement item = quickInfo.GetProperty("items")[0];
+                string text = hover.GetProperty("contents").GetProperty("value").GetString()!;
+                Assert.That(item.GetProperty("category").GetString(), Is.EqualTo(categories[index]));
+                Assert.That(item.GetProperty("content").GetString(), Is.EqualTo(names[index]));
+                Assert.That(item.GetProperty("parts")[0].GetProperty("text").GetString(), Is.EqualTo(names[index]));
+                Assert.That(item.GetProperty("description")[0].GetProperty("kind").GetString(), Is.EqualTo("text"));
+                Assert.That(
+                    text,
+                    Does.StartWith(markdown ? $"*({categories[index]})* `{names[index]}`\n\n" : $"[{categories[index]}] {names[index]}\n\n")
+                );
+                Assert.That(text, Does.Not.Contain("```"));
+                Assert.That(
+                    hover.GetProperty("range").GetProperty("start").GetRawText(),
+                    Is.EqualTo(MuIrPosition(source, positions[index]).GetRawText())
+                );
+                Assert.That(
+                    quickInfo.GetProperty("range").GetProperty("end").GetRawText(),
+                    Is.EqualTo(MuIrPosition(source, positions[index] + names[index].Length).GetRawText())
+                );
+
+                if (categories[index] is "unary operator" or "binary operator" or "conversion kind")
+                {
+                    Assert.That(item.TryGetProperty("arguments", out _), Is.False);
+                }
+            }
+
+            JsonElement copy = MuIrResponse(output, 11).GetProperty("items")[0];
+            JsonElement copyArguments = copy.GetProperty("arguments");
+            Assert.That(copyArguments.GetArrayLength(), Is.EqualTo(3));
+            Assert.That(copyArguments[0].GetProperty("index").GetInt32(), Is.EqualTo(1));
+            Assert.That(copyArguments[0].GetProperty("indexLabel").GetString(), Is.EqualTo("#1A #1B"));
+            Assert.That(copyArguments[0].GetProperty("name").GetString(), Is.EqualTo("sourceSpan"));
+            Assert.That(copyArguments[0].GetProperty("type").GetString(), Is.EqualTo("span"));
+            Assert.That(copyArguments[1].GetProperty("name").GetString(), Is.EqualTo("destination"));
+            Assert.That(copyArguments[1].GetProperty("indexLabel").GetString(), Is.EqualTo("#2"));
+            Assert.That(copyArguments[2].GetProperty("index").GetInt32(), Is.EqualTo(3));
+            Assert.That(copyArguments[2].GetProperty("name").GetString(), Is.EqualTo("source"));
+            Assert.That(
+                MuIrResponse(output, 10).GetProperty("contents").GetProperty("value").GetString(),
+                Is.EqualTo(markdown
+                    ? """
+                      *(instruction)* `copy`
+
+                      Copies a value between slots.
+
+                      **Arguments**
+                      - `#1A #1B` - `sourceSpan: span` - Source range, encoded as start offset and length.
+                      - `#2` - `destination: slot` - Slot receiving the value.
+                      - `#3` - `source: slot` - Slot providing the value.
+                      """.Replace("\r\n", "\n", StringComparison.Ordinal)
+                    : """
+                      [instruction] copy
+
+                      Copies a value between slots.
+
+                      Arguments
+                      - #1A #1B - sourceSpan: span - Source range, encoded as start offset and length.
+                      - #2 - destination: slot - Slot receiving the value.
+                      - #3 - source: slot - Slot providing the value.
+                      """.Replace("\r\n", "\n", StringComparison.Ordinal))
+            );
+            JsonElement callArguments = MuIrResponse(output, 15).GetProperty("items")[0].GetProperty("arguments");
+            Assert.That(callArguments[1].GetProperty("type").GetString(), Is.EqualTo("slot | none"));
+            Assert.That(callArguments[1].GetProperty("description")[1].GetProperty("kind").GetString(), Is.EqualTo("keyword"));
+            Assert.That(callArguments[1].GetProperty("description")[1].GetProperty("text").GetString(), Is.EqualTo("none"));
+            Assert.That(callArguments[4].GetProperty("index").GetInt32(), Is.EqualTo(5));
+            Assert.That(callArguments[4].GetProperty("type").GetString(), Is.EqualTo("[slot]"));
+            Assert.That(
+                MuIrResponse(output, 14).GetProperty("contents").GetProperty("value").GetString(),
+                Does.Contain(markdown ? "or `none` for a void call." : "or none for a void call.")
+            );
+            JsonElement constantArguments = MuIrResponse(output, 23).GetProperty("items")[0].GetProperty("arguments");
+            Assert.That(constantArguments[3].GetProperty("index").GetInt32(), Is.EqualTo(4));
+            Assert.That(constantArguments[3].GetProperty("indexLabel").GetString(), Is.EqualTo("#4A #4B?"));
+            Assert.That(
+                MuIrResponse(output, 22).GetProperty("contents").GetProperty("value").GetString(),
+                Does.Contain(markdown ? "- `#4A #4B?` - `value: constant`" : "- #4A #4B? - value: constant")
+            );
+            Assert.That(
+                MuIrResponse(output, 25).GetProperty("items")[0].GetProperty("arguments")[3].GetProperty("type").GetString(),
+                Is.EqualTo("[slot]")
+            );
+            Assert.That(
+                MuIrResponse(output, 24).GetProperty("contents").GetProperty("value").GetString(),
+                Does.Contain(markdown ? "`elements: [slot]`" : "elements: [slot]")
+            );
+            Assert.That(
+                MuIrResponse(output, 27).GetProperty("items")[0].GetProperty("arguments")[3].GetProperty("type").GetString(),
+                Is.EqualTo("[string: slot]")
+            );
+            Assert.That(
+                MuIrResponse(output, 26).GetProperty("contents").GetProperty("value").GetString(),
+                Does.Contain(markdown ? "`properties: [string: slot]`" : "properties: [string: slot]")
+            );
+        }
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task MuIrAttributeQuickInfoDocumentsPayloads(bool markdown)
+    {
+        string source = ReadMuIrFixture("diagnostic-attributes-v2.muir")
+            .Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Replace("\"next\"", "\"😀next\"", StringComparison.Ordinal)
+            .Replace("}\n  attribute program provider-global-name", "} attribute program provider-global-name", StringComparison.Ordinal)
+            .Replace("\n", "\r\n", StringComparison.Ordinal);
+        string[] names =
+        [
+            "source-document", "source-line-map", "provider-global-name", "provider-function-name",
+            "source-name", "qualified-source-name", "declaration-span", "source-type-names",
+        ];
+        int[] argumentCounts = [ 1, 3, 2, 2, 1, 1, 1, 2 ];
+        IList<string> messages = new List<string>
+        {
+            markdown
+                ? """
+                  {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{"textDocument":{"hover":{"contentFormat":["markdown"]}}}}}
+                  """
+                : """
+                  {"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}
+                  """,
+            CreateOpenDocumentMessage("file:///test.muir", source),
+        };
+
+        for (int index = 0; index < names.Length; index++)
+        {
+            int position = source.IndexOf($" {names[index]} {{", StringComparison.Ordinal) + 1;
+            messages.Add(CreateMuIrRequest(10 + index * 2, "textDocument/hover", source, position + 1));
+            messages.Add(CreateMuIrRequest(11 + index * 2, "mulang/quickInfo", source, position + 1));
+        }
+
+        messages.Add("""{"jsonrpc":"2.0","method":"shutdown","id":99}""");
+        messages.Add("""{"jsonrpc":"2.0","method":"exit"}""");
+        IReadOnlyList<JsonElement> output = await RunServerAsync([ .. messages ]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            for (int index = 0; index < names.Length; index++)
+            {
+                int position = source.IndexOf($" {names[index]} {{", StringComparison.Ordinal) + 1;
+                JsonElement hover = MuIrResponse(output, 10 + index * 2);
+                JsonElement quickInfo = MuIrResponse(output, 11 + index * 2);
+                JsonElement item = quickInfo.GetProperty("items")[0];
+                string text = hover.GetProperty("contents").GetProperty("value").GetString()!;
+                Assert.That(item.GetProperty("category").GetString(), Is.EqualTo("attribute"));
+                Assert.That(item.GetProperty("content").GetString(), Is.EqualTo(names[index]));
+                Assert.That(item.GetProperty("description")[0].GetProperty("kind").GetString(), Is.EqualTo("text"));
+                Assert.That(item.GetProperty("arguments").GetArrayLength(), Is.EqualTo(argumentCounts[index]));
+                Assert.That(
+                    text,
+                    Does.StartWith(markdown ? $"*(attribute)* `{names[index]}`\n\n" : $"[attribute] {names[index]}\n\n")
+                );
+                Assert.That(text, Does.Contain(markdown ? "**Arguments**\n- `" : "Arguments\n- #"));
+                Assert.That(text, Does.Not.Contain("```"));
+                Assert.That(
+                    hover.GetProperty("range").GetProperty("start").GetRawText(),
+                    Is.EqualTo(MuIrPosition(source, position).GetRawText())
+                );
+                Assert.That(
+                    quickInfo.GetProperty("range").GetProperty("end").GetRawText(),
+                    Is.EqualTo(MuIrPosition(source, position + names[index].Length).GetRawText())
+                );
+            }
+
+            JsonElement lineMap = MuIrResponse(output, 13).GetProperty("items")[0].GetProperty("arguments");
+            Assert.That(
+                lineMap.EnumerateArray().Select(static argument => argument.GetProperty("name").GetString()),
+                Is.EqualTo(new[] { "sourceLength", "lineCount", "lineStarts" })
+            );
+            Assert.That(lineMap[2].GetProperty("type").GetString(), Is.EqualTo("[integer]"));
+            Assert.That(lineMap[2].GetProperty("indexLabel").GetString(), Is.EqualTo("#3"));
+            JsonElement declarationSpan = MuIrResponse(output, 23).GetProperty("items")[0].GetProperty("arguments");
+            Assert.That(declarationSpan[0].GetProperty("type").GetString(), Is.EqualTo("span"));
+            Assert.That(declarationSpan[0].GetProperty("indexLabel").GetString(), Is.EqualTo("#1A #1B"));
+            Assert.That(
+                MuIrResponse(output, 22).GetProperty("contents").GetProperty("value").GetString(),
+                Does.Contain(markdown ? "`#1A #1B` - `sourceSpan: span`" : "#1A #1B - sourceSpan: span")
+            );
+            Assert.That(
+                MuIrResponse(output, 25).GetProperty("items")[0].GetProperty("arguments")[1].GetProperty("type").GetString(),
+                Is.EqualTo("[string]")
+            );
+            Assert.That(
+                MuIrResponse(output, 18).GetProperty("contents").GetProperty("value").GetString(),
+                Is.EqualTo(markdown
+                    ? """
+                      *(attribute)* `source-name`
+
+                      Records the source name of a function or slot.
+
+                      **Arguments**
+                      - `#1` - `name: string` - Source name displayed for the target.
+                      """.Replace("\r\n", "\n", StringComparison.Ordinal)
+                    : """
+                      [attribute] source-name
+
+                      Records the source name of a function or slot.
+
+                      Arguments
+                      - #1 - name: string - Source name displayed for the target.
+                      """.Replace("\r\n", "\n", StringComparison.Ordinal))
+            );
+        }
+    }
+
+    [TestCase("attribute function user \"user.double\" ", "qualified-source-name")]
+    [TestCase("attribute function user \"user.double\" ", "source-name")]
+    [TestCase("attribute slot user \"user.double\" %0 ", "source-name")]
+    [TestCase("attribute slot entry %1 ", "source-name")]
+    public void MuIrAttributeQuickInfoRecognizesFunctionAndSlotTargets(string prefix, string name)
+    {
+        string source = ReadMuIrFixture("user-function-names-v2.muir")
+            .Replace("user.double", "user{😀}", StringComparison.Ordinal);
+        prefix = prefix.Replace("user.double", "user{😀}", StringComparison.Ordinal);
+        int position = source.IndexOf($"{prefix}{name}", StringComparison.Ordinal) + prefix.Length;
+        SourceText text = SourceText.From(source);
+        MuIrEditorDocument document = new (source, text);
+        EditorHover? hover = document.GetHover(EditorPositions.GetScalarOffset(text, position));
+        Assert.That(document.Analysis.ReadResult.Success, Is.True);
+        Assert.That(hover, Is.Not.Null);
+        Assert.That(hover!.Items.Single().Category, Is.EqualTo("attribute"));
+        Assert.That(hover.Items.Single().Content, Is.EqualTo(name));
+        Assert.That(document.GetOccurrence(EditorPositions.GetScalarOffset(text, position)), Is.Null);
+    }
+
+    [Test]
+    public void MuIrAttributeQuickInfoIgnoresStringsCommentsUnknownPayloadsAndUnsupportedTargets()
+    {
+        const string words = "attribute function entry source-name { attribute program source-document { \"https://example.com\" } }";
+        string source = $"# {words}\n{ReadMuIrFixture("diagnostic-attributes-v2.muir")}"
+            .Replace("\"global.value\"", "\"source-name\"", StringComparison.Ordinal)
+            .Replace(
+                "attributes 10 {",
+                $"attributes 11 {{\n  attribute program future {{ {words} }}",
+                StringComparison.Ordinal
+            );
+        SourceText text = SourceText.From(source);
+        MuIrEditorDocument document = new (source, text);
+        Assert.That(document.Analysis.ReadResult.Success, Is.True);
+        int position = -1;
+
+        while ((position = source.IndexOf(words, position + 1, StringComparison.Ordinal)) >= 0)
+        {
+            for (int index = 0; index < words.Length; index++)
+            {
+                Assert.That(document.GetHover(EditorPositions.GetScalarOffset(text, position + index)), Is.Null);
+            }
+        }
+
+        int quoted = source.IndexOf("\"source-name\"", StringComparison.Ordinal) + 1;
+        int supported = source.IndexOf("attribute function entry source-name { \"main\"", StringComparison.Ordinal) + "attribute function entry ".Length;
+        Assert.That(document.GetHover(EditorPositions.GetScalarOffset(text, quoted)), Is.Null);
+        Assert.That(document.GetHover(EditorPositions.GetScalarOffset(text, supported)), Is.Not.Null);
+        string unsupportedSource = source.Replace(
+            "attribute function entry source-name { \"main\" }",
+            "attribute program source-name { \"ignored\" }",
+            StringComparison.Ordinal
+        );
+        SourceText unsupportedText = SourceText.From(unsupportedSource);
+        MuIrEditorDocument unsupportedDocument = new (unsupportedSource, unsupportedText);
+        int unsupported = unsupportedSource.IndexOf("attribute program source-name", StringComparison.Ordinal) + "attribute program ".Length;
+        Assert.That(unsupportedDocument.Analysis.ReadResult.Success, Is.False);
+        Assert.That(unsupportedDocument.GetHover(EditorPositions.GetScalarOffset(unsupportedText, unsupported)), Is.Null);
+        MuIrEditorDocument invalid = new (source[..^4], SourceText.From(source[..^4]));
+        Assert.That(invalid.GetHover(EditorPositions.GetScalarOffset(text, supported)), Is.Null);
+    }
+
+    [TestCase("complete.muir", 35)]
+    [TestCase("exception-regions-v2.muir", 3)]
+    public void MuIrCommandQuickInfoCoversInstructionsAndTerminatorsWithoutAddingOccurrences(string fixture, int count)
+    {
+        string source = ReadMuIrFixture(fixture);
+        MuIrEditorDocument document = new (source, SourceText.From(source));
+        System.Text.RegularExpressions.MatchCollection commands =
+            System.Text.RegularExpressions.Regex.Matches(source, @"\b(ins|term)\s+([a-z-]+)");
+
+        Assert.That(document.Analysis.ReadResult.Success, Is.True);
+        Assert.That(commands, Has.Count.EqualTo(count));
+
+        foreach (System.Text.RegularExpressions.Match command in commands)
+        {
+            System.Text.RegularExpressions.Group name = command.Groups[2];
+            EditorHover? hover = document.GetHover(name.Index);
+            Assert.That(hover, Is.Not.Null, name.Value);
+            EditorHoverItem item = hover!.Items.Single();
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(item.Content, Is.EqualTo(name.Value));
+                Assert.That(item.Category, Is.EqualTo(command.Groups[1].Value == "ins" ? "instruction" : "terminator"));
+                Assert.That(item.Description, Is.Not.Empty);
+                Assert.That(item.Arguments[0].Name, Is.EqualTo("sourceSpan"));
+                Assert.That(item.Arguments[0].Type, Is.EqualTo("span"));
+                Assert.That(hover.Span, Is.EqualTo(new TextSpan(name.Index, name.Length)));
+                Assert.That(document.GetOccurrence(name.Index), Is.Null);
+            }
+        }
+
+        if (fixture == "exception-regions-v2.muir")
+        {
+            EditorHoverItem resume = document.GetHover(source.IndexOf("resume", StringComparison.Ordinal))!.Items.Single();
+            Assert.That(resume.Arguments, Has.Count.EqualTo(1));
+        }
+    }
+
+    [TestCase("negate", "identity negate logical-not bitwise-not", "unary operator")]
+    [TestCase("add", "add subtract multiply divide remainder left-shift right-shift less-than less-than-or-equal greater-than greater-than-or-equal structural-equal structural-not-equal identity-equal identity-not-equal bitwise-and bitwise-xor bitwise-or", "binary operator")]
+    [TestCase("value", "value checked", "conversion kind")]
+    public void MuIrOperatorQuickInfoUsesGrammaticalOperands(string original, string replacements, string category)
+    {
+        foreach (string replacement in replacements.Split(' '))
+        {
+            string source = ReadMuIrFixture("complete.muir").Replace($" {original}\n", $" {replacement}\n", StringComparison.Ordinal)
+                .Replace($" {original}\r\n", $" {replacement}\r\n", StringComparison.Ordinal)
+                .Replace($" {original} ", $" {replacement} ", StringComparison.Ordinal);
+            int position = original == "value"
+                ? source.IndexOf($"t7 {replacement}", StringComparison.Ordinal) + "t7 ".Length
+                : source.IndexOf($" {replacement} ", StringComparison.Ordinal) + 1;
+            MuIrEditorDocument document = new (source, SourceText.From(source));
+            EditorHover? hover = document.GetHover(position);
+            Assert.That(hover, Is.Not.Null, replacement);
+            EditorHoverItem item = hover!.Items.Single();
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(item.Content, Is.EqualTo(replacement));
+                Assert.That(item.Category, Is.EqualTo(category));
+                Assert.That(item.Description, Is.Not.Empty);
+                Assert.That(item.Arguments, Is.Empty);
+                Assert.That(document.GetOccurrence(position), Is.Null);
+            }
+        }
+    }
+
+    [Test]
+    public void MuIrCommandQuickInfoIgnoresStringsCommentsUnknownAttributesAndInvalidDocuments()
+    {
+        const string words = "ins copy 0 0 binary add unary negate convert value term return";
+        string source = $"# {words}\n{ReadMuIrFixture("diagnostic-attributes-v2.muir")}"
+            .Replace("\"value\"", $"\"{words}\"", StringComparison.Ordinal)
+            .Replace("attributes 10 {", $"attributes 11 {{\n  attribute program future {{ {words} }}", StringComparison.Ordinal);
+        MuIrEditorDocument document = new (source, SourceText.From(source));
+        Assert.That(document.Analysis.ReadResult.Success, Is.True);
+        int position = -1;
+
+        while ((position = source.IndexOf(words, position + 1, StringComparison.Ordinal)) >= 0)
+        {
+            for (int index = 0; index < words.Length; index++)
+            {
+                Assert.That(document.GetHover(position + index), Is.Null);
+            }
+        }
+
+        int command = source.IndexOf("ins constant", StringComparison.Ordinal) + "ins ".Length;
+        MuIrEditorDocument invalid = new (source[..^4], SourceText.From(source[..^4]));
+        Assert.That(document.GetHover(command), Is.Not.Null);
+        Assert.That(invalid.GetHover(command), Is.Null);
+    }
+
     [TestCase("complete.muir", "slot ", "%0", "local variable", "input: int", "variable")]
     [TestCase("complete.muir", "slot ", "%2", "temporary variable", "%2: int?", "variable")]
     [TestCase("complete.muir", "slot ", "%11", "local variable", "result$: int", "variable")]

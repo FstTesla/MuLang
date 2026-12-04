@@ -9,6 +9,8 @@ namespace MuLang.LanguageServer;
 
 internal sealed class MuIrEditorDocument : EditorDocument
 {
+    private readonly IReadOnlyList<EditorHover> documentationHovers = [ ];
+
     public MuIrEditorDocument(string text, SourceText source)
     {
         Analysis = MuIrReader.Analyze(text);
@@ -81,6 +83,11 @@ internal sealed class MuIrEditorDocument : EditorDocument
             );
         }
 
+        documentationHovers =
+        [
+            .. CreateCommandHovers(document, source),
+            .. CreateAttributeHovers(document, source),
+        ];
         Occurrences = [ .. occurrences.OrderBy(static occurrence => occurrence.Span.Start) ];
         Symbols =
         [
@@ -104,9 +111,136 @@ internal sealed class MuIrEditorDocument : EditorDocument
     public override IReadOnlyList<EditorDocumentSymbol> Symbols { get; }
     public override IReadOnlyList<TextSpan> FoldingRanges { get; }
 
+    public override EditorHover? GetHover(int offset) =>
+        base.GetHover(offset) ??
+        documentationHovers.FirstOrDefault(hover => hover.Span.Contains(offset));
+
     public static bool IsMuIr(string uri) =>
         Uri.TryCreate(uri, UriKind.Absolute, out Uri? documentUri) &&
         documentUri.AbsolutePath.EndsWith(".muir", StringComparison.OrdinalIgnoreCase);
+
+    private static IReadOnlyList<EditorHover> CreateCommandHovers(MuIrDocument document, SourceText source)
+    {
+        IList<EditorHover> hovers = new List<EditorHover>();
+        IReadOnlyList<MuIrToken> tokens = document.Tokens;
+        int index = 0;
+
+        foreach (MuIrOccurrence block in document.Occurrences
+            .Where(static occurrence => occurrence.Kind == MuIrSymbolKind.Block && occurrence.Role == MuIrOccurrenceRole.Declaration)
+            .OrderBy(static occurrence => occurrence.Range.Offset))
+        {
+            while (index < tokens.Count && tokens[index].Range.Offset < block.Range.Offset)
+            {
+                index++;
+            }
+
+            for (; index < tokens.Count && tokens[index].Range.Offset < block.Range.Offset + block.Range.Length; index++)
+            {
+                MuIrToken prefix = tokens[index];
+
+                if (prefix.IsString || prefix.Value is not ("ins" or "term"))
+                {
+                    continue;
+                }
+
+                MuIrToken command = tokens[++index];
+                Add(command, prefix.Value == "ins"
+                    ? MuIrCommandQuickInfo.Instruction(command.Value)
+                    : MuIrCommandQuickInfo.Terminator(command.Value));
+
+                if (prefix.Value != "ins")
+                {
+                    continue;
+                }
+
+                switch (command.Value)
+                {
+                    case "unary":
+                    {
+                        MuIrToken operation = tokens[index + 4];
+                        Add(operation, MuIrCommandQuickInfo.UnaryOperator(operation.Value));
+                        break;
+                    }
+
+                    case "binary":
+                    {
+                        MuIrToken operation = tokens[index + 4];
+                        Add(operation, MuIrCommandQuickInfo.BinaryOperator(operation.Value));
+                        break;
+                    }
+
+                    case "convert":
+                    {
+                        MuIrToken operation = tokens[index + 6];
+                        Add(operation, MuIrCommandQuickInfo.ConversionKind(operation.Value));
+                        break;
+                    }
+                }
+            }
+        }
+
+        return [ .. hovers.OrderBy(static hover => hover.Span.Start) ];
+
+        void Add(MuIrToken token, EditorHoverItem item)
+        {
+            hovers.Add(new EditorHover([ item ], ConvertRange(source, token.Range)));
+        }
+    }
+
+    private static IReadOnlyList<EditorHover> CreateAttributeHovers(MuIrDocument document, SourceText source)
+    {
+        IList<EditorHover> hovers = new List<EditorHover>();
+        IReadOnlyList<MuIrToken> tokens = document.Tokens;
+        int depth = 0;
+        bool inAttributes = false;
+
+        for (int index = 0; index < tokens.Count; index++)
+        {
+            MuIrToken token = tokens[index];
+
+            if (token.IsString)
+            {
+                continue;
+            }
+
+            if (depth == 0 && token.Value == "attributes")
+            {
+                inAttributes = true;
+            }
+            else if (token.Value == "{")
+            {
+                depth++;
+            }
+            else if (token.Value == "}")
+            {
+                depth--;
+
+                if (depth == 0)
+                {
+                    inAttributes = false;
+                }
+            }
+            else if (inAttributes && depth == 1 && token.Value == "attribute")
+            {
+                index += 2;
+
+                while (tokens[index].IsString || tokens[index].Value != "{")
+                {
+                    index++;
+                }
+
+                depth++;
+                MuIrToken name = tokens[index - 1];
+
+                if (MuIrCommandQuickInfo.Attribute(name.Value) is { } item)
+                {
+                    hovers.Add(new EditorHover([ item ], ConvertRange(source, name.Range)));
+                }
+            }
+        }
+
+        return [ .. hovers ];
+    }
 
     private static int ParseId(string id) => int.Parse(id, CultureInfo.InvariantCulture);
 

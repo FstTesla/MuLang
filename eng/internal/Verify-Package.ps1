@@ -18,7 +18,7 @@ param(
 
     [string[]] $ConsumerPackageIds = @(),
 
-    [string] $RepositoryRoot = (Join-Path $PSScriptRoot '..'),
+    [string] $RepositoryRoot = (Join-Path $PSScriptRoot '..\..'),
 
     [string] $ExpectedRepositoryCommit,
 

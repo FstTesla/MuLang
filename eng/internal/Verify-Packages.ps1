@@ -5,7 +5,7 @@ param(
     [Parameter(Mandatory)]
     [string] $Version,
 
-    [string] $RepositoryRoot = (Join-Path $PSScriptRoot '..'),
+    [string] $RepositoryRoot = (Join-Path $PSScriptRoot '..\..'),
 
     [string] $ExpectedRepositoryCommit,
 
@@ -29,7 +29,14 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = [System.IO.Path]::GetFullPath($RepositoryRoot)
-$contractPath = Join-Path $root 'eng\PackageContract.psd1'
+$contractPath = Join-Path $root 'eng\internal\PackageContract.psd1'
+
+if (!(Test-Path -LiteralPath $contractPath -PathType Leaf))
+{
+    $contractPath = Join-Path $root 'eng\PackageContract.psd1'
+    Write-Verbose "Using the legacy package contract at '$contractPath'."
+}
+
 $contract = Import-PowerShellDataFile $contractPath
 $packages = @($contract.Packages)
 $packageIds = @($packages | ForEach-Object Id)

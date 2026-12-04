@@ -66,14 +66,14 @@ jobs:
           }
           $isStable = $channel -eq ''
           $createGitHubRelease = $channel -in '', 'beta', 'rc'
-          $history = ./eng/Get-ReleaseHistory.ps1 -Version $env:VERSION
+          $history = ./eng/internal/Get-ReleaseHistory.ps1 -Version $env:VERSION
           $isFirstRelease = !$history.HasPreviousRelease
           $isFirstStable = $isStable -and !$history.HasPreviousStable
-          [string] $stableNotes = ./eng/Get-ChangelogReleaseNotes.ps1 `
+          [string] $stableNotes = ./eng/internal/Get-ChangelogReleaseNotes.ps1 `
             -Path 'CHANGELOG.md' `
             -Version $env:VERSION `
             -AllowMissing
-          [string] $detailedNotes = ./eng/Get-ChangelogReleaseNotes.ps1 `
+          [string] $detailedNotes = ./eng/internal/Get-ChangelogReleaseNotes.ps1 `
             -Path 'CHANGELOG.detailed.md' `
             -Version $env:VERSION `
             -AllowMissing
@@ -152,7 +152,7 @@ jobs:
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          ./eng/Verify-Packages.ps1 `
+          ./eng/internal/Verify-Packages.ps1 `
             -PackageDirectory "artifacts/packages" `
             -Version $env:VERSION `
             -ExpectedRepositoryCommit "${{ github.sha }}" `
@@ -195,7 +195,7 @@ jobs:
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          $vsixVersion = ./eng/Get-VsixVersion.ps1 -Version $env:VERSION
+          $vsixVersion = ./eng/internal/Get-VsixVersion.ps1 -Version $env:VERSION
           "VSIX_VERSION=$vsixVersion" >> $env:GITHUB_ENV
           "### VSIX" >> $env:GITHUB_STEP_SUMMARY
           "- Version: ``$vsixVersion``" >> $env:GITHUB_STEP_SUMMARY
@@ -277,7 +277,7 @@ jobs:
           RELEASE_NOTES_FILE: ${{ needs.prepare.outputs.release_notes_file }}
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          [string] $notes = ./eng/Get-ChangelogReleaseNotes.ps1 `
+          [string] $notes = ./eng/internal/Get-ChangelogReleaseNotes.ps1 `
             -Path $env:RELEASE_NOTES_FILE `
             -Version $env:VERSION
 
@@ -325,7 +325,7 @@ jobs:
           GITHUB_PACKAGE_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          ./eng/Verify-Packages.ps1 `
+          ./eng/internal/Verify-Packages.ps1 `
             -PackageDirectory "artifacts/packages" `
             -Version $env:VERSION `
             -ExpectedRepositoryCommit "${{ github.sha }}" `

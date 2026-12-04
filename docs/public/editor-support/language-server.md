@@ -95,6 +95,37 @@ only that object's body; other recursive objects remain references. Type uses,
 slot types, and function parameter and result types never expand these recursive
 objects. These rules do not change semantic coloring or navigation identities.
 
+Instruction and terminator opcodes also provide Quick Info, with a category,
+command name, short description, and an **Arguments** list. Argument numbering
+starts at `#1`; the two serialized source-span integers are grouped as one
+`sourceSpan: span` argument, labeled `#1A #1B`. Tagged constants use
+`#NA #NB?`, where N is the logical argument index and the optional second
+component is the payload, omitted for null. Slot lists use `[slot]`, and
+property-value lists use `[string: slot]`. Each entry includes its pseudo-name,
+pseudo-type, and description. Pseudo-types describe wire operands rather than
+the types of values in slots. Binary operators, unary operators, and conversion
+kinds show their own category, name, and short description without an argument list.
+Descriptions use normal text; command names, argument indices and signatures,
+and embedded code tokens use a code font. These hovers apply to grammatical
+command and operator tokens, not matching words in strings, comments, or
+unknown attribute payloads.
+
+The eight known MuIR 2 attribute names provide the same documentation layout
+with category `attribute`. Their argument lists describe only the payload
+inside braces, starting at `#1`; the target selector is not included.
+Declaration spans use the same `#1A #1B` label. Lists of source aliases use
+`[string]`, and source line-start offsets use `[integer]`; the latter are
+serialized without brackets. Attribute hovers are limited to supported targets
+and never interpret nested content inside an unknown attribute payload.
+
+The `mulang/quickInfo` response retains each item's `category`, signature
+`content`, and classified signature `parts`. Documented items additionally
+include classified `description` parts. Commands and attributes also include `arguments`,
+whose entries contain a one-based logical `index`, display `indexLabel`, `name`,
+pseudo-`type`, and classified `description` parts. In descriptions, `text`
+parts are prose; other kinds are inline code. Standard hover exposes the same
+documentation as Markdown or plain text according to client capabilities.
+
 Pair this with the
 [MuIR TextMate grammar](https://github.com/FstTesla/MuLang/blob/main/src/MuLang.VisualStudio/Grammars/MuIR.tmLanguage.json)
 and [MuIR language configuration](https://github.com/FstTesla/MuLang/blob/main/src/MuLang.VisualStudio/MuIR-language-configuration.json).

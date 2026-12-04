@@ -13,6 +13,23 @@ internal sealed class MuLangQuickInfoResponse
         public string Content { get; set; } = "";
 
         public Part[] Parts { get; set; } = [ ];
+
+        public Part[] Description { get; set; } = [ ];
+
+        public Argument[] Arguments { get; set; } = [ ];
+    }
+
+    internal sealed class Argument
+    {
+        public int Index { get; set; }
+
+        public string? IndexLabel { get; set; }
+
+        public string Name { get; set; } = "";
+
+        public string Type { get; set; } = "";
+
+        public Part[] Description { get; set; } = [ ];
     }
 
     internal sealed class Part

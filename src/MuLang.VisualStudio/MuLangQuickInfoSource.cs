@@ -148,8 +148,63 @@ internal sealed class MuLangQuickInfoSource : IAsyncQuickInfoSource
         }
 
         lines.Add(new ClassifiedTextElement([ .. runs ]));
+
+        if (item.Description.Length > 0)
+        {
+            lines.Add(new ClassifiedTextElement(
+                new ClassifiedTextRun(ClassifiedTextElement.TextClassificationTypeName, " ")
+            ));
+            lines.Add(CreateDescription(item.Description));
+        }
+
+        if (item.Arguments.Length > 0)
+        {
+            lines.Add(new ClassifiedTextElement(
+                new ClassifiedTextRun(ClassifiedTextElement.TextClassificationTypeName, " ")
+            ));
+            lines.Add(new ClassifiedTextElement(
+                new ClassifiedTextRun(
+                    ClassifiedTextElement.TextClassificationTypeName,
+                    "Arguments",
+                    ClassifiedTextRunStyle.Bold
+                )
+            ));
+
+            foreach (MuLangQuickInfoResponse.Argument argument in item.Arguments)
+            {
+                lines.Add(CreateDescription(
+                    argument.Description,
+                    [
+                        new ClassifiedTextRun(ClassifiedTextElement.TextClassificationTypeName, "\u2022 "),
+                        new ClassifiedTextRun("number", argument.IndexLabel ?? $"#{argument.Index}", ClassifiedTextRunStyle.UseClassificationFont),
+                        new ClassifiedTextRun(ClassifiedTextElement.TextClassificationTypeName, " - "),
+                        new ClassifiedTextRun("parameter", argument.Name, ClassifiedTextRunStyle.UseClassificationFont),
+                        new ClassifiedTextRun("punctuation", ": ", ClassifiedTextRunStyle.UseClassificationFont),
+                        new ClassifiedTextRun("class name", argument.Type, ClassifiedTextRunStyle.UseClassificationFont),
+                        new ClassifiedTextRun(ClassifiedTextElement.TextClassificationTypeName, " - "),
+                    ]
+                ));
+            }
+        }
+
         return new ContainerElement(ContainerElementStyle.Stacked, lines);
     }
+
+    private static ClassifiedTextElement CreateDescription(
+        IReadOnlyList<MuLangQuickInfoResponse.Part> parts,
+        IReadOnlyList<ClassifiedTextRun>? prefix = null
+    ) => new (
+        [
+            .. prefix ?? [ ],
+            .. parts.Select(static part => new ClassifiedTextRun(
+                GetClassification(part.Kind),
+                part.Text,
+                part.Kind == "text"
+                    ? ClassifiedTextRunStyle.Plain
+                    : ClassifiedTextRunStyle.UseClassificationFont
+            )),
+        ]
+    );
 
     private static string GetClassification(string kind)
     {
