@@ -1,1 +1,13 @@
 #nullable enable
+*REMOVED*MuLang.IR.IrBasicBlock.Deconstruct(out int Id, out System.Collections.Generic.IReadOnlyCollection<MuLang.IR.IrInstruction!>! Instructions, out MuLang.IR.IrTerminator! Terminator) -> void
+*REMOVED*MuLang.IR.IrBasicBlock.IrBasicBlock(int Id, System.Collections.Generic.IReadOnlyCollection<MuLang.IR.IrInstruction!>! Instructions, MuLang.IR.IrTerminator! Terminator) -> void
+*REMOVED*MuLang.IR.IrFunction.Deconstruct(out string! Id, out MuLang.Core.Types.TypeSymbol! ReturnType, out int EntryBlock, out System.Collections.Generic.IReadOnlyList<MuLang.IR.IrSlot!>! Slots, out System.Collections.Generic.IReadOnlyList<MuLang.IR.IrBasicBlock!>! Blocks) -> void
+*REMOVED*MuLang.IR.IrFunction.IrFunction(string! Id, MuLang.Core.Types.TypeSymbol! ReturnType, int EntryBlock, System.Collections.Generic.IReadOnlyList<MuLang.IR.IrSlot!>! Slots, System.Collections.Generic.IReadOnlyList<MuLang.IR.IrBasicBlock!>! Blocks) -> void
+*REMOVED*MuLang.IR.IrFunction.IrFunction(string! id, MuLang.Core.Types.TypeSymbol! returnType, int entryBlock, System.Collections.Generic.IReadOnlyList<MuLang.IR.IrSlot!>! slots, System.Collections.Generic.IReadOnlyList<MuLang.IR.IrBasicBlock!>! blocks, System.Collections.Generic.IReadOnlyList<MuLang.IR.IrLifetimeRegion!>! lifetimeRegions) -> void
+*REMOVED*MuLang.IR.IrSlot.Deconstruct(out int Id, out MuLang.IR.IrSlotKind Kind, out MuLang.Core.Types.TypeSymbol! Type, out string? Name) -> void
+*REMOVED*MuLang.IR.IrSlot.Deconstruct(out int Id, out MuLang.IR.IrSlotKind Kind, out MuLang.Core.Types.TypeSymbol! Type, out string? Name, out MuLang.IR.IrSlotMutability Mutability, out int LifetimeRegion) -> void
+*REMOVED*MuLang.IR.IrSlot.IrSlot(int Id, MuLang.IR.IrSlotKind Kind, MuLang.Core.Types.TypeSymbol! Type, string? Name) -> void
+*REMOVED*MuLang.IR.IrSlot.IrSlot(int Id, MuLang.IR.IrSlotKind Kind, MuLang.Core.Types.TypeSymbol! Type, string? Name, MuLang.IR.IrSlotMutability Mutability, int LifetimeRegion) -> void
+*REMOVED*MuLang.IR.IrSlot.IrSlot(int id, MuLang.IR.IrSlotKind kind, MuLang.Core.Types.TypeSymbol! type, string? name, MuLang.IR.IrSlotMutability mutability) -> void
+*REMOVED*MuLang.IR.IrSlot.Name.get -> string?
+*REMOVED*MuLang.IR.IrSlot.Name.init -> void

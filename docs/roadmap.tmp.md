@@ -51,8 +51,7 @@ release-blocking correctness fixes.
 
 ## Follow-up and non-blocking work
 
-Rename depends on stable reference discovery and may follow navigation and
-references. Formatting requires a separately defined canonical source style.
+Formatting requires a separately defined canonical source style.
 Incremental parsing and incremental semantic-token responses are performance
 optimizations rather than initial `0.4.0` release requirements.
 
@@ -60,6 +59,13 @@ MuIR live diagnostics remain deferred and may later reuse `MuIrReader`.
 They may ship in `0.4.x` without blocking the first tooling release.
 
 ## Next release cycle after `0.4.0`
+
+For package release `0.5.0`, remove obsolete public symbols already present
+in `0.3.0` or earlier, together with their superseded compatibility code.
+Identify the affected APIs and their supported replacements before removal;
+update dependent code, tests, samples, and documentation together. Record
+intentional API removals and necessary compatibility suppressions in the API
+governance files, and document the breaking changes and migration paths.
 
 Introduce MuLang `1.3` with strict semicolon-free user-defined type declarations:
 the declaration ends at its closing brace, and a following semicolon is rejected
@@ -153,6 +159,6 @@ cross-platform server distribution, packaging, and release integration without
 duplicating compiler functionality or introducing editor dependencies into the
 language server.
 
-Completion, standard-library expansion, comments, first-class functions, and
+Standard-library expansion, comments, first-class functions, and
 function types remain potential future work and are not part of the tooling
 release.

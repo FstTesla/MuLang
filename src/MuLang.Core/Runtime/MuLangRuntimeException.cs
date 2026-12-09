@@ -6,33 +6,6 @@ namespace MuLang.Core.Runtime;
 public sealed class MuLangRuntimeException : Exception
 {
     /// <summary>Initializes a new instance of the <see cref="MuLangRuntimeException" /> class.</summary>
-    /// <param name="code">The error or diagnostic code.</param>
-    /// <param name="message">The error or diagnostic message.</param>
-    /// <param name="span">The source span.</param>
-    /// <param name="innerException">The exception that caused the runtime error, or <c>null</c>.</param>
-    /// <exception cref="ArgumentException">Thrown when <paramref name="code" /> is null, empty, or whitespace.</exception>
-    [Obsolete("Create a RuntimeError and use MuLangRuntimeException(RuntimeError, Exception?) instead.")]
-    public MuLangRuntimeException(
-        string code,
-        string message,
-        TextSpan span,
-        Exception? innerException = null
-    )
-        : this(
-            new RuntimeError(
-                code,
-                message,
-                RuntimeErrorCategory.Operation,
-                true,
-                span,
-                [ ],
-                null,
-                RuntimeErrorData.Absent
-            ),
-            innerException
-        ) { }
-
-    /// <summary>Initializes a new instance of the <see cref="MuLangRuntimeException" /> class.</summary>
     /// <param name="error">The structured runtime error.</param>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="error" /> is <c>null</c>.</exception>
     public MuLangRuntimeException(RuntimeError error)

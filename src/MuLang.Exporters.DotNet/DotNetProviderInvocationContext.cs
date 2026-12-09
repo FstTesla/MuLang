@@ -502,36 +502,6 @@ public sealed class DotNetProviderInvocationContext
         );
     }
 
-    /// <summary>Reports an expected application failure.</summary>
-    /// <param name="code">The stable application error code.</param>
-    /// <param name="message">The application error message.</param>
-    /// <param name="cause">The optional public MuLang error cause.</param>
-    /// <param name="data">The optional application payload.</param>
-    /// <exception cref="InvalidOperationException">Thrown when the invocation has completed.</exception>
-    /// <exception cref="MuLangProviderException">Always thrown for an active invocation.</exception>
-#pragma warning disable RS0027
-    [DoesNotReturn]
-    [Obsolete("Use ThrowApplicationError(string, string, RuntimeError?, RuntimeErrorData) instead.")]
-    public void ThrowApplicationError(
-        string code,
-        string message,
-        // ReSharper disable MethodOverloadWithOptionalParameter
-        RuntimeError? cause = null,
-        object? data = null
-        // ReSharper restore MethodOverloadWithOptionalParameter
-    )
-    {
-        ThrowApplicationError(
-            code,
-            message,
-            cause,
-            data is null
-                ? RuntimeErrorData.Absent
-                : RuntimeErrorData.Present(data)
-        );
-    }
-#pragma warning restore RS0027
-
     /// <summary>Reports an expected application failure with an explicit optional payload.</summary>
     /// <param name="code">The stable application error code.</param>
     /// <param name="message">The application error message.</param>

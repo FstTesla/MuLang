@@ -35,8 +35,6 @@ Hosts construct a context using these functions through
 `DotNetRuntimeContext.Create`. Its invocation context provides adapter-based
 array reads, controlled lazy object-property enumeration and reads, MuLang
 structural equality, cancellation observation, and application-error reporting.
-The original `DotNetFunction` constructor path remains temporarily available as
-an obsolete compatibility API.
 
 Exported programs expose an `ExecutionDelegate` returning `ExecutionResult` as
 the canonical execution surface. The exception-based `Delegate` is derived from

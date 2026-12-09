@@ -208,9 +208,6 @@ public sealed class IrAttributeTests
                 ].SourceName,
                 Is.EqualTo("value")
             );
-#pragma warning disable CS0618
-            Assert.That(read.Slots[0].Name, Is.Null);
-#pragma warning restore CS0618
             Assert.That(
                 read.Attributes.Types.Values.Single().SourceNames,
                 Is.EqualTo([ "Count", "Value" ])
@@ -365,9 +362,6 @@ public sealed class IrAttributeTests
                 ].SourceName,
                 Is.EqualTo("legacy")
             );
-#pragma warning disable CS0618
-            Assert.That(program.Slots[0].Name, Is.Null);
-#pragma warning restore CS0618
         }
     }
 
@@ -441,7 +435,7 @@ public sealed class IrAttributeTests
     }
 
     [Test]
-    public void RejectsDuplicateAttributesAndIgnoresLegacyApiName()
+    public void RejectsDuplicateAttributesAndWritesSlotSourceName()
     {
         string duplicate = MuIrWriter.WriteToString(CreateProgram()).Replace(
             "attributes 0 {\n}",
@@ -454,19 +448,8 @@ public sealed class IrAttributeTests
             StringComparison.Ordinal
         );
         MuIrReadResult duplicateResult = MuIrReader.Read(duplicate);
-#pragma warning disable CS0618
-        IrProgram ignoredName = CreateProgram() with
+        IrProgram program = CreateProgram() with
         {
-            EntryFunction = CreateProgram().EntryFunction with
-            {
-                Slots =
-                [
-                    CreateProgram().Slots[0] with
-                    {
-                        Name = "legacy",
-                    },
-                ],
-            },
             Attributes = new IrAttributeCollection(
                 null,
                 [ ],
@@ -479,7 +462,6 @@ public sealed class IrAttributeTests
                 [ ]
             ),
         };
-#pragma warning restore CS0618
 
         using (Assert.EnterMultipleScope())
         {
@@ -490,8 +472,8 @@ public sealed class IrAttributeTests
                 Is.EqualTo([ MuIrDiagnosticCodes.InvalidAttribute ])
             );
             Assert.That(
-                MuIrWriter.WriteToString(ignoredName),
-                Does.Not.Contain("legacy").And.Contain(
+                MuIrWriter.WriteToString(program),
+                Does.Contain(
                     "source-name { \"attribute\" }"
                 )
             );

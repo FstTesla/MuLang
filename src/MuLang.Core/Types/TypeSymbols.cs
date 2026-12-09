@@ -48,10 +48,6 @@ public static class TypeSymbols
         "<unresolved>"
     );
 
-    /// <summary>Gets the internal error-recovery type used in compiler contracts.</summary>
-    [Obsolete("Use ErrorRecovery instead.")]
-    public static TypeSymbol Error => ErrorRecovery;
-
     /// <summary>Gets the built-in executable error-value type.</summary>
     public static TypeSymbol ErrorValue { get; } = new IntrinsicTypeSymbol(
         TypeKind.ErrorValue,

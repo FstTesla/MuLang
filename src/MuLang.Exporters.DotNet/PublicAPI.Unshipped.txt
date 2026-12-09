@@ -1,1 +1,7 @@
 #nullable enable
+*REMOVED*MuLang.Exporters.DotNet.DotNetFunction
+*REMOVED*MuLang.Exporters.DotNet.DotNetProviderInvocationContext.ThrowApplicationError(string! code, string! message, MuLang.Core.Runtime.RuntimeError? cause = null, object? data = null) -> void
+*REMOVED*MuLang.Exporters.DotNet.DotNetRuntimeContext.DotNetRuntimeContext(MuLang.Core.Environment.EnvironmentSchema! environment, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, object?>>! globals, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, MuLang.Exporters.DotNet.DotNetFunction!>>! functions, long? executionBudget = null, int maximumTraversalDepth = 256, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken), int maximumUserFunctionCallDepth = 256) -> void
+*REMOVED*MuLang.Exporters.DotNet.MuLangProviderException.MuLangProviderException(string! code, string! message, MuLang.Core.Runtime.RuntimeError? cause = null, object? data = null, System.Exception? innerException = null) -> void
+*REMOVED*MuLang.Exporters.DotNet.MuLangProviderException.Payload.get -> object?
+*REMOVED*virtual MuLang.Exporters.DotNet.DotNetFunction.Invoke(System.Collections.Generic.IReadOnlyList<object?>! arguments) -> object?

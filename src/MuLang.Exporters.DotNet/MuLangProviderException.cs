@@ -27,31 +27,6 @@ public sealed class MuLangProviderException : Exception
     )
         : this(code, message, cause, RuntimeErrorData.Absent) { }
 
-    /// <summary>Initializes a new instance of the <see cref="MuLangProviderException" /> class.</summary>
-    /// <param name="code">The stable application error code.</param>
-    /// <param name="message">The application error message.</param>
-    /// <param name="cause">The optional public MuLang error cause.</param>
-    /// <param name="data">The optional application payload.</param>
-    /// <param name="innerException">The host exception that caused the application failure, or <c>null</c>.</param>
-    /// <exception cref="ArgumentException">Thrown when <paramref name="code" /> is null, empty, or whitespace.</exception>
-    [Obsolete("Use MuLangProviderException(string, string, RuntimeError?, RuntimeErrorData, Exception?) instead.")]
-    public MuLangProviderException(
-        string code,
-        string message,
-        RuntimeError? cause = null,
-        object? data = null,
-        Exception? innerException = null
-    )
-        : this(
-            code,
-            message,
-            cause,
-            data is null
-                ? RuntimeErrorData.Absent
-                : RuntimeErrorData.Present(data),
-            innerException
-        ) { }
-
     /// <summary>Initializes a new instance of the <see cref="MuLangProviderException" /> class with an explicit optional payload.</summary>
     /// <param name="code">The stable application error code.</param>
     /// <param name="message">The application error message.</param>
@@ -86,10 +61,6 @@ public sealed class MuLangProviderException : Exception
 
     /// <summary>Gets the optional public MuLang error cause.</summary>
     public RuntimeError? Cause { get; }
-
-    /// <summary>Gets the optional application payload.</summary>
-    [Obsolete("Use ErrorData instead.")]
-    public object? Payload => ErrorData.Value;
 
     /// <summary>Gets the optional application payload with explicit presence.</summary>
     public RuntimeErrorData ErrorData { get; }

@@ -1,1 +1,6 @@
 #nullable enable
+*REMOVED*MuLang.Core.Runtime.MuLangRuntimeException.MuLangRuntimeException(string! code, string! message, MuLang.Core.Text.TextSpan span, System.Exception? innerException = null) -> void
+*REMOVED*MuLang.Core.Runtime.RuntimeError.Data.get -> object?
+*REMOVED*MuLang.Core.Runtime.RuntimeError.RuntimeError(string! code, string! message, MuLang.Core.Runtime.RuntimeErrorCategory category, bool isCatchable, MuLang.Core.Text.TextSpan span, System.Collections.Generic.IEnumerable<MuLang.Core.Runtime.RuntimeStackFrame!>! frames, MuLang.Core.Runtime.RuntimeError? cause = null, object? data = null) -> void
+*REMOVED*MuLang.Core.Types.TypeKind.Error = 12 -> MuLang.Core.Types.TypeKind
+*REMOVED*static MuLang.Core.Types.TypeSymbols.Error.get -> MuLang.Core.Types.TypeSymbol!

@@ -46,9 +46,8 @@ public sealed class TypeSymbolsTests
     }
 
     [Test]
-    public void ExposesErrorValueAndRecoveryAliases()
+    public void ExposesErrorValueAndRecoveryTypes()
     {
-#pragma warning disable CS0618
         using (Assert.EnterMultipleScope())
         {
             Assert.That(TypeSymbols.ErrorValue.Kind, Is.EqualTo(TypeKind.ErrorValue));
@@ -57,10 +56,7 @@ public sealed class TypeSymbolsTests
                 TypeSymbols.ErrorRecovery.DisplayName,
                 Is.EqualTo("<unresolved>")
             );
-            Assert.That(TypeSymbols.Error, Is.SameAs(TypeSymbols.ErrorRecovery));
-            Assert.That(TypeKind.Error, Is.EqualTo(TypeKind.ErrorRecovery));
         }
-#pragma warning restore CS0618
     }
 
     [Test]

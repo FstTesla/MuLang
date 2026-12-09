@@ -298,7 +298,7 @@ CompilationResult compilation = MuLangCompiler.Compile(
     "value + 1",
     environment,
     CompilationMode.Expression,
-    TypeSymbols.Int
+    new MuLangCompilationOptions { ExpectedResultType = TypeSymbols.Int }
 );
 DotNetExportResult export = DotNetExporter.Export(
     compilation.Program ?? throw new InvalidOperationException("Compilation failed."),
@@ -306,7 +306,7 @@ DotNetExportResult export = DotNetExporter.Export(
 );
 Func<DotNetRuntimeContext, object?> compiled = export.Delegate ??
     throw new InvalidOperationException("Export failed.");
-DotNetRuntimeContext context = new (
+DotNetRuntimeContext context = DotNetRuntimeContext.Create(
     environment,
     [ new KeyValuePair<string, object?>("global.value", 41L) ],
     [ ]

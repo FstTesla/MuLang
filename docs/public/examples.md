@@ -20,7 +20,7 @@ CompilationResult compilation = MuLangCompiler.Compile(
     "value + 1",
     environment,
     CompilationMode.Expression,
-    TypeSymbols.Int
+    new MuLangCompilationOptions { ExpectedResultType = TypeSymbols.Int }
 );
 
 if (!compilation.IsSuccessful)
@@ -147,7 +147,7 @@ CompilationResult compilation = MuLangCompiler.Compile(
     source,
     environment,
     CompilationMode.Program,
-    TypeSymbols.String
+    new MuLangCompilationOptions { ExpectedResultType = TypeSymbols.String }
 );
 
 if (!compilation.IsSuccessful)

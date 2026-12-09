@@ -12,6 +12,16 @@ Stable entries describe the incremental change since the preceding prerelease. T
 
 Each release heading identifies the incremental version range covered by the section, from the comparison version to the released version.
 
+## `0.4.0` → `0.5.0-alpha.1` - 2026-12-09
+
+### Breaking changes
+
+- Removed public compatibility APIs that were already obsolete in `0.3.0`. Consumers using the removed APIs must migrate and recompile; supported language versions and MuIR 1/2 wire formats are unchanged.
+- Removed the `MuLangCompiler.Analyze` and `Compile` overloads taking separate result-type and profile arguments. Supply `MuLangCompilationOptions.ExpectedResultType` and `.Profile` through the options overloads instead.
+- Removed `TypeKind.Error` and `TypeSymbols.Error`; use `ErrorRecovery`. Removed the string-based `MuLangRuntimeException` constructor; construct a `RuntimeError` and pass it to the exception. Removed the object-payload `RuntimeError` constructor and `Data` property; use the explicit `RuntimeErrorData` constructor and `ErrorData`, distinguishing absent data from present `null`.
+- Removed `DotNetFunction`, its `DotNetRuntimeContext` constructor, and the legacy delegate adapter. Use `DotNetProviderFunction` with `DotNetRuntimeContext.Create`. Removed the object-payload `MuLangProviderException` constructor, `Payload` property, and `ThrowApplicationError` overload; use their `RuntimeErrorData` overloads and `ErrorData`.
+- Removed legacy `IrBasicBlock` and `IrFunction` constructors and deconstructors that omit lifetime ownership or lifetime/exception regions. Supply the complete metadata and use the complete deconstruction shapes. Removed named `IrSlot` constructors, its `Name` property, and named deconstruction shapes; specify mutability and lifetime ownership explicitly and keep diagnostic names in `IrProgram.Attributes`.
+
 ## `0.4.0-beta.5` → `0.4.0` - 2026-12-04
 
 No consumer-visible changes.

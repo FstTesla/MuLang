@@ -39,10 +39,6 @@ public enum TypeKind
     /// <summary>Identifies a type used to recover from compilation errors.</summary>
     ErrorRecovery = 12,
 
-    /// <summary>Identifies a type used to recover from compilation errors.</summary>
-    [Obsolete("Use ErrorRecovery instead.")]
-    Error = ErrorRecovery,
-
     /// <summary>Identifies the floating-point type.</summary>
     Float = 13,
 

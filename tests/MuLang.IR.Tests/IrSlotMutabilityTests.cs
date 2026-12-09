@@ -101,21 +101,6 @@ public sealed class IrSlotMutabilityTests
     }
 
     [Test]
-    public void LegacyConstructorDefaultsParametersToReadOnly()
-    {
-#pragma warning disable CS0618
-        IrSlot parameter = new (
-            0,
-            IrSlotKind.Parameter,
-            TypeSymbols.Int,
-            "value"
-        );
-#pragma warning restore CS0618
-
-        Assert.That(parameter.Mutability, Is.EqualTo(IrSlotMutability.ReadOnly));
-    }
-
-    [Test]
     public void AcceptsReadOnlyParameterWithoutDefinitionSite()
     {
         IrSlot parameter = CreateSlot(

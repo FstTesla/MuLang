@@ -564,28 +564,6 @@ public sealed class DotNetExporterTests
     }
 
     [Test]
-    public void ObsoleteRuntimeContextConstructorAdaptsDotNetFunctions()
-    {
-        EnvironmentSchema environment = new EnvironmentBuilder()
-            .AddFunction("function.value", "value", [ ], TypeSymbols.Int)
-            .Build();
-        Func<DotNetRuntimeContext, object?> compiled = CompileExpression(
-            "value()",
-            environment
-        );
-#pragma warning disable CS0618
-        DotNetFunction function = static _ => 42L;
-        DotNetRuntimeContext context = new (
-            environment,
-            [ ],
-            [ new KeyValuePair<string, DotNetFunction>("function.value", function) ]
-        );
-#pragma warning restore CS0618
-
-        Assert.That(compiled(context), Is.EqualTo(42L));
-    }
-
-    [Test]
     public void PreservesShortCircuitEvaluation()
     {
         int invocationCount = 0;

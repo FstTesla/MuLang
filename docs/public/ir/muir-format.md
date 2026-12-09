@@ -399,7 +399,8 @@ MuIR version 2 adds the `primitive` intrinsic-type token, structured-object
 property mutability, lifetime and exception regions, and well-known
 attributes. The reader continues to accept version 1 documents, reads their
 properties as mutable, and converts positional slot names into `source-name`
-attributes while preserving the obsolete compatibility property.
+attributes. Slot names are exposed only through diagnostic attributes, not
+through an `IrSlot.Name` property.
 
 Earlier prerelease MuIR 2 layouts are not compatibility formats and MUST be
 rejected. A MuIR 2 document therefore always contains the `attributes` section

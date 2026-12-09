@@ -14,37 +14,6 @@ namespace MuLang.Compiler;
 /// <summary>Compiles MuLang source code into runtime-independent portable IR.</summary>
 public static class MuLangCompiler
 {
-    /// <summary>Analyzes MuLang source code using the specified compilation settings without producing portable IR.</summary>
-    /// <param name="source">The MuLang source code.</param>
-    /// <param name="environment">The environment schema available to the analyzed code.</param>
-    /// <param name="compilationMode">The compilation mode.</param>
-    /// <param name="expectedResultType">The expected result type, or <c>null</c> to infer an expression result or use <c>void</c> for a program.</param>
-    /// <param name="profile">The language profile, or <c>null</c> to use <see cref="LanguageProfiles.Latest" />.</param>
-    /// <returns>The analysis result.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="source" /> or <paramref name="environment" /> is <c>null</c>.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="compilationMode" /> is not defined.</exception>
-    /// <exception cref="ArgumentException">Thrown when the result type or language version is incompatible with the analysis settings.</exception>
-    [Obsolete("Use Analyze(string, EnvironmentSchema, CompilationMode, MuLangCompilationOptions) instead.")]
-    public static AnalysisResult Analyze(
-        string source,
-        EnvironmentSchema environment,
-        CompilationMode compilationMode,
-        TypeSymbol? expectedResultType = null,
-        LanguageProfile? profile = null
-    )
-    {
-        return Analyze(
-            source,
-            environment,
-            compilationMode,
-            new MuLangCompilationOptions
-            {
-                ExpectedResultType = expectedResultType,
-                Profile = profile,
-            }
-        );
-    }
-
     /// <summary>Analyzes MuLang source code using the specified compilation options without producing portable IR.</summary>
     /// <param name="source">The MuLang source code.</param>
     /// <param name="environment">The environment schema available to the analyzed code.</param>
@@ -54,7 +23,6 @@ public static class MuLangCompiler
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="source" /> or <paramref name="environment" /> is <c>null</c>.</exception>
     /// <exception cref="ArgumentException">Thrown when the source document URI is not absolute, or the result type or language version is incompatible with the analysis settings.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="compilationMode" /> is not defined.</exception>
-    [OverloadResolutionPriority(1)]
     public static AnalysisResult Analyze(
         string source,
         EnvironmentSchema environment,
@@ -231,37 +199,6 @@ public static class MuLangCompiler
         return semanticDocument.GetHover(offset);
     }
 
-    /// <summary>Compiles MuLang source code using the specified compilation settings.</summary>
-    /// <param name="source">The MuLang source code.</param>
-    /// <param name="environment">The environment schema available to the compiled code.</param>
-    /// <param name="compilationMode">The compilation mode.</param>
-    /// <param name="expectedResultType">The expected result type, or <c>null</c> to infer an expression result or use <c>void</c> for a program.</param>
-    /// <param name="profile">The language profile, or <c>null</c> to use <see cref="LanguageProfiles.Latest" />.</param>
-    /// <returns>The compilation result.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="source" /> or <paramref name="environment" /> is <c>null</c>.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="compilationMode" /> is not defined.</exception>
-    /// <exception cref="ArgumentException">Thrown when the result type or language version is incompatible with the compilation settings.</exception>
-    [Obsolete("Use Compile(string, EnvironmentSchema, CompilationMode, MuLangCompilationOptions) instead.")]
-    public static CompilationResult Compile(
-        string source,
-        EnvironmentSchema environment,
-        CompilationMode compilationMode,
-        TypeSymbol? expectedResultType = null,
-        LanguageProfile? profile = null
-    )
-    {
-        return Compile(
-            source,
-            environment,
-            compilationMode,
-            new MuLangCompilationOptions
-            {
-                ExpectedResultType = expectedResultType,
-                Profile = profile,
-            }
-        );
-    }
-
     /// <summary>Compiles MuLang source code using the specified compilation options.</summary>
     /// <param name="source">The MuLang source code.</param>
     /// <param name="environment">The environment schema available to the compiled code.</param>
@@ -271,7 +208,6 @@ public static class MuLangCompiler
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="source" /> or <paramref name="environment" /> is <c>null</c>.</exception>
     /// <exception cref="ArgumentException">Thrown when the source document URI is not absolute, or the result type or language version is incompatible with the compilation settings.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="compilationMode" /> is not defined.</exception>
-    [OverloadResolutionPriority(1)]
     public static CompilationResult Compile(
         string source,
         EnvironmentSchema environment,
