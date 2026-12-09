@@ -227,16 +227,6 @@ internal sealed class Parser
 
         if (profile.LanguageVersion >= LanguageVersion.Version1_3)
         {
-            if (Current.Kind == TokenKind.Semicolon)
-            {
-                SyntaxToken invalidSemicolon = ParseToken();
-                Report(
-                    DiagnosticCodes.UnexpectedToken,
-                    invalidSemicolon.Span,
-                    "Type declarations must not end with ';' in language version 1.3."
-                );
-            }
-
             return new TypeDeclarationSyntax(
                 typeKeyword,
                 identifierToken,

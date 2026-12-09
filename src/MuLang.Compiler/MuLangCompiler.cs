@@ -7,7 +7,6 @@ using MuLang.Core.Diagnostics;
 using MuLang.Core.Environment;
 using MuLang.Core.Text;
 using MuLang.Core.Types;
-using System.Runtime.CompilerServices;
 
 namespace MuLang.Compiler;
 

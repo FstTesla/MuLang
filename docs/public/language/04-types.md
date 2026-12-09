@@ -169,10 +169,12 @@ profile-controlled trailing comma are valid.
 
 In language version 1.2, all type declarations precede function declarations
 and executable statements, and each type declaration requires a final `;`.
-Language version 1.3 instead ends a type declaration at its closing brace and
-rejects a following `;`. It permits type and function declarations in any
-order before executable top-level statements. Neither version permits type
-declarations inside functions or statement blocks.
+Language version 1.3 instead ends a type declaration at its closing brace.
+A following `;` is an ordinary empty statement, not a declaration terminator:
+it produces the usual redundant-statement warning and starts the statement
+section. Type and function declarations may appear in any order before that
+section, but not after any statement. Neither version permits type declarations
+inside functions or statement blocks.
 
 Type names are visible throughout the program, so forward, direct-recursive,
 and mutual-recursive references are valid. Type recursion does not depend on

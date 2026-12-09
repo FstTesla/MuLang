@@ -2207,7 +2207,7 @@ internal sealed class Binder
 
             if (property is not null)
             {
-                this.properties[propertySyntax] = property;
+                properties[propertySyntax] = property;
                 propertyOwners[property] = objectType;
 
                 if (
@@ -3577,7 +3577,7 @@ internal sealed class Binder
             ) in propertyBindings
         )
         {
-            this.properties[propertySyntax] = property;
+            properties[propertySyntax] = property;
             propertyOwners[property] = objectType;
         }
 

@@ -35,33 +35,33 @@ public sealed class MuIrTypeDisplayTests
     )
     {
         string source = $$"""
-            muir 2
-            mode program
-            environment "env"
-            profile "profile"
-            types {{definitions.Split('\n').Length}}
-            {{definitions}}
+                          muir 2
+                          mode program
+                          environment "env"
+                          profile "profile"
+                          types {{definitions.Split('\n').Length}}
+                          {{definitions}}
 
-            entry "$entry" t{{typeId}} bb0 slots 1 blocks 1 lifetime-regions 1 exception-regions 0 {
-              lifetime-region lr0 parent none entry bb0
-              slot %0 local t{{typeId}} mutable region lr0
-              block bb0 region lr0 instructions 0 {
-                term return 0 0 %0
-              }
-            }
-            users 1
-            user "read" t{{typeId}} bb0 slots 1 blocks 1 lifetime-regions 1 exception-regions 0 {
-              lifetime-region lr0 parent none entry bb0
-              slot %0 parameter t{{typeId}} readonly region lr0
-              block bb0 region lr0 instructions 0 {
-                term return 0 0 %0
-              }
-            }
-            attributes {{(attributes.Length == 0 ? 0 : 1)}} {
-              {{attributes}}
-            }
-            end
-            """;
+                          entry "$entry" t{{typeId}} bb0 slots 1 blocks 1 lifetime-regions 1 exception-regions 0 {
+                            lifetime-region lr0 parent none entry bb0
+                            slot %0 local t{{typeId}} mutable region lr0
+                            block bb0 region lr0 instructions 0 {
+                              term return 0 0 %0
+                            }
+                          }
+                          users 1
+                          user "read" t{{typeId}} bb0 slots 1 blocks 1 lifetime-regions 1 exception-regions 0 {
+                            lifetime-region lr0 parent none entry bb0
+                            slot %0 parameter t{{typeId}} readonly region lr0
+                            block bb0 region lr0 instructions 0 {
+                              term return 0 0 %0
+                            }
+                          }
+                          attributes {{(attributes.Length == 0 ? 0 : 1)}} {
+                            {{attributes}}
+                          }
+                          end
+                          """;
         MuIrEditorDocument projection = new (source, SourceText.From(source));
 
         Assert.That(projection.Analysis.ReadResult.Success, Is.True);
@@ -94,25 +94,25 @@ public sealed class MuIrTypeDisplayTests
     public void ExpandsSharedAcyclicObjectsOnEachPath()
     {
         const string source = """
-            muir 2
-            mode program
-            environment "env"
-            profile "profile"
-            types 3
-            type t0 intrinsic int
-            type t1 object closed 1 ["value" t0 required mutable]
-            type t2 object closed 2 ["left" t1 required mutable, "right" t1 required mutable]
-            entry "$entry" t2 bb0 slots 0 blocks 1 lifetime-regions 1 exception-regions 0 {
-              lifetime-region lr0 parent none entry bb0
-              block bb0 region lr0 instructions 0 {
-                term return 0 0 none
-              }
-            }
-            users 0
-            attributes 0 {
-            }
-            end
-            """;
+                              muir 2
+                              mode program
+                              environment "env"
+                              profile "profile"
+                              types 3
+                              type t0 intrinsic int
+                              type t1 object closed 1 ["value" t0 required mutable]
+                              type t2 object closed 2 ["left" t1 required mutable, "right" t1 required mutable]
+                              entry "$entry" t2 bb0 slots 0 blocks 1 lifetime-regions 1 exception-regions 0 {
+                                lifetime-region lr0 parent none entry bb0
+                                block bb0 region lr0 instructions 0 {
+                                  term return 0 0 none
+                                }
+                              }
+                              users 0
+                              attributes 0 {
+                              }
+                              end
+                              """;
         MuIrEditorDocument projection = new (source, SourceText.From(source));
         int position = source.IndexOf("type t2", StringComparison.Ordinal) + "type ".Length;
 

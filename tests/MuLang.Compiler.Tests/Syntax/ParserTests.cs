@@ -7,14 +7,15 @@ namespace MuLang.Compiler.Tests.Syntax;
 
 public sealed class ParserTests
 {
-    [TestCase(LanguageVersion.Version1_2, "type Item { value: int };", true)]
-    [TestCase(LanguageVersion.Version1_2, "type Item { value: int }", false)]
-    [TestCase(LanguageVersion.Version1_3, "type Item { value: int }", true)]
-    [TestCase(LanguageVersion.Version1_3, "type Item { value: int };", false)]
+    [TestCase(LanguageVersion.Version1_2, "type Item { value: int };", true, 0)]
+    [TestCase(LanguageVersion.Version1_2, "type Item { value: int }", false, 0)]
+    [TestCase(LanguageVersion.Version1_3, "type Item { value: int }", true, 0)]
+    [TestCase(LanguageVersion.Version1_3, "type Item { value: int };", true, 1)]
     public void AppliesVersionedTypeDeclarationTerminator(
         LanguageVersion version,
         string source,
-        bool isValid
+        bool isValid,
+        int statementCount
     )
     {
         LanguageProfile profile = new LanguageProfileBuilder(LanguageProfiles.Version1_2)
@@ -31,7 +32,7 @@ public sealed class ParserTests
         {
             Assert.That(tree.Diagnostics.HasErrors, Is.EqualTo(!isValid));
             Assert.That(root.Types, Has.Count.EqualTo(1));
-            Assert.That(root.Statements, Is.Empty);
+            Assert.That(root.Statements, Has.Count.EqualTo(statementCount));
 
             if (!isValid)
             {
@@ -83,7 +84,7 @@ public sealed class ParserTests
     }
 
     [Test]
-    public void RecoversAfterForbiddenTypeSemicolonWithoutStartingStatements()
+    public void TypeSemicolonStartsStatementSectionInVersionOneThree()
     {
         const string source = """
                               func first(): void {}
@@ -102,12 +103,17 @@ public sealed class ParserTests
         {
             Assert.That(
                 tree.Diagnostics.Select(static diagnostic => diagnostic.Code),
-                Is.EqualTo([ DiagnosticCodes.UnexpectedToken ])
+                Is.EqualTo(
+                    [
+                        DiagnosticCodes.FunctionDeclarationAfterStatement,
+                        DiagnosticCodes.TypeDeclarationAfterStatement,
+                    ]
+                )
             );
-            Assert.That(tree.Diagnostics.Single().Span, Is.EqualTo(new TextSpan(source.IndexOf(';'), 1)));
             Assert.That(root.Types, Has.Count.EqualTo(2));
             Assert.That(root.Functions, Has.Count.EqualTo(2));
-            Assert.That(root.Statements, Is.Empty);
+            Assert.That(root.Statements.Single(), Is.TypeOf<EmptyStatementSyntax>());
+            Assert.That(root.Statements.Single().Span, Is.EqualTo(new TextSpan(source.IndexOf(';'), 1)));
         }
     }
 

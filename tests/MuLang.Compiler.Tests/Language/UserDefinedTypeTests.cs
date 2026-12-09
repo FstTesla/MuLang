@@ -2,6 +2,7 @@ using MuLang.Compiler.Binding;
 using MuLang.Compiler.Diagnostics;
 using MuLang.Compiler.Syntax;
 using MuLang.Core;
+using MuLang.Core.Diagnostics;
 using MuLang.Core.Environment;
 using MuLang.Core.Text;
 using MuLang.Core.Types;
@@ -12,6 +13,41 @@ namespace MuLang.Compiler.Tests.Language;
 
 public sealed class UserDefinedTypeTests
 {
+    [TestCase(LanguageVersion.Version1_2, 0)]
+    [TestCase(LanguageVersion.Version1_3, 1)]
+    public void TreatsTrailingSemicolonAsOrdinaryStatementOnlyInVersionOneThree(
+        LanguageVersion version,
+        int diagnosticCount
+    )
+    {
+        const string source = "type Item {};";
+        CompilationResult result = MuLangCompiler.Compile(
+            source,
+            new EnvironmentBuilder().Build(version),
+            CompilationMode.Program,
+            new MuLangCompilationOptions
+            {
+                Profile = new LanguageProfileBuilder(LanguageProfiles.Version1_2)
+                    .WithLanguageVersion(version)
+                    .Build(),
+            }
+        );
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.IsSuccessful, Is.True);
+            Assert.That(result.Program, Is.Not.Null);
+            Assert.That(result.Diagnostics, Has.Count.EqualTo(diagnosticCount));
+
+            if (diagnosticCount > 0)
+            {
+                Assert.That(result.Diagnostics[0].Code, Is.EqualTo(DiagnosticCodes.RedundantEmptyStatement));
+                Assert.That(result.Diagnostics[0].Severity, Is.EqualTo(DiagnosticSeverity.Warning));
+                Assert.That(result.Diagnostics[0].Span, Is.EqualTo(new TextSpan(source.IndexOf(';'), 1)));
+            }
+        }
+    }
+
     [Test]
     public void BindsInterleavedDeclarationsAndForwardTypesInVersionOneThree()
     {

@@ -6,6 +6,7 @@ using MuLang.Core.Types;
 using System.IO.Pipelines;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace MuLang.LanguageServer.Tests;
 
@@ -955,17 +956,23 @@ public sealed class LanguageServerTests
             """{"jsonrpc":"2.0","method":"shutdown","id":99}""",
             """{"jsonrpc":"2.0","method":"exit"}"""
         );
-        JsonElement registration = output.Single(static message =>
-            message.TryGetProperty("method", out JsonElement method) &&
-            method.GetString() == "client/registerCapability");
+        JsonElement registration = output.Single(
+            static message =>
+                message.TryGetProperty("method", out JsonElement method) &&
+                method.GetString() == "client/registerCapability"
+        );
         JsonElement options = registration.GetProperty("params").GetProperty("registrations")[0];
         List<JsonElement> messages = [ .. output ];
-        int registrationIndex = messages.FindIndex(static message =>
-            message.TryGetProperty("method", out JsonElement method) &&
-            method.GetString() == "client/registerCapability");
-        int beforeOpenIndex = messages.FindIndex(static message =>
-            message.TryGetProperty("id", out JsonElement id) &&
-            id.GetInt32() == 11);
+        int registrationIndex = messages.FindIndex(
+            static message =>
+                message.TryGetProperty("method", out JsonElement method) &&
+                method.GetString() == "client/registerCapability"
+        );
+        int beforeOpenIndex = messages.FindIndex(
+            static message =>
+                message.TryGetProperty("id", out JsonElement id) &&
+                id.GetInt32() == 11
+        );
 
         using (Assert.EnterMultipleScope())
         {
@@ -978,9 +985,13 @@ public sealed class LanguageServerTests
             Assert.That(MuIrResponse(output, 11).GetArrayLength(), Is.Zero);
             Assert.That(MuIrResponse(output, 12).GetArrayLength(), Is.GreaterThan(0));
             Assert.That(MuIrResponse(output, 13).GetArrayLength(), Is.EqualTo(MuIrResponse(output, 12).GetArrayLength()));
-            Assert.That(output.Any(static message =>
-                message.TryGetProperty("method", out JsonElement method) &&
-                method.GetString() == "window/showMessage"), Is.False);
+            Assert.That(
+                output.Any(
+                    static message =>
+                        message.TryGetProperty("method", out JsonElement method) &&
+                        method.GetString() == "window/showMessage"
+                ), Is.False
+            );
         }
     }
 
@@ -1021,9 +1032,13 @@ public sealed class LanguageServerTests
         {
             Assert.That(MuIrResponse(output, 10).GetProperty("capabilities").GetProperty("documentSymbolProvider").GetBoolean(), Is.True);
             Assert.That(MuIrResponse(output, 11).GetArrayLength(), Is.GreaterThan(0));
-            Assert.That(output.Any(static message =>
-                message.TryGetProperty("method", out JsonElement method) &&
-                method.GetString() == "client/registerCapability"), Is.False);
+            Assert.That(
+                output.Any(
+                    static message =>
+                        message.TryGetProperty("method", out JsonElement method) &&
+                        method.GetString() == "client/registerCapability"
+                ), Is.False
+            );
         }
     }
 
@@ -1045,12 +1060,16 @@ public sealed class LanguageServerTests
             """{"jsonrpc":"2.0","method":"shutdown","id":99}""",
             """{"jsonrpc":"2.0","method":"exit"}"""
         );
-        JsonElement notification = output.Single(static message =>
-            message.TryGetProperty("method", out JsonElement method) &&
-            method.GetString() == "window/showMessage").GetProperty("params");
-        JsonElement diagnostics = output.Single(static message =>
-            message.TryGetProperty("method", out JsonElement method) &&
-            method.GetString() == "textDocument/publishDiagnostics").GetProperty("params");
+        JsonElement notification = output.Single(
+            static message =>
+                message.TryGetProperty("method", out JsonElement method) &&
+                method.GetString() == "window/showMessage"
+        ).GetProperty("params");
+        JsonElement diagnostics = output.Single(
+            static message =>
+                message.TryGetProperty("method", out JsonElement method) &&
+                method.GetString() == "textDocument/publishDiagnostics"
+        ).GetProperty("params");
 
         using (Assert.EnterMultipleScope())
         {
@@ -1058,9 +1077,13 @@ public sealed class LanguageServerTests
             Assert.That(notification.GetProperty("message").GetString(), Does.Contain(error));
             Assert.That(diagnostics.GetProperty("uri").GetString(), Is.EqualTo("file:///second.mu"));
             Assert.That(diagnostics.GetProperty("diagnostics").GetArrayLength(), Is.Zero);
-            Assert.That(output.Count(static message =>
-                message.TryGetProperty("method", out JsonElement method) &&
-                method.GetString() == "client/registerCapability"), Is.EqualTo(1));
+            Assert.That(
+                output.Count(
+                    static message =>
+                        message.TryGetProperty("method", out JsonElement method) &&
+                        method.GetString() == "client/registerCapability"
+                ), Is.EqualTo(1)
+            );
         }
     }
 
@@ -4421,27 +4444,29 @@ public sealed class LanguageServerTests
             Assert.That(copyArguments[2].GetProperty("name").GetString(), Is.EqualTo("source"));
             Assert.That(
                 MuIrResponse(output, 10).GetProperty("contents").GetProperty("value").GetString(),
-                Is.EqualTo(markdown
-                    ? """
-                      *(instruction)* `copy`
+                Is.EqualTo(
+                    markdown
+                        ? """
+                          *(instruction)* `copy`
 
-                      Copies a value between slots.
+                          Copies a value between slots.
 
-                      **Arguments**
-                      - `#1A #1B` - `sourceSpan: span` - Source range, encoded as start offset and length.
-                      - `#2` - `destination: slot` - Slot receiving the value.
-                      - `#3` - `source: slot` - Slot providing the value.
-                      """.Replace("\r\n", "\n", StringComparison.Ordinal)
-                    : """
-                      [instruction] copy
+                          **Arguments**
+                          - `#1A #1B` - `sourceSpan: span` - Source range, encoded as start offset and length.
+                          - `#2` - `destination: slot` - Slot receiving the value.
+                          - `#3` - `source: slot` - Slot providing the value.
+                          """.Replace("\r\n", "\n", StringComparison.Ordinal)
+                        : """
+                          [instruction] copy
 
-                      Copies a value between slots.
+                          Copies a value between slots.
 
-                      Arguments
-                      - #1A #1B - sourceSpan: span - Source range, encoded as start offset and length.
-                      - #2 - destination: slot - Slot receiving the value.
-                      - #3 - source: slot - Slot providing the value.
-                      """.Replace("\r\n", "\n", StringComparison.Ordinal))
+                          Arguments
+                          - #1A #1B - sourceSpan: span - Source range, encoded as start offset and length.
+                          - #2 - destination: slot - Slot receiving the value.
+                          - #3 - source: slot - Slot providing the value.
+                          """.Replace("\r\n", "\n", StringComparison.Ordinal)
+                )
             );
             JsonElement callArguments = MuIrResponse(output, 15).GetProperty("items")[0].GetProperty("arguments");
             Assert.That(callArguments[1].GetProperty("type").GetString(), Is.EqualTo("slot | none"));
@@ -4570,23 +4595,25 @@ public sealed class LanguageServerTests
             );
             Assert.That(
                 MuIrResponse(output, 18).GetProperty("contents").GetProperty("value").GetString(),
-                Is.EqualTo(markdown
-                    ? """
-                      *(attribute)* `source-name`
+                Is.EqualTo(
+                    markdown
+                        ? """
+                          *(attribute)* `source-name`
 
-                      Records the source name of a function or slot.
+                          Records the source name of a function or slot.
 
-                      **Arguments**
-                      - `#1` - `name: string` - Source name displayed for the target.
-                      """.Replace("\r\n", "\n", StringComparison.Ordinal)
-                    : """
-                      [attribute] source-name
+                          **Arguments**
+                          - `#1` - `name: string` - Source name displayed for the target.
+                          """.Replace("\r\n", "\n", StringComparison.Ordinal)
+                        : """
+                          [attribute] source-name
 
-                      Records the source name of a function or slot.
+                          Records the source name of a function or slot.
 
-                      Arguments
-                      - #1 - name: string - Source name displayed for the target.
-                      """.Replace("\r\n", "\n", StringComparison.Ordinal))
+                          Arguments
+                          - #1 - name: string - Source name displayed for the target.
+                          """.Replace("\r\n", "\n", StringComparison.Ordinal)
+                )
             );
         }
     }
@@ -4659,15 +4686,15 @@ public sealed class LanguageServerTests
     {
         string source = ReadMuIrFixture(fixture);
         MuIrEditorDocument document = new (source, SourceText.From(source));
-        System.Text.RegularExpressions.MatchCollection commands =
-            System.Text.RegularExpressions.Regex.Matches(source, @"\b(ins|term)\s+([a-z-]+)");
+        MatchCollection commands =
+            Regex.Matches(source, @"\b(ins|term)\s+([a-z-]+)");
 
         Assert.That(document.Analysis.ReadResult.Success, Is.True);
         Assert.That(commands, Has.Count.EqualTo(count));
 
-        foreach (System.Text.RegularExpressions.Match command in commands)
+        foreach (Match command in commands)
         {
-            System.Text.RegularExpressions.Group name = command.Groups[2];
+            Group name = command.Groups[2];
             EditorHover? hover = document.GetHover(name.Index);
             Assert.That(hover, Is.Not.Null, name.Value);
             EditorHoverItem item = hover!.Items.Single();

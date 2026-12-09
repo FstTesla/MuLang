@@ -2455,10 +2455,14 @@ internal sealed class LanguageServer
     }
 
     private static string FormatMarkdownDescription(IReadOnlyList<EditorHoverPart> parts) =>
-        string.Concat(parts.Select(static part =>
-            part.Kind == SemanticHoverPartKind.Text
-                ? EscapeMarkdown(part.Text)
-                : $"`{part.Text}`"));
+        string.Concat(
+            parts.Select(
+                static part =>
+                    part.Kind == SemanticHoverPartKind.Text
+                        ? EscapeMarkdown(part.Text)
+                        : $"`{part.Text}`"
+            )
+        );
 
     private static void WriteHoverParts(
         Utf8JsonWriter result,

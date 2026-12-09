@@ -86,7 +86,9 @@ in that set.
 
 MuLang `1.3` configuration is available starting with package `0.5.0-alpha.2`.
 It permits interleaved top-level type and function declarations before
-statements and rejects a semicolon after a type declaration's closing brace.
+statements. Type declarations end at their closing brace; a following semicolon
+is an ordinary empty statement, produces the usual warning, and starts the
+statement section, so no further type or function declaration may follow.
 Select `1.2` explicitly for the previous type-first order and required type
 declaration semicolons. Nested declarations remain unsupported.
 

@@ -3,7 +3,8 @@
 This grammar describes the complete syntax for language version 1.3. Language
 version 1.2 instead requires `program-root` to contain all type declarations
 before all function declarations, then statements, and requires a `";"` after
-the object body of every `type-declaration`. Version 1.3 rejects that semicolon.
+the object body of every `type-declaration`. In version 1.3, a following `";"`
+is instead an ordinary empty statement and starts the statement section.
 Declarations remain top-level only in both versions. Language
 version 1.1 treats `catch`, `finally`, `primitive`, `throw`, `type`, and `try` as
 identifiers, and language version 1 also rejects the read-only array additions.

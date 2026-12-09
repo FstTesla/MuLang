@@ -198,35 +198,35 @@ public sealed class MuLangCompilerSemanticDocumentTests
     public void FindsFoldsInSignaturesTypedInitializersReturnsAssignmentsAndArguments()
     {
         const string source = """
-            func echo(value: {
-              payload: int[]
-            }): {
-              payload: int[]
-            } {
-              return {
-                payload = [
-                  1
-                ]
-              };
-            }
-            var typed: {
-              payload: int[]
-            } = {
-              payload = [
-                2
-              ]
-            };
-            typed = {
-              payload = [
-                3
-              ]
-            };
-            echo({
-              payload = [
-                4
-              ]
-            });
-            """;
+                              func echo(value: {
+                                payload: int[]
+                              }): {
+                                payload: int[]
+                              } {
+                                return {
+                                  payload = [
+                                    1
+                                  ]
+                                };
+                              }
+                              var typed: {
+                                payload: int[]
+                              } = {
+                                payload = [
+                                  2
+                                ]
+                              };
+                              typed = {
+                                payload = [
+                                  3
+                                ]
+                              };
+                              echo({
+                                payload = [
+                                  4
+                                ]
+                              });
+                              """;
         SemanticDocumentResult result = Analyze(source);
         SourceText text = SourceText.From(source);
 

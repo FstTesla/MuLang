@@ -67,10 +67,11 @@ update dependent code, tests, samples, and documentation together. Record
 intentional API removals and necessary compatibility suppressions in the API
 governance files, and document the breaking changes and migration paths.
 
-The initial MuLang `1.3` work for `0.5.0-alpha.2` implements strict semicolon-free
+The initial MuLang `1.3` work for `0.5.0-alpha.2` implements semicolon-free
 type declarations and freely interleaved top-level type and function
 declarations before statements. Type declarations end at their closing brace;
-a following semicolon is rejected. `Latest` and default compilation,
+a following semicolon is an ordinary empty statement with the usual warning
+and starts the statement section. `Latest` and default compilation,
 environment, standard-library composition, and editor settings select `1.3`.
 Explicit MuLang `1.2` retains required semicolons and type-first ordering.
 No nested declarations or new shadowing rules are included in this step.

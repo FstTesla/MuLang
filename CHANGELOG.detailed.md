@@ -16,7 +16,7 @@ Each release heading identifies the incremental version range covered by the sec
 
 ### Breaking changes
 
-- Changed `LanguageProfiles.Latest`, default compilation/profile construction, `EnvironmentBuilder.Build`, standalone standard-library composition, and editor defaults from MuLang 1.2 to 1.3. Type declarations now end at the closing brace and reject a following semicolon. Select matching explicit 1.2 profiles and environments to retain the previous syntax and declaration ordering; recompile callers to pick up the changed optional `Build` argument. Default environment/profile fingerprints change, so regenerate artifacts and caches built with implicit defaults; explicitly selected older profiles remain unchanged.
+- Changed `LanguageProfiles.Latest`, default compilation/profile construction, `EnvironmentBuilder.Build`, standalone standard-library composition, and editor defaults from MuLang 1.2 to 1.3. Type declarations now end at the closing brace; a following semicolon is an ordinary empty statement with the usual warning and starts the statement section, after which further declarations are invalid. Select matching explicit 1.2 profiles and environments to retain the previous syntax and declaration ordering; recompile callers to pick up the changed optional `Build` argument. Default environment/profile fingerprints change, so regenerate artifacts and caches built with implicit defaults; explicitly selected older profiles remain unchanged.
 
 ### New features
 

@@ -35,10 +35,12 @@ types and source-level exception handling, and adds the `primitive` abstract
 type and full object-literal property grammar.
 
 The standard profile for language version 1.3 preserves those feature settings,
-requires type declarations to end at their closing brace without a semicolon,
+ends type declarations at their closing brace,
 and permits interleaved top-level type and function declarations before
 statements. These syntax rules depend on the language version, not additional
-feature flags. Nested declarations remain unsupported.
+feature flags. A following semicolon is an ordinary empty statement with the
+usual warning and begins the statement section. Nested declarations remain
+unsupported.
 
 `LanguageProfiles.Latest`, the default profile builder, the default environment
 builder, standalone standard-library composition, and editor defaults select
