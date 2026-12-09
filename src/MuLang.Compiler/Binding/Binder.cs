@@ -365,9 +365,10 @@ internal sealed class Binder
             {
                 ParameterSyntax parameter = declaration.Parameters[index];
                 string parameterName = GetText(parameter.IdentifierToken);
-                TypeSymbol parameterType = BindType(parameter.Type);
+                TypeSymbol boundParameterType = BindType(parameter.Type);
+                TypeSymbol parameterType;
 
-                if (parameterType.Kind == TypeKind.Void)
+                if (boundParameterType.Kind == TypeKind.Void)
                 {
                     Report(
                         DiagnosticCodes.InvalidParameterType,
@@ -375,6 +376,10 @@ internal sealed class Binder
                         "A function parameter cannot have type 'void'."
                     );
                     parameterType = TypeSymbols.ErrorRecovery;
+                }
+                else
+                {
+                    parameterType = boundParameterType;
                 }
 
                 if (!parameterNames.Add(parameterName))
@@ -487,7 +492,7 @@ internal sealed class Binder
         BoundStatement body = functionBinder.BindStatement(function.Declaration.Body, state);
 
         if (
-            function.ReturnType.Kind is not TypeKind.Void and not TypeKind.ErrorRecovery &&
+            function.ReturnType.Kind is not (TypeKind.Void or TypeKind.ErrorRecovery) &&
             state.CanCompleteNormally
         )
         {
@@ -1336,9 +1341,10 @@ internal sealed class Binder
                 : BindExpression(syntax.Expression);
 
             if (
-                error.Type.Kind is not TypeKind.ErrorRecovery and not TypeKind.ErrorValue &&
+                error.Type.Kind is not (TypeKind.ErrorRecovery or TypeKind.ErrorValue) &&
                 !IsErrorPrototype(
-                    error.Type, new HashSet<TypeSymbol>(
+                    error.Type,
+                    new HashSet<TypeSymbol>(
                         ReferenceEqualityComparer.Instance
                     )
                 )
@@ -1535,7 +1541,7 @@ internal sealed class Binder
             return true;
         }
 
-        bool valid =
+        bool hasValidProperties =
             objectType.TryGetProperty("code", out ObjectPropertySymbol? code) &&
             !code.IsOptional &&
             TypeRelations.IsAssignable(code.Type, TypeSymbols.String) &&
@@ -1546,26 +1552,22 @@ internal sealed class Binder
             !message.IsOptional &&
             TypeRelations.IsAssignable(message.Type, TypeSymbols.String);
 
-        if (
-            valid &&
-            objectType.TryGetProperty("cause", out ObjectPropertySymbol? cause)
-        )
-        {
-            valid =
+        bool hasValidCause =
+            hasValidProperties &&
+            (
+                !objectType.TryGetProperty("cause", out ObjectPropertySymbol? cause) ||
                 cause.Type.Kind == TypeKind.Null ||
-                IsErrorPrototype(cause.Type, active);
-        }
-
-        if (
-            valid &&
-            objectType.TryGetProperty("data", out ObjectPropertySymbol? data)
-        )
-        {
-            valid = data.Type.Kind != TypeKind.Void;
-        }
+                IsErrorPrototype(cause.Type, active)
+            );
+        bool hasValidData =
+            hasValidCause &&
+            (
+                !objectType.TryGetProperty("data", out ObjectPropertySymbol? data) ||
+                data.Type.Kind != TypeKind.Void
+            );
 
         active.Remove(objectType);
-        return valid;
+        return hasValidData;
     }
 
     private void ReportUnrecognizedErrorProperties(
@@ -2039,18 +2041,15 @@ internal sealed class Binder
             bool includeProperty =
                 !isErrorPrototypeContext ||
                 IsRecognizedErrorPrototypeProperty(name);
-            TypeSymbol? expectedPropertyType = declaredType ??
+            TypeSymbol? contextualPropertyType = declaredType ??
                 errorPrototypePropertyType ??
                 expectedProperty?.Type;
-
-            if (
-                expectedPropertyType is null &&
+            TypeSymbol? expectedPropertyType =
+                contextualPropertyType is null &&
                 expectedObject?.IsOpen == true &&
                 !isFullSyntax
-            )
-            {
-                expectedPropertyType = TypeSymbols.Nullable(TypeSymbols.Unknown);
-            }
+                    ? TypeSymbols.Nullable(TypeSymbols.Unknown)
+                    : contextualPropertyType;
 
             if (
                 !isFullSyntax &&
@@ -2278,13 +2277,13 @@ internal sealed class Binder
                 return new BoundExpression.Error(syntax, [ operand ]);
             }
 
-            operand = NormalizeTruthiness(operand);
+            BoundExpression truthinessOperand = NormalizeTruthiness(operand);
 
             BoundExpression.Unary truthinessResult = new (
                 syntax,
                 TypeSymbols.Bool,
                 syntax.OperatorToken.Kind,
-                operand
+                truthinessOperand
             );
             ReportConstantCondition(truthinessResult, syntax.Span);
             return truthinessResult;
@@ -2316,13 +2315,13 @@ internal sealed class Binder
             return new BoundExpression.Error(syntax, [ operand ]);
         }
 
-        operand = ConvertRequiredOperand(operand, resultType);
+        BoundExpression convertedOperand = ConvertRequiredOperand(operand, resultType);
 
         BoundExpression.Unary result = new (
             syntax,
             resultType,
             syntax.OperatorToken.Kind,
-            operand
+            convertedOperand
         );
 
         if (syntax.OperatorToken.Kind == TokenKind.Bang)
@@ -2471,23 +2470,21 @@ internal sealed class Binder
 
         if (expectedType is not null)
         {
-            bool leftIsAssignable = true;
             bool rightIsAssignable = TypeRelations.IsAssignable(
                 right.Type,
                 expectedType
             );
+            bool leftIsAssignable =
+                leftValueType is null ||
+                TypeRelations.IsAssignable(leftValueType, expectedType);
 
-            if (
-                leftValueType is not null &&
-                !TypeRelations.IsAssignable(leftValueType, expectedType)
-            )
+            if (leftValueType is not null && !leftIsAssignable)
             {
                 ReportTypeMismatch(
                     syntax.Left.Span,
                     leftValueType,
                     expectedType
                 );
-                leftIsAssignable = false;
             }
 
             if (!leftIsAssignable || !rightIsAssignable)
@@ -2519,14 +2516,14 @@ internal sealed class Binder
             );
         }
 
-        right = ConvertImplicit(right, resultType);
+        BoundExpression convertedRight = ConvertImplicit(right, resultType);
         ReportNullCoalescing(left, syntax.Span);
 
         return new BoundExpression.Coalescing(
             syntax,
             resultType,
             left,
-            right
+            convertedRight
         );
     }
 
@@ -2749,7 +2746,7 @@ internal sealed class Binder
 
         if (
             target.Type.Kind != TypeKind.ErrorRecovery &&
-            targetType.Kind is not TypeKind.Object and not TypeKind.StructuredObject
+            targetType.Kind is not (TypeKind.Object or TypeKind.StructuredObject)
         )
         {
             Report(
@@ -2786,15 +2783,15 @@ internal sealed class Binder
             );
         }
 
-        whenTrue = ConvertImplicit(whenTrue, resultType);
-        whenFalse = ConvertImplicit(whenFalse, resultType);
+        BoundExpression convertedWhenTrue = ConvertImplicit(whenTrue, resultType);
+        BoundExpression convertedWhenFalse = ConvertImplicit(whenFalse, resultType);
 
         return new BoundExpression.Conditional(
             syntax,
             resultType,
             condition,
-            whenTrue,
-            whenFalse
+            convertedWhenTrue,
+            convertedWhenFalse
         );
     }
 
@@ -2837,16 +2834,20 @@ internal sealed class Binder
 
     private BoundExpression BindCallExpression(CallExpressionSyntax syntax)
     {
-        FunctionSymbol? providerFunction = null;
-        UserFunctionSymbol? userFunction = null;
-        BoundExpression? invalidTarget = null;
+        FunctionSymbol? providerFunction;
+        UserFunctionSymbol? userFunction;
+        BoundExpression? invalidTarget;
 
         if (syntax.Target is NameExpressionSyntax nameSyntax)
         {
             string name = GetText(nameSyntax.IdentifierToken);
+            invalidTarget = null;
 
-            if (!userFunctions.TryGetValue(name, out userFunction) &&
-                !environment.TryGetFunction(name, out providerFunction))
+            if (userFunctions.TryGetValue(name, out userFunction))
+            {
+                providerFunction = null;
+            }
+            else if (!environment.TryGetFunction(name, out providerFunction))
             {
                 Report(
                     DiagnosticCodes.UndefinedFunction,
@@ -2857,6 +2858,8 @@ internal sealed class Binder
         }
         else
         {
+            providerFunction = null;
+            userFunction = null;
             invalidTarget = BindExpression(syntax.Target);
             Report(
                 DiagnosticCodes.InvalidCallTarget,
@@ -3518,10 +3521,11 @@ internal sealed class Binder
             string name = propertySyntax.NameToken.Kind == TokenKind.StringLiteral
                 ? propertySyntax.NameToken.Value ?? ""
                 : GetText(propertySyntax.NameToken);
-            TypeSymbol propertyType = BindType(propertySyntax.Type);
+            TypeSymbol boundPropertyType = BindType(propertySyntax.Type);
+            TypeSymbol propertyType;
 
             if (
-                propertyType.Kind is
+                boundPropertyType.Kind is
                 TypeKind.Void or
                 TypeKind.Null or
                 TypeKind.ErrorRecovery
@@ -3530,9 +3534,13 @@ internal sealed class Binder
                 Report(
                     DiagnosticCodes.InvalidObjectPropertyType,
                     propertySyntax.Type.Span,
-                    $"Type '{propertyType.DisplayName}' cannot be used for an object property."
+                    $"Type '{boundPropertyType.DisplayName}' cannot be used for an object property."
                 );
                 propertyType = TypeSymbols.Unknown;
+            }
+            else
+            {
+                propertyType = boundPropertyType;
             }
 
             if (!names.Add(name))
@@ -4263,11 +4271,7 @@ internal sealed class Binder
         SyntaxToken operatorToken
     )
     {
-        if (
-            operatorToken.Kind is not
-            TokenKind.AmpersandAmpersand and not
-            TokenKind.PipePipe
-        )
+        if (operatorToken.Kind is not (TokenKind.AmpersandAmpersand or TokenKind.PipePipe))
         {
             return;
         }
@@ -4344,11 +4348,12 @@ internal sealed class Binder
     )
     {
         if (
-            operatorToken.Kind is not
-                TokenKind.EqualEqual and not
-                TokenKind.BangEqual and not
-                TokenKind.EqualEqualEqual and not
-                TokenKind.BangEqualEqual ||
+            operatorToken.Kind is not (
+                TokenKind.EqualEqual or
+                TokenKind.BangEqual or
+                TokenKind.EqualEqualEqual or
+                TokenKind.BangEqualEqual
+                ) ||
             expression.Left.Type.Kind != TypeKind.Null &&
             expression.Right.Type.Kind != TypeKind.Null ||
             !BoundExpressionFacts.TryGetNullness(

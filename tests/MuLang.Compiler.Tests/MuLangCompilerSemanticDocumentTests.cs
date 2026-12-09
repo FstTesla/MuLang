@@ -288,9 +288,10 @@ public sealed class MuLangCompilerSemanticDocumentTests
         HoverInfo nameHover = result.GetHover(nameOffset)!;
 
         foreach (
-            int offset in Enumerable.Range(0, sourceText.Length).Where(
-                offset => sourceText.GetText(new TextSpan(offset, 1)) is "$" or "?"
-            )
+            int offset in Enumerable.Range(0, sourceText.Length)
+                .Where(
+                    offset => sourceText.GetText(new TextSpan(offset, 1)) is "$" or "?"
+                )
         )
         {
             HoverInfo? modifierHover = result.GetHover(offset);
@@ -312,9 +313,10 @@ public sealed class MuLangCompilerSemanticDocumentTests
 
         Assert.That(declaration.DefinitionSpan, Is.EqualTo(new TextSpan(nameOffset, name.Length)));
         Assert.That(
-            result.GetOccurrences(declaration.Symbol!).Select(
-                occurrence => sourceText.GetText(occurrence.Span)
-            ),
+            result.GetOccurrences(declaration.Symbol!)
+                .Select(
+                    occurrence => sourceText.GetText(occurrence.Span)
+                ),
             Is.All.EqualTo(name)
         );
     }
@@ -662,9 +664,10 @@ public sealed class MuLangCompilerSemanticDocumentTests
                 Is.All.EqualTo(properties[0].Symbol)
             );
             Assert.That(
-                properties.Skip(1).Select(
-                    static occurrence => occurrence.Role
-                ),
+                properties.Skip(1)
+                    .Select(
+                        static occurrence => occurrence.Role
+                    ),
                 Is.All.EqualTo(SemanticOccurrenceRole.Read)
             );
         }
@@ -964,15 +967,17 @@ public sealed class MuLangCompilerSemanticDocumentTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(
-                SourceText.From(source).GetText(
-                    typeReference.DefinitionSpan!.Value
-                ),
+                SourceText.From(source)
+                    .GetText(
+                        typeReference.DefinitionSpan!.Value
+                    ),
                 Is.EqualTo("Node")
             );
             Assert.That(
-                SourceText.From(source).GetText(
-                    function.DefinitionSpan!.Value
-                ),
+                SourceText.From(source)
+                    .GetText(
+                        function.DefinitionSpan!.Value
+                    ),
                 Is.EqualTo("second")
             );
         }

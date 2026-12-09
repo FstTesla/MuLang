@@ -145,7 +145,8 @@ internal sealed class MuIrEditorDocument : EditorDocument
 
                 MuIrToken command = tokens[++index];
                 Add(
-                    command, prefix.Value == "ins"
+                    command,
+                    prefix.Value == "ins"
                         ? MuIrCommandQuickInfo.Instruction(command.Value)
                         : MuIrCommandQuickInfo.Terminator(command.Value)
                 );

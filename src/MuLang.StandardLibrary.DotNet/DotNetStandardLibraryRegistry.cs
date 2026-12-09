@@ -711,45 +711,45 @@ internal static class DotNetStandardLibraryRegistry
             return null;
         }
 
-        int sign = 1;
-        int offset = 0;
+        int sign = value[0] == '-' ? -1 : 1;
+        int signLength = value[0] is '+' or '-' ? 1 : 0;
 
-        if (value[0] is '+' or '-')
+        if (signLength == value.Length)
         {
-            sign = value[0] == '-' ? -1 : 1;
-            offset = 1;
-
-            if (offset == value.Length)
-            {
-                return null;
-            }
+            return null;
         }
 
-        int numberBase = 10;
+        int numberBase;
+        int digitsStart;
 
         if (
-            offset + 2 <= value.Length &&
-            value[offset] == '0' &&
-            value[offset + 1] is 'b' or 'B' or 'o' or 'O' or 'x' or 'X'
+            signLength + 2 <= value.Length &&
+            value[signLength] == '0' &&
+            value[signLength + 1] is 'b' or 'B' or 'o' or 'O' or 'x' or 'X'
         )
         {
-            numberBase = value[offset + 1] switch
+            numberBase = value[signLength + 1] switch
             {
                 'b' or 'B' => 2,
                 'o' or 'O' => 8,
                 _ => 16,
             };
-            offset += 2;
+            digitsStart = signLength + 2;
 
-            if (offset == value.Length)
+            if (digitsStart == value.Length)
             {
                 return null;
             }
         }
+        else
+        {
+            numberBase = 10;
+            digitsStart = signLength;
+        }
 
         ulong magnitude = 0;
 
-        for (int index = offset; index < value.Length; index++)
+        for (int index = digitsStart; index < value.Length; index++)
         {
             int digit = HexDigit(value[index]);
 

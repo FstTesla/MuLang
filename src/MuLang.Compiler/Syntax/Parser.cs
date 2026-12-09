@@ -250,7 +250,7 @@ internal sealed class Parser
         IList<ParameterSyntax> parameters = [ ];
         IList<SyntaxToken> commaTokens = [ ];
 
-        while (Current.Kind is not TokenKind.CloseParenthesis and not TokenKind.EndOfFile)
+        while (Current.Kind is not (TokenKind.CloseParenthesis or TokenKind.EndOfFile))
         {
             int start = position;
             SyntaxToken parameterName = Match(TokenKind.Identifier);
@@ -334,11 +334,12 @@ internal sealed class Parser
     private void SynchronizeFunctionHeader()
     {
         while (
-            Current.Kind is not
-            TokenKind.CloseParenthesis and not
-            TokenKind.OpenBrace and not
-            TokenKind.FuncKeyword and not
+            Current.Kind is not (
+            TokenKind.CloseParenthesis or
+            TokenKind.OpenBrace or
+            TokenKind.FuncKeyword or
             TokenKind.EndOfFile
+            )
         )
         {
             ParseToken();
@@ -378,7 +379,7 @@ internal sealed class Parser
         IList<StatementSyntax> statements = [ ];
 
         while (
-            Current.Kind is not TokenKind.CloseBrace and not TokenKind.EndOfFile &&
+            Current.Kind is not (TokenKind.CloseBrace or TokenKind.EndOfFile) &&
             !(
                 stopAtFunctionDeclaration &&
                 Current.Kind is TokenKind.FuncKeyword or TokenKind.TypeKeyword
@@ -409,11 +410,11 @@ internal sealed class Parser
     {
         SyntaxToken varKeyword = Match(TokenKind.VarKeyword);
         SyntaxToken identifierToken = Match(TokenKind.Identifier);
-        SyntaxToken? dollarToken = null;
-        SyntaxToken? colonToken = null;
-        TypeSyntax? type = null;
-        SyntaxToken? equalToken = null;
-        ExpressionSyntax? initializer = null;
+        SyntaxToken? dollarToken;
+        SyntaxToken? colonToken;
+        TypeSyntax? type;
+        SyntaxToken? equalToken;
+        ExpressionSyntax? initializer;
 
         if (Current.Kind == TokenKind.Dollar)
         {
@@ -429,17 +430,31 @@ internal sealed class Parser
                 );
             }
         }
+        else
+        {
+            dollarToken = null;
+        }
 
         if (Current.Kind == TokenKind.Colon)
         {
             colonToken = ParseToken();
             type = ParseType();
         }
+        else
+        {
+            colonToken = null;
+            type = null;
+        }
 
         if (Current.Kind == TokenKind.Equal)
         {
             equalToken = ParseToken();
             initializer = ParseExpression();
+        }
+        else
+        {
+            equalToken = null;
+            initializer = null;
         }
 
         if (colonToken is null && equalToken is null)
@@ -510,7 +525,7 @@ internal sealed class Parser
         }
         else
         {
-            if (expression is not CallExpressionSyntax and not MissingExpressionSyntax)
+            if (expression is not (CallExpressionSyntax or MissingExpressionSyntax))
             {
                 Report(
                     DiagnosticCodes.InvalidExpressionStatement,
@@ -600,13 +615,17 @@ internal sealed class Parser
     {
         SyntaxToken forKeyword = Match(TokenKind.ForKeyword);
         SyntaxToken openParenthesisToken = Match(TokenKind.OpenParenthesis);
-        StatementSyntax? initializer = null;
+        StatementSyntax? initializer;
 
         if (Current.Kind != TokenKind.Semicolon)
         {
             initializer = Current.Kind == TokenKind.VarKeyword
                 ? ParseVariableDeclarationStatement(false)
                 : ParseForSimpleClause();
+        }
+        else
+        {
+            initializer = null;
         }
 
         SyntaxToken firstSemicolonToken = Match(TokenKind.Semicolon);
@@ -779,15 +798,21 @@ internal sealed class Parser
     private CatchClauseSyntax ParseCatchClause()
     {
         SyntaxToken catchKeyword = Match(TokenKind.CatchKeyword);
-        SyntaxToken? openParenthesisToken = null;
-        SyntaxToken? identifierToken = null;
-        SyntaxToken? closeParenthesisToken = null;
+        SyntaxToken? openParenthesisToken;
+        SyntaxToken? identifierToken;
+        SyntaxToken? closeParenthesisToken;
 
         if (Current.Kind == TokenKind.OpenParenthesis)
         {
             openParenthesisToken = ParseToken();
             identifierToken = Match(TokenKind.Identifier);
             closeParenthesisToken = Match(TokenKind.CloseParenthesis);
+        }
+        else
+        {
+            openParenthesisToken = null;
+            identifierToken = null;
+            closeParenthesisToken = null;
         }
 
         BlockStatementSyntax body = ParseBlockStatement();
@@ -961,7 +986,7 @@ internal sealed class Parser
         IList<ExpressionSyntax> elements = [ ];
         IList<SyntaxToken> commaTokens = [ ];
 
-        while (Current.Kind is not TokenKind.CloseBracket and not TokenKind.EndOfFile)
+        while (Current.Kind is not (TokenKind.CloseBracket or TokenKind.EndOfFile))
         {
             elements.Add(ParseExpression());
 
@@ -1008,7 +1033,7 @@ internal sealed class Parser
         IList<ObjectPropertyInitializerSyntax> properties = [ ];
         IList<SyntaxToken> commaTokens = [ ];
 
-        while (Current.Kind is not TokenKind.CloseBrace and not TokenKind.EndOfFile)
+        while (Current.Kind is not (TokenKind.CloseBrace or TokenKind.EndOfFile))
         {
             SyntaxToken nameToken = Current.Kind is TokenKind.Identifier or TokenKind.StringLiteral
                 ? ParseToken()
@@ -1119,10 +1144,9 @@ internal sealed class Parser
             );
         }
 
-        SyntaxToken? colonToken = null;
-        TypeSyntax? type = null;
-        SyntaxToken? equalToken = null;
-        ExpressionSyntax? value = null;
+        SyntaxToken? colonToken;
+        TypeSyntax? type;
+        ExpressionSyntax? recoveredValue;
 
         if (Current.Kind == TokenKind.Colon)
         {
@@ -1131,6 +1155,7 @@ internal sealed class Parser
             if (CanStartType())
             {
                 type = ParseType();
+                recoveredValue = null;
             }
             else
             {
@@ -1138,8 +1163,15 @@ internal sealed class Parser
                     colonToken,
                     "Legacy ':' and '?:' object-property initializers are not enabled by the language profile; use '=' for an initializer."
                 );
-                value = ParseExpression();
+                recoveredValue = ParseExpression();
+                type = null;
             }
+        }
+        else
+        {
+            colonToken = null;
+            type = null;
+            recoveredValue = null;
         }
 
         while (Current.Kind is TokenKind.Dollar or TokenKind.Question)
@@ -1152,7 +1184,10 @@ internal sealed class Parser
             );
         }
 
-        if (value is null && Current.Kind == TokenKind.Equal)
+        SyntaxToken? equalToken;
+        ExpressionSyntax? value;
+
+        if (recoveredValue is null && Current.Kind == TokenKind.Equal)
         {
             equalToken = ParseToken();
 
@@ -1166,6 +1201,11 @@ internal sealed class Parser
             }
 
             value = ParseExpression();
+        }
+        else
+        {
+            equalToken = null;
+            value = recoveredValue;
         }
 
         return new ObjectPropertyInitializerSyntax(
@@ -1242,7 +1282,7 @@ internal sealed class Parser
         IList<ExpressionSyntax> arguments = [ ];
         IList<SyntaxToken> commaTokens = [ ];
 
-        while (Current.Kind is not TokenKind.CloseParenthesis and not TokenKind.EndOfFile)
+        while (Current.Kind is not (TokenKind.CloseParenthesis or TokenKind.EndOfFile))
         {
             arguments.Add(ParseExpression());
 
@@ -1286,7 +1326,7 @@ internal sealed class Parser
                 ? ParseObjectTypeBody()
                 : new NamedTypeSyntax(
                     CanStartType(allowVoid) &&
-                    Current.Kind is not TokenKind.OpenBrace and not TokenKind.OpenObjectBrace
+                    Current.Kind is not (TokenKind.OpenBrace or TokenKind.OpenObjectBrace)
                         ? ParseToken()
                         : Match(TokenKind.Identifier)
                 );
@@ -1364,7 +1404,7 @@ internal sealed class Parser
         IList<ObjectTypePropertySyntax> properties = [ ];
         IList<SyntaxToken> commaTokens = [ ];
 
-        while (Current.Kind is not TokenKind.CloseBrace and not TokenKind.EndOfFile)
+        while (Current.Kind is not (TokenKind.CloseBrace or TokenKind.EndOfFile))
         {
             int start = position;
             SyntaxToken nameToken = Current.Kind is
@@ -1440,14 +1480,15 @@ internal sealed class Parser
         );
 
         if (
-            unexpectedToken.Kind is not
-            TokenKind.EndOfFile and not
-            TokenKind.CloseParenthesis and not
-            TokenKind.CloseBracket and not
-            TokenKind.CloseBrace and not
-            TokenKind.Comma and not
-            TokenKind.Colon and not
+            unexpectedToken.Kind is not (
+            TokenKind.EndOfFile or
+            TokenKind.CloseParenthesis or
+            TokenKind.CloseBracket or
+            TokenKind.CloseBrace or
+            TokenKind.Comma or
+            TokenKind.Colon or
             TokenKind.Semicolon
+            )
         )
         {
             ParseToken();

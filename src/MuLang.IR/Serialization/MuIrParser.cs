@@ -18,10 +18,15 @@ internal static class MuIrParser
         {
             return new MuIrAnalysisResult(
                 new MuIrReadResult(
-                    null, [
+                    null,
+                    [
                         new MuIrDiagnostic(
                             MuIrDiagnosticCodes.LimitExceeded,
-                            DiagnosticSeverity.Error, 0, 0, 1, 1,
+                            DiagnosticSeverity.Error,
+                            0,
+                            0,
+                            1,
+                            1,
                             $"The document exceeds the {options.MaximumDocumentLength} character limit."
                         ),
                     ]
@@ -107,7 +112,7 @@ internal static class MuIrParser
             Expect("muir", MuIrDiagnosticCodes.InvalidMagic);
             formatVersion = ReadNonNegativeInteger();
 
-            if (formatVersion is not 1 and not 2)
+            if (formatVersion is not (1 or 2))
             {
                 Fail(
                     MuIrDiagnosticCodes.UnsupportedVersion,
@@ -185,19 +190,24 @@ internal static class MuIrParser
                 Expect("attribute", MuIrDiagnosticCodes.InvalidAttribute);
                 string targetKind = ReadAtom();
                 string targetKey;
-                string? functionId = null;
-                int? slotId = null;
-                TypeSymbol? type = null;
+                string? functionId;
+                int? slotId;
+                TypeSymbol? type;
 
                 switch (targetKind)
                 {
                     case "program":
                         targetKey = "program";
+                        functionId = null;
+                        slotId = null;
+                        type = null;
                         break;
 
                     case "function":
                         functionId = ReadFunctionTarget(entry, functions);
                         targetKey = $"function:{functionId}";
+                        slotId = null;
+                        type = null;
                         break;
 
                     case "slot":
@@ -206,6 +216,7 @@ internal static class MuIrParser
                         slotId = ReadSlot();
                         currentFunction = null;
                         targetKey = $"slot:{functionId}:{slotId.Value}";
+                        type = null;
 
                         if (functions[functionId].Slots.All(slot => slot.Id != slotId.Value))
                         {
@@ -220,6 +231,8 @@ internal static class MuIrParser
                     case "type":
                         type = ReadTypeReference();
                         targetKey = $"type:{types.IndexOf(type)}";
+                        functionId = null;
+                        slotId = null;
                         break;
 
                     default:
@@ -870,7 +883,7 @@ internal static class MuIrParser
                     ReadBlockList()
                 );
                 Expect("handler");
-                IrExceptionHandler? handler = null;
+                IrExceptionHandler? handler;
 
                 if (!Is("none"))
                 {
@@ -885,10 +898,11 @@ internal static class MuIrParser
                 else
                 {
                     Advance();
+                    handler = null;
                 }
 
                 Expect("cleanup");
-                IrExceptionCleanup? cleanup = null;
+                IrExceptionCleanup? cleanup;
 
                 if (!Is("none"))
                 {
@@ -900,6 +914,7 @@ internal static class MuIrParser
                 else
                 {
                     Advance();
+                    cleanup = null;
                 }
 
                 exceptionRegions.Add(
@@ -929,7 +944,7 @@ internal static class MuIrParser
                 string? name = formatVersion == 1
                     ? ReadOptionalString()
                     : null;
-                int lifetimeRegion = 0;
+                int lifetimeRegion;
 
                 if (formatVersion >= 2)
                 {
@@ -943,6 +958,10 @@ internal static class MuIrParser
 
                     Expect("region");
                     lifetimeRegion = ReadLifetimeRegion();
+                }
+                else
+                {
+                    lifetimeRegion = 0;
                 }
 
                 slots.Add(
@@ -993,12 +1012,16 @@ internal static class MuIrParser
             Expect("block", MuIrDiagnosticCodes.MissingSection);
             int id = ReadReference("bb", MuIrDiagnosticCodes.InvalidInstruction);
             int declaration = Declare(start);
-            int lifetimeRegion = 0;
+            int lifetimeRegion;
 
             if (formatVersion >= 2)
             {
                 Expect("region");
                 lifetimeRegion = ReadLifetimeRegion();
+            }
+            else
+            {
+                lifetimeRegion = 0;
             }
 
             Expect("instructions");
@@ -1028,8 +1051,10 @@ internal static class MuIrParser
             TextSpan span = ReadSpan();
             instructionOperand = true;
             writeNextSlot = opcode is not (
-                "set-property" or "remove-property" or
-                "set-element" or "remove-element-property"
+                "set-property" or
+                "remove-property" or
+                "set-element" or
+                "remove-element-property"
                 );
 
             try
@@ -1870,11 +1895,13 @@ internal static class MuIrParser
 
         private void RecordReference(MuIrSymbolKind kind, int id, Token token)
         {
-            MuIrOccurrenceRole role = MuIrOccurrenceRole.Reference;
+            bool isInstructionSlot = kind == MuIrSymbolKind.Slot && instructionOperand;
+            MuIrOccurrenceRole role = isInstructionSlot
+                ? writeNextSlot ? MuIrOccurrenceRole.Write : MuIrOccurrenceRole.Read
+                : MuIrOccurrenceRole.Reference;
 
-            if (kind == MuIrSymbolKind.Slot && instructionOperand)
+            if (isInstructionSlot)
             {
-                role = writeNextSlot ? MuIrOccurrenceRole.Write : MuIrOccurrenceRole.Read;
                 writeNextSlot = false;
             }
 

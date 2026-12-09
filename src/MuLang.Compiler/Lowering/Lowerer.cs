@@ -1323,15 +1323,15 @@ internal sealed class Lowerer
 
     private int GetLocalSlot(LocalSymbol local)
     {
-        if (localSlots.TryGetValue(local, out int slot))
+        if (localSlots.TryGetValue(local, out int existingSlot))
         {
-            return slot;
+            return existingSlot;
         }
 
         IrSlotMutability mutability = local.IsReadOnly
             ? IrSlotMutability.ReadOnly
             : IrSlotMutability.Mutable;
-        slot = builder.CreateSlot(
+        int slot = builder.CreateSlot(
             IrSlotKind.Local,
             local.Type,
             mutability

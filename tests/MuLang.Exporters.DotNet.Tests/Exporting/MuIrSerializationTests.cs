@@ -79,7 +79,8 @@ public sealed class MuIrSerializationTests
                     new IrSlot(
                         0,
                         IrSlotKind.Temporary,
-                        type, IrSlotMutability.Mutable,
+                        type,
+                        IrSlotMutability.Mutable,
                         0
                     ),
                 ],

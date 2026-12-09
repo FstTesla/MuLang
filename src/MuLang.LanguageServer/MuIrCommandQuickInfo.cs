@@ -354,7 +354,9 @@ internal static class MuIrCommandQuickInfo
 
     private static EditorHoverArgument OptionalSlot(string name, string description, string operation) =>
         new (
-            name, "slot | none", [
+            name,
+            "slot | none",
+            [
                 new EditorHoverPart(SemanticHoverPartKind.Text, $"{description}, or "),
                 new EditorHoverPart(SemanticHoverPartKind.Keyword, "none"),
                 new EditorHoverPart(SemanticHoverPartKind.Text, $" for a void {operation}."),

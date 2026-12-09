@@ -264,17 +264,16 @@ internal sealed class Lexer
 
         ReadDecimalDigits();
 
-        bool isNumber = false;
-        if (!IsAtEnd && Current.Value == '.' && IsDecimalDigit(Peek(1)))
+        bool hasFraction = !IsAtEnd && Current.Value == '.' && IsDecimalDigit(Peek(1));
+        if (hasFraction)
         {
-            isNumber = true;
             position++;
             ReadDecimalDigits();
         }
 
-        if (!IsAtEnd && Current.Value is 'e' or 'E')
+        bool hasExponent = !IsAtEnd && Current.Value is 'e' or 'E';
+        if (hasExponent)
         {
-            isNumber = true;
             position++;
 
             if (!IsAtEnd && Current.Value is '+' or '-')
@@ -300,7 +299,7 @@ internal sealed class Lexer
         }
 
         return new SyntaxToken(
-            isNumber ? TokenKind.NumberLiteral : TokenKind.IntegerLiteral,
+            hasFraction || hasExponent ? TokenKind.NumberLiteral : TokenKind.IntegerLiteral,
             TextSpan.FromBounds(start, position)
         );
     }

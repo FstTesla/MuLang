@@ -43,11 +43,12 @@ public sealed class IrValidatorTests
 
         Assert.That(
             IrValidator.Validate(
-                program,
-                environment,
-                CompilationMode.Program,
-                program.LanguageProfileFingerprint
-            ).Select(static diagnostic => diagnostic.Code),
+                    program,
+                    environment,
+                    CompilationMode.Program,
+                    program.LanguageProfileFingerprint
+                )
+                .Select(static diagnostic => diagnostic.Code),
             Does.Contain(IrDiagnosticCodes.CompilationMetadataMismatch)
         );
     }

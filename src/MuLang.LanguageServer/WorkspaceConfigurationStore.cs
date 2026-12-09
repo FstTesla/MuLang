@@ -173,8 +173,9 @@ internal sealed class WorkspaceConfigurationStore
         Uri folderUri = new (folder, UriKind.Absolute);
         Uri document = new (documentUri, UriKind.Absolute);
         return Uri.UnescapeDataString(
-            folderUri.MakeRelativeUri(document).OriginalString
-        ).Replace('\\', '/');
+                folderUri.MakeRelativeUri(document).OriginalString
+            )
+            .Replace('\\', '/');
     }
 
     private static string GetConfigurationDirectory(string file)

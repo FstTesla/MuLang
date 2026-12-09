@@ -12,12 +12,8 @@ internal sealed class WorkspacePathGlob
         string normalizedPattern = NormalizeAndValidate(pattern);
         RegexOptions options =
             RegexOptions.CultureInvariant |
-            RegexOptions.NonBacktracking;
-
-        if (OperatingSystem.IsWindows())
-        {
-            options |= RegexOptions.IgnoreCase;
-        }
+            RegexOptions.NonBacktracking |
+            (OperatingSystem.IsWindows() ? RegexOptions.IgnoreCase : RegexOptions.None);
 
         regex = new Regex(
             $"^{ConvertToRegex(normalizedPattern)}$",

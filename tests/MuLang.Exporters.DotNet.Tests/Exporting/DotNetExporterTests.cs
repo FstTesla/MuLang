@@ -1435,7 +1435,8 @@ public sealed class DotNetExporterTests
                 new IrSlot(
                     0,
                     IrSlotKind.Temporary,
-                    TypeSymbols.Int, IrSlotMutability.Mutable,
+                    TypeSymbols.Int,
+                    IrSlotMutability.Mutable,
                     0
                 ),
                 new IrSlot(
@@ -1549,7 +1550,8 @@ public sealed class DotNetExporterTests
                 new IrSlot(
                     0,
                     IrSlotKind.Temporary,
-                    TypeSymbols.Int, IrSlotMutability.Mutable,
+                    TypeSymbols.Int,
+                    IrSlotMutability.Mutable,
                     0
                 ),
             ],
@@ -3499,13 +3501,15 @@ public sealed class DotNetExporterTests
                     new IrSlot(
                         0,
                         IrSlotKind.Temporary,
-                        TypeSymbols.Int, IrSlotMutability.Mutable,
+                        TypeSymbols.Int,
+                        IrSlotMutability.Mutable,
                         0
                     ),
                     new IrSlot(
                         1,
                         IrSlotKind.Temporary,
-                        TypeSymbols.Int, IrSlotMutability.Mutable,
+                        TypeSymbols.Int,
+                        IrSlotMutability.Mutable,
                         0
                     ),
                 ],
@@ -3585,13 +3589,15 @@ public sealed class DotNetExporterTests
                     new IrSlot(
                         0,
                         IrSlotKind.Temporary,
-                        TypeSymbols.Int, IrSlotMutability.Mutable,
+                        TypeSymbols.Int,
+                        IrSlotMutability.Mutable,
                         0
                     ),
                     new IrSlot(
                         1,
                         IrSlotKind.Temporary,
-                        objectType, IrSlotMutability.Mutable,
+                        objectType,
+                        IrSlotMutability.Mutable,
                         0
                     ),
                 ],

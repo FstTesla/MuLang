@@ -74,7 +74,8 @@ public sealed class MuIrTypeDisplayTests
             Assert.That(Hover("slot %0 parameter", "slot ").Content, Is.EqualTo($"%0$: {usage}"));
             Assert.That(Hover("user \"read\"", "user ").Content, Is.EqualTo($"\"read\"(%0$: {usage}): {usage}"));
             Assert.That(
-                Hover($"type t{typeId} ", "type ").Parts
+                Hover($"type t{typeId} ", "type ")
+                    .Parts
                     .Where(static part => part.Text.StartsWith('«') || part.Text.EndsWith('»'))
                     .Select(static part => part.Kind),
                 Has.All.EqualTo(SemanticHoverPartKind.Type)
@@ -85,8 +86,10 @@ public sealed class MuIrTypeDisplayTests
         {
             int position = source.IndexOf(token, StringComparison.Ordinal) + prefix.Length;
             return projection.Occurrences.Single(
-                occurrence => occurrence.Span.Start == position
-            ).HoverItems.Single();
+                    occurrence => occurrence.Span.Start == position
+                )
+                .HoverItems
+                .Single();
         }
     }
 

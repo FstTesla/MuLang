@@ -351,12 +351,18 @@ public static class MuIrWriter
                     );
                 }
 
+                SortedSet<string> names;
+
                 if (
-                    !namesByTypeId.TryGetValue(
+                    namesByTypeId.TryGetValue(
                         typeId,
-                        out SortedSet<string>? names
+                        out SortedSet<string>? existingNames
                     )
                 )
+                {
+                    names = existingNames;
+                }
+                else
                 {
                     names = new SortedSet<string>(StringComparer.Ordinal);
                     namesByTypeId.Add(typeId, names);

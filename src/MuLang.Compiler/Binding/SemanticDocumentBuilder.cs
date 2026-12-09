@@ -23,12 +23,13 @@ internal static class SemanticDocumentBuilder
             SemanticClassificationKind kind
         )
         {
-            if (!localKeys.TryGetValue(identity, out SemanticSymbolKey? key))
+            if (localKeys.TryGetValue(identity, out SemanticSymbolKey? existingKey))
             {
-                key = new SemanticSymbolKey(kind, identity);
-                localKeys.Add(identity, key);
+                return existingKey;
             }
 
+            SemanticSymbolKey key = new (kind, identity);
+            localKeys.Add(identity, key);
             return key;
         }
 
@@ -126,10 +127,11 @@ internal static class SemanticDocumentBuilder
             IReadOnlyList<TextSpan>? additionalHoverSpans = null
         )
         {
-            TextSpan definitionSpan = default;
-            bool hasDefinition =
+            TextSpan? definitionSpan =
                 symbol is not null &&
-                definitions.TryGetValue(symbol, out definitionSpan);
+                definitions.TryGetValue(symbol, out TextSpan resolvedDefinitionSpan)
+                    ? resolvedDefinitionSpan
+                    : null;
             IReadOnlyList<SemanticHoverItem> items = hoverItems ??
             (
                 hoverParts is null
@@ -150,7 +152,7 @@ internal static class SemanticDocumentBuilder
                     modifiers,
                     span,
                     items,
-                    hasDefinition ? definitionSpan : null,
+                    definitionSpan,
                     isClassification,
                     highlightGroup,
                     additionalHoverSpans

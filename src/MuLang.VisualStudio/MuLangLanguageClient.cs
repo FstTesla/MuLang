@@ -172,7 +172,7 @@ internal sealed class MuLangLanguageClient
 
         string root = Path.GetFullPath(solutionDirectory);
 
-        if (
+        string normalizedRoot =
             !root.EndsWith(
                 Path.DirectorySeparatorChar.ToString(),
                 StringComparison.Ordinal
@@ -181,12 +181,10 @@ internal sealed class MuLangLanguageClient
                 Path.AltDirectorySeparatorChar.ToString(),
                 StringComparison.Ordinal
             )
-        )
-        {
-            root = $"{root}{Path.DirectorySeparatorChar}";
-        }
+                ? $"{root}{Path.DirectorySeparatorChar}"
+                : root;
 
-        return new Uri(root).AbsoluteUri;
+        return new Uri(normalizedRoot).AbsoluteUri;
     }
 
     public async Task OnLoadedAsync()

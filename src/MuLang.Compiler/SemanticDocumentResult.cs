@@ -68,25 +68,19 @@ public sealed class SemanticDocumentResult
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="offset" /> is outside the source bounds.</exception>
     public HoverInfo? GetHover(int offset)
     {
-        SemanticOccurrence? occurrence = GetOccurrence(offset);
-        TextSpan hoverSpan = occurrence?.Span ?? default;
-
-        if (occurrence is null)
-        {
-            occurrence = Occurrences.FirstOrDefault(
+        SemanticOccurrence? primaryOccurrence = GetOccurrence(offset);
+        SemanticOccurrence? occurrence = primaryOccurrence ??
+            Occurrences.FirstOrDefault(
                 candidate =>
                     candidate.AdditionalHoverSpans.Any(
                         span => span.Contains(offset)
                     )
             );
-
-            if (occurrence is not null)
-            {
-                hoverSpan = occurrence.AdditionalHoverSpans.First(
-                    span => span.Contains(offset)
-                );
-            }
-        }
+        TextSpan hoverSpan = primaryOccurrence?.Span ??
+            occurrence?.AdditionalHoverSpans.First(
+                span => span.Contains(offset)
+            ) ??
+            default;
 
         return occurrence is { HoverItems.Count: > 0 }
             ? new HoverInfo(occurrence.HoverItems, hoverSpan)

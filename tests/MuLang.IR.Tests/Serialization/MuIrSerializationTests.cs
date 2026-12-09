@@ -33,12 +33,14 @@ public sealed class MuIrSerializationTests
         {
             Assert.That(analysis.ReadResult.Success, Is.True);
             Assert.That(
-                MuIrWriter.WriteToString(analysis.ReadResult.Program!), Is.EqualTo(
+                MuIrWriter.WriteToString(analysis.ReadResult.Program!),
+                Is.EqualTo(
                     MuIrWriter.WriteToString(MuIrReader.Read(text).Program!)
                 )
             );
             Assert.That(
-                document.Types.Count, Is.EqualTo(
+                document.Types.Count,
+                Is.EqualTo(
                     document.Occurrences.Count(
                         static occurrence => occurrence is { Kind: MuIrSymbolKind.Type, Role: MuIrOccurrenceRole.Declaration }
                     )
@@ -64,13 +66,14 @@ public sealed class MuIrSerializationTests
     [Test]
     public void SharedAnalysisKeepsEscapedIdentifiersAndUnknownPayloadsSeparate()
     {
-        string text = File.ReadAllText(
+        string fixture = File.ReadAllText(
                 Path.Combine(
                     TestContext.CurrentContext.TestDirectory, "Serialization", "Fixtures", "diagnostic-attributes-v2.muir"
                 )
-            ).Replace("\"$entry\"", "\"main\\u{1F600}\\\"\"", StringComparison.Ordinal)
+            )
+            .Replace("\"$entry\"", "\"main\\u{1F600}\\\"\"", StringComparison.Ordinal)
             .Replace("attributes 10 {", "attributes 11 {\n  attribute program future { \"%0\" t0 [bb0] }\n", StringComparison.Ordinal);
-        text = $"# %0 t0 bb0 😀\r\n{text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace("\n", "\r\n", StringComparison.Ordinal)}";
+        string text = $"# %0 t0 bb0 😀\r\n{fixture.Replace("\r\n", "\n", StringComparison.Ordinal).Replace("\n", "\r\n", StringComparison.Ordinal)}";
         MuIrAnalysisResult result = MuIrReader.Analyze(text);
         MuIrOccurrence function = result.Document!.Occurrences.Single(
             static occurrence => occurrence is { Kind: MuIrSymbolKind.Function, Role: MuIrOccurrenceRole.Declaration }
@@ -87,7 +90,8 @@ public sealed class MuIrSerializationTests
                     occurrence =>
                         occurrence.SelectionRange.Offset >= payloadStart &&
                         occurrence.SelectionRange.Offset < payloadStart + "\"%0\" t0 [bb0]".Length
-                ), Is.False
+                ),
+                Is.False
             );
             Assert.That(result.Document.StructuralRanges, Is.Not.Empty);
         }
@@ -131,11 +135,13 @@ public sealed class MuIrSerializationTests
 
         Assert.That(
             document.Occurrences.Where(
-                occurrence =>
-                    occurrence.Kind == MuIrSymbolKind.Slot &&
-                    occurrence.SelectionRange.Offset >= start &&
-                    occurrence.SelectionRange.Offset < end
-            ).Select(static occurrence => occurrence.Role), Is.EqualTo(roles)
+                    occurrence =>
+                        occurrence.Kind == MuIrSymbolKind.Slot &&
+                        occurrence.SelectionRange.Offset >= start &&
+                        occurrence.SelectionRange.Offset < end
+                )
+                .Select(static occurrence => occurrence.Role),
+            Is.EqualTo(roles)
         );
     }
 
@@ -621,8 +627,8 @@ public sealed class MuIrSerializationTests
     [Test]
     public void ReadOnlyLocalMutabilityRoundTrips()
     {
-        IrProgram program = CreateMinimalProgram();
-        IrSlot source = program.EntryFunction.Slots[0];
+        IrProgram original = CreateMinimalProgram();
+        IrSlot source = original.EntryFunction.Slots[0];
         IrSlot readOnly = new (
             source.Id,
             IrSlotKind.Local,
@@ -630,9 +636,9 @@ public sealed class MuIrSerializationTests
             IrSlotMutability.ReadOnly,
             source.LifetimeRegion
         );
-        program = program with
+        IrProgram program = original with
         {
-            EntryFunction = program.EntryFunction with
+            EntryFunction = original.EntryFunction with
             {
                 Slots = [ readOnly ],
             },

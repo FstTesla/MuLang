@@ -172,16 +172,13 @@ internal sealed class LanguageServer
                         visualStudioExtensions.ValueKind is
                             JsonValueKind.True or JsonValueKind.False &&
                         visualStudioExtensions.GetBoolean();
-                    IReadOnlyCollection<string> initialWorkspaceFolders =
+                    IReadOnlyCollection<string> requestedWorkspaceFolders =
                         GetInitialWorkspaceFolders(parameters);
-
-                    if (
-                        initialWorkspaceFolders.Count == 0 &&
+                    IReadOnlyCollection<string> initialWorkspaceFolders =
+                        requestedWorkspaceFolders.Count == 0 &&
                         fallbackWorkspaceFolder is not null
-                    )
-                    {
-                        initialWorkspaceFolders = [ fallbackWorkspaceFolder ];
-                    }
+                            ? [ fallbackWorkspaceFolder ]
+                            : requestedWorkspaceFolders;
 
                     workspaceConfigurations.Initialize(initialWorkspaceFolders);
                     semanticDocuments.InvalidateConfiguration();
@@ -485,7 +482,9 @@ internal sealed class LanguageServer
             .GetProperty("text")
             .GetString()!;
         DocumentSnapshot document = new (
-            uri, version, text,
+            uri,
+            version,
+            text,
             documents.TryGetValue(uri, out DocumentSnapshot? previous) ? previous.LanguageId : null
         );
 
@@ -1003,7 +1002,7 @@ internal sealed class LanguageServer
             .GetProperty("context")
             .GetProperty("includeDeclaration")
             .GetBoolean();
-        IReadOnlyCollection<string>? solutionDocumentUris = null;
+        IReadOnlyCollection<string>? solutionDocumentUris;
 
         if (
             !IsMuIrDocument(uri) &&
@@ -1035,6 +1034,10 @@ internal sealed class LanguageServer
             }
 
             solutionDocumentUris = [ .. uris ];
+        }
+        else
+        {
+            solutionDocumentUris = null;
         }
 
         SemanticDocumentSnapshot? origin =
@@ -1448,20 +1451,18 @@ internal sealed class LanguageServer
         CancellationToken cancellationToken
     )
     {
-        JsonElement configuration = parameters.TryGetProperty(
+        JsonElement settingsConfiguration = parameters.TryGetProperty(
             "settings",
             out JsonElement settings
         )
             ? settings
             : parameters;
 
-        if (
-            configuration.ValueKind == JsonValueKind.Object &&
-            configuration.TryGetProperty("mulang", out JsonElement mulang)
-        )
-        {
-            configuration = mulang;
-        }
+        JsonElement configuration =
+            settingsConfiguration.ValueKind == JsonValueKind.Object &&
+            settingsConfiguration.TryGetProperty("mulang", out JsonElement mulang)
+                ? mulang
+                : settingsConfiguration;
 
         IReadOnlyList<string?> folders = workspaceConfigurations.Folders.Count == 0
             ? [ null ]
@@ -2154,11 +2155,12 @@ internal sealed class LanguageServer
             hover.ValueKind == JsonValueKind.Object &&
             hover.TryGetProperty("contentFormat", out JsonElement formats) &&
             formats.ValueKind == JsonValueKind.Array &&
-            formats.EnumerateArray().Any(
-                static format =>
-                    format.ValueKind == JsonValueKind.String &&
-                    format.GetString() == "markdown"
-            );
+            formats.EnumerateArray()
+                .Any(
+                    static format =>
+                        format.ValueKind == JsonValueKind.String &&
+                        format.GetString() == "markdown"
+                );
     }
 
     private bool IsMuIrDocument(string uri) =>

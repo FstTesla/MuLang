@@ -281,7 +281,7 @@ public static class MuLangCompiler
         }
 
         LanguageProfile effectiveProfile = profile ?? LanguageProfiles.Latest;
-        BindingResult optimizedBinding = binding;
+        BindingResult optimizedBinding;
         DiagnosticCollection optimizationDiagnostics;
         ConstantFoldingResult folding = ConstantFolder.Fold(binding);
 
@@ -300,6 +300,7 @@ public static class MuLangCompiler
         }
         else
         {
+            optimizedBinding = binding;
             optimizationDiagnostics = DiagnosticCollection.Create(
                 binding.Diagnostics.Concat(
                     folding.Diagnostics.Select(

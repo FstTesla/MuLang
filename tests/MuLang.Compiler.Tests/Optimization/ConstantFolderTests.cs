@@ -47,11 +47,15 @@ public sealed class ConstantFolderTests
         CompilationResult decimalResult = CompileExpression(decimalSource);
         CompilationResult prefixedResult = CompileExpression(prefixedSource);
         IrInstruction.Constant decimalConstant = GetInstructions(
-            RequireProgram(decimalResult)
-        ).OfType<IrInstruction.Constant>().Single();
+                RequireProgram(decimalResult)
+            )
+            .OfType<IrInstruction.Constant>()
+            .Single();
         IrInstruction.Constant prefixedConstant = GetInstructions(
-            RequireProgram(prefixedResult)
-        ).OfType<IrInstruction.Constant>().Single();
+                RequireProgram(prefixedResult)
+            )
+            .OfType<IrInstruction.Constant>()
+            .Single();
 
         using (Assert.EnterMultipleScope())
         {

@@ -99,16 +99,20 @@ public sealed class IrAttributeLoweringTests
             Assert.That(
                 source.GetText(
                     program.Attributes.Slots.Values.Single(
-                        static attributes => attributes.SourceName == "result"
-                    ).DeclarationSpan.GetValueOrDefault()
+                            static attributes => attributes.SourceName == "result"
+                        )
+                        .DeclarationSpan
+                        .GetValueOrDefault()
                 ),
                 Is.EqualTo("var result")
             );
             Assert.That(
                 source.GetText(
                     program.Attributes.Slots.Values.Single(
-                        static attributes => attributes.SourceName == "second"
-                    ).DeclarationSpan.GetValueOrDefault()
+                            static attributes => attributes.SourceName == "second"
+                        )
+                        .DeclarationSpan
+                        .GetValueOrDefault()
                 ),
                 Is.EqualTo("var second: Second")
             );
@@ -135,11 +139,8 @@ public sealed class IrAttributeLoweringTests
             );
             Assert.That(
                 muir,
-                Does.Contain(
-                    "attribute type "
-                ).And.Contain(
-                    "source-type-names { 2 [\"First\", \"Second\"] }"
-                )
+                Does.Contain("attribute type ")
+                    .And.Contain("source-type-names { 2 [\"First\", \"Second\"] }")
             );
         }
     }
@@ -173,9 +174,10 @@ public sealed class IrAttributeLoweringTests
         {
             Assert.That(result.Diagnostics.HasErrors, Is.False);
             Assert.That(
-                SourceText.From(sourceText).GetText(
-                    failure.DeclarationSpan.GetValueOrDefault()
-                ),
+                SourceText.From(sourceText)
+                    .GetText(
+                        failure.DeclarationSpan.GetValueOrDefault()
+                    ),
                 Is.EqualTo("(failure)")
             );
             Assert.That(program.Attributes.Program?.SourceDocument, Is.Null);

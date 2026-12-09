@@ -139,11 +139,12 @@ public sealed record LanguageProfile
         ValidateDefined(value, parameterName);
 
         if (
-            value is not
-            LanguageVersion.Version1 and not
-            LanguageVersion.Version1_1 and not
-            LanguageVersion.Version1_2 and not
+            value is not (
+            LanguageVersion.Version1 or
+            LanguageVersion.Version1_1 or
+            LanguageVersion.Version1_2 or
             LanguageVersion.Version1_3
+            )
         )
         {
             throw new ArgumentException(

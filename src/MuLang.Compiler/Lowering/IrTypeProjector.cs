@@ -167,12 +167,13 @@ internal static class IrTypeProjector
 
         SortedSet<string> GetNames(TypeSymbol type)
         {
-            if (!namesByProjectedType.TryGetValue(type, out SortedSet<string>? names))
+            if (namesByProjectedType.TryGetValue(type, out SortedSet<string>? existingNames))
             {
-                names = new SortedSet<string>(StringComparer.Ordinal);
-                namesByProjectedType.Add(type, names);
+                return existingNames;
             }
 
+            SortedSet<string> names = new (StringComparer.Ordinal);
+            namesByProjectedType.Add(type, names);
             return names;
         }
 

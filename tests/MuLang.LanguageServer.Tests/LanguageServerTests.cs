@@ -498,24 +498,30 @@ public sealed class LanguageServerTests
                 Assert.That(configurationDiagnostics, Has.Length.EqualTo(4));
                 Assert.That(
                     configurationDiagnostics[0].GetProperty("diagnostics")[0]
-                        .GetProperty("code").GetString(),
+                        .GetProperty("code")
+                        .GetString(),
                     Is.EqualTo("MULCFG002")
                 );
                 Assert.That(
                     configurationDiagnostics[0].GetProperty("diagnostics")[0]
-                        .GetProperty("severity").GetInt32(),
+                        .GetProperty("severity")
+                        .GetInt32(),
                     Is.EqualTo(2)
                 );
                 Assert.That(syntaxError.GetProperty("severity").GetInt32(), Is.EqualTo(1));
                 Assert.That(syntaxError.GetProperty("code").GetString(), Is.EqualTo("MULCFG001"));
                 Assert.That(
-                    syntaxError.GetProperty("range").GetProperty("start")
-                        .GetProperty("line").GetInt32(),
+                    syntaxError.GetProperty("range")
+                        .GetProperty("start")
+                        .GetProperty("line")
+                        .GetInt32(),
                     Is.EqualTo(1)
                 );
                 Assert.That(
-                    syntaxError.GetProperty("range").GetProperty("start")
-                        .GetProperty("character").GetInt32(),
+                    syntaxError.GetProperty("range")
+                        .GetProperty("start")
+                        .GetProperty("character")
+                        .GetInt32(),
                     Is.EqualTo(malformedJson.IndexOf('!') - malformedJson.IndexOf('\n') - 1)
                 );
                 Assert.That(
@@ -541,7 +547,9 @@ public sealed class LanguageServerTests
                                 message.TryGetProperty("id", out JsonElement id) &&
                                 id.GetInt32() == 3
                         )
-                        .GetProperty("result").GetProperty("data").GetArrayLength(),
+                        .GetProperty("result")
+                        .GetProperty("data")
+                        .GetArrayLength(),
                     Is.Zero
                 );
                 Assert.That(
@@ -791,7 +799,8 @@ public sealed class LanguageServerTests
                     )
                     .Select(
                         static message => message.GetProperty("params")
-                            .GetProperty("diagnostics").GetArrayLength()
+                            .GetProperty("diagnostics")
+                            .GetArrayLength()
                     ),
             ];
 
@@ -990,7 +999,8 @@ public sealed class LanguageServerTests
                     static message =>
                         message.TryGetProperty("method", out JsonElement method) &&
                         method.GetString() == "window/showMessage"
-                ), Is.False
+                ),
+                Is.False
             );
         }
     }
@@ -1037,7 +1047,8 @@ public sealed class LanguageServerTests
                     static message =>
                         message.TryGetProperty("method", out JsonElement method) &&
                         method.GetString() == "client/registerCapability"
-                ), Is.False
+                ),
+                Is.False
             );
         }
     }
@@ -1061,15 +1072,17 @@ public sealed class LanguageServerTests
             """{"jsonrpc":"2.0","method":"exit"}"""
         );
         JsonElement notification = output.Single(
-            static message =>
-                message.TryGetProperty("method", out JsonElement method) &&
-                method.GetString() == "window/showMessage"
-        ).GetProperty("params");
+                static message =>
+                    message.TryGetProperty("method", out JsonElement method) &&
+                    method.GetString() == "window/showMessage"
+            )
+            .GetProperty("params");
         JsonElement diagnostics = output.Single(
-            static message =>
-                message.TryGetProperty("method", out JsonElement method) &&
-                method.GetString() == "textDocument/publishDiagnostics"
-        ).GetProperty("params");
+                static message =>
+                    message.TryGetProperty("method", out JsonElement method) &&
+                    method.GetString() == "textDocument/publishDiagnostics"
+            )
+            .GetProperty("params");
 
         using (Assert.EnterMultipleScope())
         {
@@ -1082,7 +1095,8 @@ public sealed class LanguageServerTests
                     static message =>
                         message.TryGetProperty("method", out JsonElement method) &&
                         method.GetString() == "client/registerCapability"
-                ), Is.EqualTo(1)
+                ),
+                Is.EqualTo(1)
             );
         }
     }
@@ -1212,10 +1226,11 @@ public sealed class LanguageServerTests
             """
         );
         JsonElement hover = output.Single(
-            static message =>
-                message.TryGetProperty("id", out JsonElement id) &&
-                id.GetInt32() == 3
-        ).GetProperty("result");
+                static message =>
+                    message.TryGetProperty("id", out JsonElement id) &&
+                    id.GetInt32() == 3
+            )
+            .GetProperty("result");
 
         using (Assert.EnterMultipleScope())
         {
@@ -1296,7 +1311,8 @@ public sealed class LanguageServerTests
                     static message =>
                         message.TryGetProperty("id", out JsonElement id) &&
                         id.GetInt32() is >= 3 and <= 7
-                ).OrderBy(static message => message.GetProperty("id").GetInt32())
+                )
+                .OrderBy(static message => message.GetProperty("id").GetInt32())
                 .Select(static message => message.GetProperty("result")),
         ];
         string contentProperty = method == "mulang/quickInfo" ? "items" : "contents";
@@ -1361,10 +1377,11 @@ public sealed class LanguageServerTests
             """
         );
         JsonElement quickInfo = output.Single(
-            static message =>
-                message.TryGetProperty("id", out JsonElement id) &&
-                id.GetInt32() == 3
-        ).GetProperty("result");
+                static message =>
+                    message.TryGetProperty("id", out JsonElement id) &&
+                    id.GetInt32() == 3
+            )
+            .GetProperty("result");
         JsonElement item = quickInfo
             .GetProperty("items")
             .EnumerateArray()
@@ -1381,12 +1398,14 @@ public sealed class LanguageServerTests
                 Is.EqualTo("value$: int")
             );
             Assert.That(
-                item.GetProperty("parts").EnumerateArray().Select(
-                    static part => (
-                        part.GetProperty("kind").GetString(),
-                        part.GetProperty("text").GetString()
-                    )
-                ),
+                item.GetProperty("parts")
+                    .EnumerateArray()
+                    .Select(
+                        static part => (
+                            part.GetProperty("kind").GetString(),
+                            part.GetProperty("text").GetString()
+                        )
+                    ),
                 Is.EqualTo(
                     [
                         ("variable", "value"),
@@ -1461,15 +1480,20 @@ public sealed class LanguageServerTests
             """
         );
         JsonElement hover = output.Single(
-            static message =>
-                message.TryGetProperty("id", out JsonElement id) &&
-                id.GetInt32() == 3
-        ).GetProperty("result");
+                static message =>
+                    message.TryGetProperty("id", out JsonElement id) &&
+                    id.GetInt32() == 3
+            )
+            .GetProperty("result");
         JsonElement item = output.Single(
-            static message =>
-                message.TryGetProperty("id", out JsonElement id) &&
-                id.GetInt32() == 4
-        ).GetProperty("result").GetProperty("items").EnumerateArray().Single();
+                static message =>
+                    message.TryGetProperty("id", out JsonElement id) &&
+                    id.GetInt32() == 4
+            )
+            .GetProperty("result")
+            .GetProperty("items")
+            .EnumerateArray()
+            .Single();
 
         using (Assert.EnterMultipleScope())
         {
@@ -1484,16 +1508,21 @@ public sealed class LanguageServerTests
             Assert.That(item.GetProperty("content").GetString(), Is.EqualTo(signature));
             Assert.That(
                 string.Concat(
-                    item.GetProperty("parts").EnumerateArray().Select(
-                        static part => part.GetProperty("text").GetString()
-                    )
+                    item.GetProperty("parts")
+                        .EnumerateArray()
+                        .Select(
+                            static part => part.GetProperty("text").GetString()
+                        )
                 ),
                 Is.EqualTo(signature)
             );
             Assert.That(
-                item.GetProperty("parts").EnumerateArray().Where(
-                    static part => part.GetProperty("kind").GetString() == "property"
-                ).Select(static part => part.GetProperty("text").GetString()),
+                item.GetProperty("parts")
+                    .EnumerateArray()
+                    .Where(
+                        static part => part.GetProperty("kind").GetString() == "property"
+                    )
+                    .Select(static part => part.GetProperty("text").GetString()),
                 Is.EqualTo([ "first", "x", "y", "second" ])
             );
         }
@@ -1636,10 +1665,11 @@ public sealed class LanguageServerTests
         IReadOnlyList<JsonElement> hovers =
         [
             .. output.Where(
-                static message =>
-                    message.TryGetProperty("id", out JsonElement id) &&
-                    id.GetInt32() >= 3
-            ).Select(static message => message.GetProperty("result").GetProperty("contents")),
+                    static message =>
+                        message.TryGetProperty("id", out JsonElement id) &&
+                        id.GetInt32() >= 3
+                )
+                .Select(static message => message.GetProperty("result").GetProperty("contents")),
         ];
 
         using (Assert.EnterMultipleScope())
@@ -1690,20 +1720,24 @@ public sealed class LanguageServerTests
             """
         );
         JsonElement localHover = output.Single(
-            static message =>
-                message.TryGetProperty("id", out JsonElement id) &&
-                id.GetInt32() == 3
-        ).GetProperty("result");
+                static message =>
+                    message.TryGetProperty("id", out JsonElement id) &&
+                    id.GetInt32() == 3
+            )
+            .GetProperty("result");
         JsonElement missingHover = output.Single(
-            static message =>
-                message.TryGetProperty("id", out JsonElement id) &&
-                id.GetInt32() == 4
-        ).GetProperty("result");
+                static message =>
+                    message.TryGetProperty("id", out JsonElement id) &&
+                    id.GetInt32() == 4
+            )
+            .GetProperty("result");
         JsonElement quickInfo = output.Single(
-            static message =>
-                message.TryGetProperty("id", out JsonElement id) &&
-                id.GetInt32() == 5
-        ).GetProperty("result").GetProperty("items")[0];
+                static message =>
+                    message.TryGetProperty("id", out JsonElement id) &&
+                    id.GetInt32() == 5
+            )
+            .GetProperty("result")
+            .GetProperty("items")[0];
 
         using (Assert.EnterMultipleScope())
         {
@@ -1723,10 +1757,12 @@ public sealed class LanguageServerTests
             );
             Assert.That(quickInfo.GetProperty("content").GetString(), Is.EqualTo("missing: ‹unresolved›"));
             Assert.That(
-                quickInfo.GetProperty("parts").EnumerateArray().Any(
-                    static part => part.GetProperty("kind").GetString() == "text" &&
-                        part.GetProperty("text").GetString() == "‹unresolved›"
-                ),
+                quickInfo.GetProperty("parts")
+                    .EnumerateArray()
+                    .Any(
+                        static part => part.GetProperty("kind").GetString() == "text" &&
+                            part.GetProperty("text").GetString() == "‹unresolved›"
+                    ),
                 Is.True
             );
         }
@@ -1875,10 +1911,11 @@ public sealed class LanguageServerTests
 
         Assert.That(
             output.Where(
-                static message =>
-                    message.TryGetProperty("id", out JsonElement id) &&
-                    id.GetInt32() >= 3
-            ).Select(static message => message.GetProperty("result").ValueKind),
+                    static message =>
+                        message.TryGetProperty("id", out JsonElement id) &&
+                        id.GetInt32() >= 3
+                )
+                .Select(static message => message.GetProperty("result").ValueKind),
             Is.All.EqualTo(JsonValueKind.Null)
         );
     }
@@ -1961,29 +1998,32 @@ public sealed class LanguageServerTests
             """
         );
         JsonElement highlights = output.Single(
-            static message =>
-                message.TryGetProperty("id", out JsonElement id) &&
-                id.GetInt32() == 3
-        ).GetProperty("result");
+                static message =>
+                    message.TryGetProperty("id", out JsonElement id) &&
+                    id.GetInt32() == 3
+            )
+            .GetProperty("result");
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(
-                highlights.EnumerateArray().Select(
-                    static highlight =>
-                        highlight.GetProperty("kind").GetInt32()
-                ),
+                highlights.EnumerateArray()
+                    .Select(
+                        static highlight =>
+                            highlight.GetProperty("kind").GetInt32()
+                    ),
                 Is.EqualTo([ 1, 3, 2 ])
             );
             Assert.That(
-                highlights.EnumerateArray().Select(
-                    static highlight =>
-                        highlight
-                            .GetProperty("range")
-                            .GetProperty("start")
-                            .GetProperty("character")
-                            .GetInt32()
-                ),
+                highlights.EnumerateArray()
+                    .Select(
+                        static highlight =>
+                            highlight
+                                .GetProperty("range")
+                                .GetProperty("start")
+                                .GetProperty("character")
+                                .GetInt32()
+                    ),
                 Is.EqualTo([ 4, 15, 37 ])
             );
         }
@@ -2032,25 +2072,30 @@ public sealed class LanguageServerTests
             """
         );
         JsonElement highlights = output.Single(
-            static message =>
-                message.TryGetProperty("id", out JsonElement id) &&
-                id.GetInt32() == 3
-        ).GetProperty("result");
+                static message =>
+                    message.TryGetProperty("id", out JsonElement id) &&
+                    id.GetInt32() == 3
+            )
+            .GetProperty("result");
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(
-                highlights.EnumerateArray().Select(
-                    static highlight => highlight.GetProperty("kind").GetInt32()
-                ),
+                highlights.EnumerateArray()
+                    .Select(
+                        static highlight => highlight.GetProperty("kind").GetInt32()
+                    ),
                 Is.EqualTo([ 1, 3, 2 ])
             );
             Assert.That(
-                highlights.EnumerateArray().Select(
-                    static highlight =>
-                        highlight.GetProperty("range").GetProperty("start")
-                            .GetProperty("character").GetInt32()
-                ),
+                highlights.EnumerateArray()
+                    .Select(
+                        static highlight =>
+                            highlight.GetProperty("range")
+                                .GetProperty("start")
+                                .GetProperty("character")
+                                .GetInt32()
+                    ),
                 Is.EqualTo(
                     [
                         source.IndexOf("value", StringComparison.Ordinal),
@@ -2245,11 +2290,12 @@ public sealed class LanguageServerTests
             );
             Assert.That(
                 highlights.SelectMany(
-                    static value => value.EnumerateArray()
-                ).Select(
-                    static highlight =>
-                        highlight.GetProperty("kind").GetInt32()
-                ),
+                        static value => value.EnumerateArray()
+                    )
+                    .Select(
+                        static highlight =>
+                            highlight.GetProperty("kind").GetInt32()
+                    ),
                 Is.All.EqualTo(1)
             );
         }
@@ -2293,10 +2339,11 @@ public sealed class LanguageServerTests
             """
         );
         JsonElement definition = output.Single(
-            static message =>
-                message.TryGetProperty("id", out JsonElement id) &&
-                id.GetInt32() == 3
-        ).GetProperty("result");
+                static message =>
+                    message.TryGetProperty("id", out JsonElement id) &&
+                    id.GetInt32() == 3
+            )
+            .GetProperty("result");
 
         using (Assert.EnterMultipleScope())
         {
@@ -2352,21 +2399,23 @@ public sealed class LanguageServerTests
             """
         );
         JsonElement references = output.Single(
-            static message =>
-                message.TryGetProperty("id", out JsonElement id) &&
-                id.GetInt32() == 3
-        ).GetProperty("result");
+                static message =>
+                    message.TryGetProperty("id", out JsonElement id) &&
+                    id.GetInt32() == 3
+            )
+            .GetProperty("result");
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(references.GetArrayLength(), Is.EqualTo(expectedCount));
             Assert.That(
-                references.EnumerateArray().All(
-                    static reference =>
-                        reference.TryGetProperty("uri", out _) &&
-                        reference.TryGetProperty("range", out _) &&
-                        !reference.TryGetProperty("_vs_kind", out _)
-                ),
+                references.EnumerateArray()
+                    .All(
+                        static reference =>
+                            reference.TryGetProperty("uri", out _) &&
+                            reference.TryGetProperty("range", out _) &&
+                            !reference.TryGetProperty("_vs_kind", out _)
+                    ),
                 Is.True
             );
         }
@@ -2409,10 +2458,11 @@ public sealed class LanguageServerTests
             """
         );
         JsonElement references = output.Single(
-            static message =>
-                message.TryGetProperty("id", out JsonElement id) &&
-                id.GetInt32() == 3
-        ).GetProperty("result");
+                static message =>
+                    message.TryGetProperty("id", out JsonElement id) &&
+                    id.GetInt32() == 3
+            )
+            .GetProperty("result");
         JsonElement[] items = [ .. references.EnumerateArray() ];
 
         using (Assert.EnterMultipleScope())
@@ -2432,7 +2482,8 @@ public sealed class LanguageServerTests
             Assert.That(
                 items.Select(
                     static item => item.GetProperty("_vs_location")
-                        .GetProperty("uri").GetString()
+                        .GetProperty("uri")
+                        .GetString()
                 ),
                 Is.All.EqualTo("file:///test.mu")
             );
@@ -2456,8 +2507,10 @@ public sealed class LanguageServerTests
             Assert.That(
                 items.Select(
                     static item => item.GetProperty("_vs_location")
-                        .GetProperty("range").GetProperty("start")
-                        .GetProperty("line").GetInt32()
+                        .GetProperty("range")
+                        .GetProperty("start")
+                        .GetProperty("line")
+                        .GetInt32()
                 ),
                 Is.EqualTo<int>(
                     includeDeclaration ? [ 0, 1, 2 ] : [ 1, 2 ]
@@ -2488,10 +2541,11 @@ public sealed class LanguageServerTests
             """
         );
         JsonElement references = output.Single(
-            static message =>
-                message.TryGetProperty("id", out JsonElement id) &&
-                id.GetInt32() == 3
-        ).GetProperty("result");
+                static message =>
+                    message.TryGetProperty("id", out JsonElement id) &&
+                    id.GetInt32() == 3
+            )
+            .GetProperty("result");
 
         Assert.That(
             references[0].GetProperty("_vs_kind")[0].GetInt32(),
@@ -2555,13 +2609,14 @@ public sealed class LanguageServerTests
 
         Assert.That(
             output.Where(
-                static message =>
-                    message.TryGetProperty("id", out JsonElement id) &&
-                    id.GetInt32() is 3 or 4 or 5
-            ).Select(
-                static message =>
-                    message.GetProperty("result").ValueKind
-            ),
+                    static message =>
+                        message.TryGetProperty("id", out JsonElement id) &&
+                        id.GetInt32() is 3 or 4 or 5
+                )
+                .Select(
+                    static message =>
+                        message.GetProperty("result").ValueKind
+                ),
             Is.All.EqualTo(JsonValueKind.Null)
         );
     }
@@ -2631,22 +2686,24 @@ public sealed class LanguageServerTests
                 """
             );
             JsonElement references = output.Single(
-                static message =>
-                    message.TryGetProperty("id", out JsonElement id) &&
-                    id.GetInt32() == 3
-            ).GetProperty("result");
+                    static message =>
+                        message.TryGetProperty("id", out JsonElement id) &&
+                        id.GetInt32() == 3
+                )
+                .GetProperty("result");
 
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(references.GetArrayLength(), Is.EqualTo(3));
                 Assert.That(
-                    references.EnumerateArray().Count(
-                        reference =>
-                            reference
-                                .GetProperty("uri")
-                                .GetString() ==
-                            new Uri(unopenedPath).AbsoluteUri
-                    ),
+                    references.EnumerateArray()
+                        .Count(
+                            reference =>
+                                reference
+                                    .GetProperty("uri")
+                                    .GetString() ==
+                                new Uri(unopenedPath).AbsoluteUri
+                        ),
                     Is.EqualTo(1)
                 );
             }
@@ -2772,19 +2829,21 @@ public sealed class LanguageServerTests
             IReadOnlyList<JsonElement> references =
             [
                 .. output.Where(
-                    static message =>
-                        message.TryGetProperty("id", out JsonElement id) &&
-                        id.GetInt32() is >= 3 and <= 7
-                ).Select(static message => message.GetProperty("result")),
+                        static message =>
+                            message.TryGetProperty("id", out JsonElement id) &&
+                            id.GetInt32() is >= 3 and <= 7
+                    )
+                    .Select(static message => message.GetProperty("result")),
             ];
 
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(
-                    references[0].EnumerateArray().Select(
-                        static reference =>
-                            reference.GetProperty("uri").GetString()
-                    ),
+                    references[0].EnumerateArray()
+                        .Select(
+                            static reference =>
+                                reference.GetProperty("uri").GetString()
+                        ),
                     Is.EquivalentTo([ openUri, memberUri, linkedUri ])
                 );
                 Assert.That(references[1].GetArrayLength(), Is.EqualTo(1));
@@ -2795,10 +2854,11 @@ public sealed class LanguageServerTests
                 Assert.That(references[2].GetArrayLength(), Is.Zero);
                 Assert.That(references[3].GetArrayLength(), Is.Zero);
                 Assert.That(
-                    references[4].EnumerateArray().Select(
-                        static reference =>
-                            reference.GetProperty("uri").GetString()
-                    ),
+                    references[4].EnumerateArray()
+                        .Select(
+                            static reference =>
+                                reference.GetProperty("uri").GetString()
+                        ),
                     Is.EquivalentTo(
                         [
                             openUri,
@@ -3019,10 +3079,11 @@ public sealed class LanguageServerTests
                     """
                 );
             JsonElement references = output.Single(
-                static message =>
-                    message.TryGetProperty("id", out JsonElement id) &&
-                    id.GetInt32() == 3
-            ).GetProperty("result");
+                    static message =>
+                        message.TryGetProperty("id", out JsonElement id) &&
+                        id.GetInt32() == 3
+                )
+                .GetProperty("result");
 
             Assert.That(references.GetArrayLength(), Is.EqualTo(1));
             Assert.That(
@@ -3217,8 +3278,16 @@ public sealed class LanguageServerTests
                 .Select(static value => value.GetInt32()),
             Is.EqualTo(
                 [
-                    0, 10, 5, 3, 1,
-                    0, 11, 5, 3, 0,
+                    0,
+                    10,
+                    5,
+                    3,
+                    1,
+                    0,
+                    11,
+                    5,
+                    3,
+                    0,
                 ]
             )
         );
@@ -3259,12 +3328,36 @@ public sealed class LanguageServerTests
                 .Select(static value => value.GetInt32()),
             Is.EqualTo(
                 [
-                    0, 5, 8, 1, 1,
-                    0, 9, 5, 2, 1,
-                    0, 7, 8, 0, 0,
-                    0, 11, 8, 0, 0,
-                    0, 18, 5, 2, 0,
-                    0, 9, 8, 1, 0,
+                    0,
+                    5,
+                    8,
+                    1,
+                    1,
+                    0,
+                    9,
+                    5,
+                    2,
+                    1,
+                    0,
+                    7,
+                    8,
+                    0,
+                    0,
+                    0,
+                    11,
+                    8,
+                    0,
+                    0,
+                    0,
+                    18,
+                    5,
+                    2,
+                    0,
+                    0,
+                    9,
+                    8,
+                    1,
+                    0,
                 ]
             )
         );
@@ -3306,12 +3399,36 @@ public sealed class LanguageServerTests
                 .Select(static value => value.GetInt32()),
             Is.EqualTo(
                 [
-                    0, 5, 8, 1, 0,
-                    0, 9, 5, 2, 0,
-                    0, 7, 8, 0, 0,
-                    0, 11, 8, 0, 0,
-                    0, 18, 5, 2, 0,
-                    0, 9, 8, 1, 0,
+                    0,
+                    5,
+                    8,
+                    1,
+                    0,
+                    0,
+                    9,
+                    5,
+                    2,
+                    0,
+                    0,
+                    7,
+                    8,
+                    0,
+                    0,
+                    0,
+                    11,
+                    8,
+                    0,
+                    0,
+                    0,
+                    18,
+                    5,
+                    2,
+                    0,
+                    0,
+                    9,
+                    8,
+                    1,
+                    0,
                 ]
             )
         );
@@ -3357,13 +3474,41 @@ public sealed class LanguageServerTests
                 .Select(static value => value.GetInt32()),
             Is.EqualTo(
                 [
-                    0, 5, 4, 0, declarationModifier,
-                    0, 7, 4, 4, declarationModifier,
-                    0, 7, 4, 0, 0,
-                    0, 6, 7, 4, declarationModifier,
-                    0, 11, 5, 4, declarationModifier,
-                    0, 19, 4, 3, declarationModifier,
-                    0, 6, 4, 0, 0,
+                    0,
+                    5,
+                    4,
+                    0,
+                    declarationModifier,
+                    0,
+                    7,
+                    4,
+                    4,
+                    declarationModifier,
+                    0,
+                    7,
+                    4,
+                    0,
+                    0,
+                    0,
+                    6,
+                    7,
+                    4,
+                    declarationModifier,
+                    0,
+                    11,
+                    5,
+                    4,
+                    declarationModifier,
+                    0,
+                    19,
+                    4,
+                    3,
+                    declarationModifier,
+                    0,
+                    6,
+                    4,
+                    0,
+                    0,
                 ]
             )
         );
@@ -3697,9 +3842,10 @@ public sealed class LanguageServerTests
 
             Assert.That(
                 diagnostics,
-                Has.Count.EqualTo(2).And.All.Matches<JsonElement>(
-                    static value => value.GetArrayLength() == 0
-                )
+                Has.Count.EqualTo(2)
+                    .And.All.Matches<JsonElement>(
+                        static value => value.GetArrayLength() == 0
+                    )
             );
         }
         finally
@@ -4276,7 +4422,8 @@ public sealed class LanguageServerTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(
-                diagnostics, Has.All.Matches<JsonElement>(
+                diagnostics,
+                Has.All.Matches<JsonElement>(
                     static value => value.GetArrayLength() == 0
                 )
             );
@@ -4325,7 +4472,8 @@ public sealed class LanguageServerTests
                 output.Any(
                     static message => message.TryGetProperty("method", out JsonElement method) &&
                         method.GetString() == "textDocument/publishDiagnostics"
-                ), Is.False
+                ),
+                Is.False
             );
             Assert.That(
                 MuIrResponse(output, 10).GetProperty("contents").GetProperty("value").GetString(),
@@ -4342,10 +4490,13 @@ public sealed class LanguageServerTests
             Assert.That(function.GetProperty("children").EnumerateArray().Any(static symbol => symbol.GetProperty("name").GetString() == "%0"), Is.True);
             Assert.That(function.GetProperty("children").EnumerateArray().Any(static symbol => symbol.GetProperty("name").GetString() == "lr0"), Is.EqualTo(visualStudio));
             Assert.That(
-                MuIrResponse(output, 17).EnumerateArray().All(
-                    static fold =>
-                        fold.GetProperty("endLine").GetInt32() > fold.GetProperty("startLine").GetInt32()
-                ), Is.True
+                MuIrResponse(output, 17)
+                    .EnumerateArray()
+                    .All(
+                        static fold =>
+                            fold.GetProperty("endLine").GetInt32() > fold.GetProperty("startLine").GetInt32()
+                    ),
+                Is.True
             );
         }
     }
@@ -4362,8 +4513,15 @@ public sealed class LanguageServerTests
         string[] names = [ "copy", "branch", "user-call", "negate", "add", "value", "constant", "create-array", "create-object" ];
         string[] categories =
         [
-            "instruction", "terminator", "instruction", "unary operator", "binary operator", "conversion kind",
-            "instruction", "instruction", "instruction",
+            "instruction",
+            "terminator",
+            "instruction",
+            "unary operator",
+            "binary operator",
+            "conversion kind",
+            "instruction",
+            "instruction",
+            "instruction",
         ];
         int[] positions =
         [
@@ -4515,8 +4673,14 @@ public sealed class LanguageServerTests
             .Replace("\n", "\r\n", StringComparison.Ordinal);
         string[] names =
         [
-            "source-document", "source-line-map", "provider-global-name", "provider-function-name",
-            "source-name", "qualified-source-name", "declaration-span", "source-type-names",
+            "source-document",
+            "source-line-map",
+            "provider-global-name",
+            "provider-function-name",
+            "source-name",
+            "qualified-source-name",
+            "declaration-span",
+            "source-type-names",
         ];
         int[] argumentCounts = [ 1, 3, 2, 2, 1, 1, 1, 2 ];
         IList<string> messages = new List<string>
@@ -4725,7 +4889,8 @@ public sealed class LanguageServerTests
     {
         foreach (string replacement in replacements.Split(' '))
         {
-            string source = ReadMuIrFixture("complete.muir").Replace($" {original}\n", $" {replacement}\n", StringComparison.Ordinal)
+            string source = ReadMuIrFixture("complete.muir")
+                .Replace($" {original}\n", $" {replacement}\n", StringComparison.Ordinal)
                 .Replace($" {original}\r\n", $" {replacement}\r\n", StringComparison.Ordinal)
                 .Replace($" {original} ", $" {replacement} ", StringComparison.Ordinal);
             int position = original == "value"
@@ -4823,7 +4988,8 @@ public sealed class LanguageServerTests
             Assert.That(item.GetProperty("content").GetString(), Is.EqualTo(content));
             Assert.That(item.GetProperty("parts")[0].GetProperty("kind").GetString(), Is.EqualTo(identifierKind));
             Assert.That(
-                item.GetProperty("parts").EnumerateArray()
+                item.GetProperty("parts")
+                    .EnumerateArray()
                     .Where(static part => part.GetProperty("text").GetString() == "$")
                     .Select(static part => part.GetProperty("kind").GetString()),
                 Has.All.EqualTo("operator")
@@ -4844,7 +5010,7 @@ public sealed class LanguageServerTests
         string functionName
     )
     {
-        string source = ReadMuIrFixture("user-function-names-v2.muir");
+        string fixture = ReadMuIrFixture("user-function-names-v2.muir");
         IList<string> attributes = new List<string>();
 
         if (sourceName is not null)
@@ -4857,16 +5023,20 @@ public sealed class LanguageServerTests
             attributes.Add($"  attribute function user \"user.double\" qualified-source-name {{ \"{qualifiedSourceName}\" }}");
         }
 
-        source = $"{source[..source.IndexOf("attributes ", StringComparison.Ordinal)]}attributes {attributes.Count} {{\n{string.Join("\n", attributes)}\n}}\nend\n";
+        string source = $"{fixture[..fixture.IndexOf("attributes ", StringComparison.Ordinal)]}attributes {attributes.Count} {{\n{string.Join("\n", attributes)}\n}}\nend\n";
         MuIrEditorDocument projection = new (source, SourceText.From(source));
         int functionPosition = source.IndexOf("user \"user.double\"", StringComparison.Ordinal) + "user ".Length;
         int parameterPosition = source.IndexOf("slot %0 parameter", StringComparison.Ordinal) + "slot ".Length;
         EditorHoverItem function = projection.Occurrences.Single(
-            occurrence => occurrence.Span.Start == functionPosition
-        ).HoverItems.Single();
+                occurrence => occurrence.Span.Start == functionPosition
+            )
+            .HoverItems
+            .Single();
         EditorHoverItem parameter = projection.Occurrences.Single(
-            occurrence => occurrence.Span.Start == parameterPosition
-        ).HoverItems.Single();
+                occurrence => occurrence.Span.Start == parameterPosition
+            )
+            .HoverItems
+            .Single();
 
         using (Assert.EnterMultipleScope())
         {
@@ -4914,9 +5084,11 @@ public sealed class LanguageServerTests
         JsonElement item = MuIrResponse(output, 10).GetProperty("items")[0];
         IReadOnlyList<(string? Kind, string? Text)> parts =
         [
-            .. item.GetProperty("parts").EnumerateArray().Select(
-                static part => (part.GetProperty("kind").GetString(), part.GetProperty("text").GetString())
-            ),
+            .. item.GetProperty("parts")
+                .EnumerateArray()
+                .Select(
+                    static part => (part.GetProperty("kind").GetString(), part.GetProperty("text").GetString())
+                ),
         ];
 
         using (Assert.EnterMultipleScope())
@@ -4996,10 +5168,12 @@ public sealed class LanguageServerTests
             Assert.That(referenceItem.GetProperty("content").GetString(), Is.EqualTo("«t1»"));
             Assert.That(referenceItem.GetProperty("parts")[0].GetProperty("kind").GetString(), Is.EqualTo("type"));
             Assert.That(
-                declarationItem.GetProperty("parts").EnumerateArray().Any(
-                    static part => part.GetProperty("text").GetString() == "«t1»" &&
-                        part.GetProperty("kind").GetString() == "type"
-                ),
+                declarationItem.GetProperty("parts")
+                    .EnumerateArray()
+                    .Any(
+                        static part => part.GetProperty("text").GetString() == "«t1»" &&
+                            part.GetProperty("kind").GetString() == "type"
+                    ),
                 Is.True
             );
         }
@@ -5078,7 +5252,8 @@ public sealed class LanguageServerTests
                 output.Any(
                     static message => message.TryGetProperty("method", out JsonElement method) &&
                         method.GetString() == "textDocument/publishDiagnostics"
-                ), Is.False
+                ),
+                Is.False
             );
         }
     }
@@ -5112,10 +5287,13 @@ public sealed class LanguageServerTests
             Assert.That(MuIrResponse(output, 11).GetArrayLength(), Is.EqualTo(1));
             Assert.That(MuIrResponse(output, 12).GetArrayLength(), Is.EqualTo(MuIrResponse(output, 10).GetArrayLength() + 1));
             Assert.That(
-                MuIrResponse(output, 12).EnumerateArray().All(
-                    static location =>
-                        location.GetProperty("uri").GetString() == "file:///test.muir"
-                ), Is.True
+                MuIrResponse(output, 12)
+                    .EnumerateArray()
+                    .All(
+                        static location =>
+                            location.GetProperty("uri").GetString() == "file:///test.muir"
+                    ),
+                Is.True
             );
             Assert.That(
                 MuIrResponse(output, 13).GetProperty("range").GetProperty("start").GetRawText(),
@@ -5127,12 +5305,12 @@ public sealed class LanguageServerTests
     [Test]
     public async Task MuIrWireTypesUnicodeAndUnknownAttributesKeepExactIdentity()
     {
-        string source = ReadMuIrFixture("diagnostic-attributes-v2.muir")
+        string fixture = ReadMuIrFixture("diagnostic-attributes-v2.muir")
             .Replace("types 2", "types 3", StringComparison.Ordinal)
             .Replace("entry \"$entry\" t0", "type t2 intrinsic int\nentry \"😀\" t2", StringComparison.Ordinal)
             .Replace("attributes 10 {", "attributes 11 {\n  attribute program future { \"%0 t0 bb0\" t2 }\n", StringComparison.Ordinal)
             .Replace("\r\n", "\n", StringComparison.Ordinal);
-        source = $"# 😀 t0 %0\r\n{source.Replace("\n", "\r\n", StringComparison.Ordinal)}";
+        string source = $"# 😀 t0 %0\r\n{fixture.Replace("\n", "\r\n", StringComparison.Ordinal)}";
         int equalTypeReference = source.IndexOf("\"😀\" t2", StringComparison.Ordinal) + "\"😀\" ".Length;
         int attribute = source.IndexOf("attribute type t1", StringComparison.Ordinal) + "attribute type ".Length;
         int unknown = source.IndexOf("\"%0 t0 bb0\"", StringComparison.Ordinal) + 2;
@@ -5371,9 +5549,10 @@ public sealed class LanguageServerTests
             """{"jsonrpc":"2.0","method":"exit"}"""
         );
         JsonElement folds = MuIrResponse(output, 10);
-        JsonElement region = folds.EnumerateArray().Single(
-            fold => fold.GetProperty("endLine").GetInt32() == closingPosition.GetProperty("line").GetInt32()
-        );
+        JsonElement region = folds.EnumerateArray()
+            .Single(
+                fold => fold.GetProperty("endLine").GetInt32() == closingPosition.GetProperty("line").GetInt32()
+            );
 
         using (Assert.EnterMultipleScope())
         {
@@ -5417,7 +5596,9 @@ public sealed class LanguageServerTests
         {
             messages.Add(
                 CreateMuIrRequest(
-                    10 + index, "textDocument/definition", source,
+                    10 + index,
+                    "textDocument/definition",
+                    source,
                     text.GetUtf16Offset(declarations[index].Span.Start)
                 )
             );
@@ -5443,9 +5624,11 @@ public sealed class LanguageServerTests
             if (fixture == "exception-regions-v2.muir")
             {
                 Assert.That(
-                    projection.Symbols.SelectMany(static symbol => symbol.Children).Any(
-                        static symbol => symbol.Name.StartsWith("er", StringComparison.Ordinal)
-                    ), Is.True
+                    projection.Symbols.SelectMany(static symbol => symbol.Children)
+                        .Any(
+                            static symbol => symbol.Name.StartsWith("er", StringComparison.Ordinal)
+                        ),
+                    Is.True
                 );
             }
             else
@@ -5454,7 +5637,8 @@ public sealed class LanguageServerTests
                     projection.Occurrences.Any(
                         static occurrence =>
                             occurrence.HoverItems.Any(static item => item.Content.Contains("next$?: Node", StringComparison.Ordinal))
-                    ), Is.True
+                    ),
+                    Is.True
                 );
             }
         }
@@ -5463,9 +5647,9 @@ public sealed class LanguageServerTests
     [Test]
     public async Task MuIrUnresolvedCallsAndConfigurationRefreshDoNotPublishDiagnostics()
     {
-        string source = ReadMuIrFixture("complete.muir");
-        int call = source.IndexOf("\"user.call\"", StringComparison.Ordinal);
-        source = source[..call] + "\"undefined\"" + source[(call + "\"user.call\"".Length)..];
+        string fixture = ReadMuIrFixture("complete.muir");
+        int call = fixture.IndexOf("\"user.call\"", StringComparison.Ordinal);
+        string source = fixture[..call] + "\"undefined\"" + fixture[(call + "\"user.call\"".Length)..];
         IReadOnlyList<JsonElement> output = await RunServerAsync(
             """
             {"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}
@@ -5493,12 +5677,14 @@ public sealed class LanguageServerTests
             Assert.That(MuIrResponse(output, 12).GetProperty("data").GetArrayLength(), Is.GreaterThan(0));
             Assert.That(
                 output.Where(
-                    static message => message.TryGetProperty("method", out JsonElement method) &&
-                        method.GetString() == "textDocument/publishDiagnostics"
-                ).All(
-                    static message =>
-                        message.GetProperty("params").GetProperty("uri").GetString() == "file:///source.mu"
-                ), Is.True
+                        static message => message.TryGetProperty("method", out JsonElement method) &&
+                            method.GetString() == "textDocument/publishDiagnostics"
+                    )
+                    .All(
+                        static message =>
+                            message.GetProperty("params").GetProperty("uri").GetString() == "file:///source.mu"
+                    ),
+                Is.True
             );
         }
     }

@@ -76,11 +76,8 @@ public sealed class TextLineMap
     {
         ValidateOffset(offset);
 
-        int lineIndex = Array.BinarySearch(lineStarts, offset);
-        if (lineIndex < 0)
-        {
-            lineIndex = ~lineIndex - 1;
-        }
+        int searchResult = Array.BinarySearch(lineStarts, offset);
+        int lineIndex = searchResult < 0 ? ~searchResult - 1 : searchResult;
 
         return new TextPosition(
             offset,

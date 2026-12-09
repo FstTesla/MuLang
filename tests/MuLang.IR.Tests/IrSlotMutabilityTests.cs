@@ -145,18 +145,19 @@ public sealed class IrSlotMutabilityTests
 
         Assert.That(
             Validate(
-                CreateProgramWithUserParameter(
-                    parameter,
-                    [
-                        new IrInstruction.Constant(
-                            default,
-                            0,
-                            TypeSymbols.Int,
-                            1L
-                        ),
-                    ]
+                    CreateProgramWithUserParameter(
+                        parameter,
+                        [
+                            new IrInstruction.Constant(
+                                default,
+                                0,
+                                TypeSymbols.Int,
+                                1L
+                            ),
+                        ]
+                    )
                 )
-            ).Select(static diagnostic => diagnostic.Code),
+                .Select(static diagnostic => diagnostic.Code),
             Does.Contain(IrDiagnosticCodes.InvalidSlot)
         );
     }

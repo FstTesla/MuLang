@@ -6,6 +6,7 @@ applyTo: '**/*.cs'
 # C\#
 
 - Apply all rules in the "Specific style guidelines", "Naming" and "Commented code" sections of `general.instructions.md`.
+  - For chains of method invocations and property accesses involving `NUnit` constraints, relax the corresponding rule in order to keep together method invocations and property accesses logically belonging to the same constraint.
 - Use compact `namespace` declarations.
 - Sort `using` directives in alphabetical order (no `System` first).
 - Use `CancellationToken.None` instead of `default` when supplying a non-cancellable token.

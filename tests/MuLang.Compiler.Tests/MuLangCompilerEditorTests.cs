@@ -91,9 +91,7 @@ public sealed class MuLangCompilerEditorTests
                         ) &&
                         diagnostics.All(
                             static diagnostic =>
-                                diagnostic.Category is not
-                                    DiagnosticCategory.Lexical and not
-                                    DiagnosticCategory.Syntax
+                                diagnostic.Category is not (DiagnosticCategory.Lexical or DiagnosticCategory.Syntax)
                         )
                 )
             );

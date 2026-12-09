@@ -290,9 +290,11 @@ public sealed class IrAttributeTests
                 Throws.TypeOf<MuIrSerializationException>()
             );
             Assert.That(
-                MuIrReader.Read(invalidText).Diagnostics.Select(
-                    static diagnostic => diagnostic.Code
-                ),
+                MuIrReader.Read(invalidText)
+                    .Diagnostics
+                    .Select(
+                        static diagnostic => diagnostic.Code
+                    ),
                 Does.Contain(MuIrDiagnosticCodes.InvalidAttribute)
             );
         }
@@ -368,15 +370,16 @@ public sealed class IrAttributeTests
     [Test]
     public void EnforcesAttributeLimits()
     {
-        string text = MuIrWriter.WriteToString(CreateProgram()).Replace(
-            "attributes 0 {\n}",
-            """
-            attributes 1 {
-              attribute program future-name { one two }
-            }
-            """,
-            StringComparison.Ordinal
-        );
+        string text = MuIrWriter.WriteToString(CreateProgram())
+            .Replace(
+                "attributes 0 {\n}",
+                """
+                attributes 1 {
+                  attribute program future-name { one two }
+                }
+                """,
+                StringComparison.Ordinal
+            );
         MuIrReadResult result = MuIrReader.Read(
             text,
             new MuIrReaderOptions
@@ -401,11 +404,12 @@ public sealed class IrAttributeTests
         Func<MuIrReaderOptions> createOptions
     )
     {
-        string text = MuIrWriter.WriteToString(CreateProgram()).Replace(
-            "attributes 0 {\n}",
-            attributes,
-            StringComparison.Ordinal
-        );
+        string text = MuIrWriter.WriteToString(CreateProgram())
+            .Replace(
+                "attributes 0 {\n}",
+                attributes,
+                StringComparison.Ordinal
+            );
         MuIrReadResult result = MuIrReader.Read(text, createOptions());
 
         Assert.That(
@@ -417,15 +421,16 @@ public sealed class IrAttributeTests
     [Test]
     public void RejectsKnownAttributeOnWrongTarget()
     {
-        string text = MuIrWriter.WriteToString(CreateProgram()).Replace(
-            "attributes 0 {\n}",
-            """
-            attributes 1 {
-              attribute program source-name { "invalid" }
-            }
-            """,
-            StringComparison.Ordinal
-        );
+        string text = MuIrWriter.WriteToString(CreateProgram())
+            .Replace(
+                "attributes 0 {\n}",
+                """
+                attributes 1 {
+                  attribute program source-name { "invalid" }
+                }
+                """,
+                StringComparison.Ordinal
+            );
         MuIrReadResult result = MuIrReader.Read(text);
 
         Assert.That(
@@ -437,16 +442,17 @@ public sealed class IrAttributeTests
     [Test]
     public void RejectsDuplicateAttributesAndWritesSlotSourceName()
     {
-        string duplicate = MuIrWriter.WriteToString(CreateProgram()).Replace(
-            "attributes 0 {\n}",
-            """
-            attributes 2 {
-              attribute function entry source-name { "first" }
-              attribute function entry source-name { "second" }
-            }
-            """,
-            StringComparison.Ordinal
-        );
+        string duplicate = MuIrWriter.WriteToString(CreateProgram())
+            .Replace(
+                "attributes 0 {\n}",
+                """
+                attributes 2 {
+                  attribute function entry source-name { "first" }
+                  attribute function entry source-name { "second" }
+                }
+                """,
+                StringComparison.Ordinal
+            );
         MuIrReadResult duplicateResult = MuIrReader.Read(duplicate);
         IrProgram program = CreateProgram() with
         {
@@ -483,38 +489,44 @@ public sealed class IrAttributeTests
     [Test]
     public void RejectsInvalidProviderAndTypeNamePayloads()
     {
-        string provider = MuIrWriter.WriteToString(CreateProgram()).Replace(
-            "attributes 0 {\n}",
-            """
-            attributes 2 {
-              attribute program provider-global-name { "id" "first" }
-              attribute program provider-global-name { "id" "second" }
-            }
-            """,
-            StringComparison.Ordinal
-        );
-        string typeNames = MuIrWriter.WriteToString(CreateProgram()).Replace(
-            "attributes 0 {\n}",
-            """
-            attributes 1 {
-              attribute type t0 source-type-names { 2 ["Second", "First"] }
-            }
-            """,
-            StringComparison.Ordinal
-        );
+        string provider = MuIrWriter.WriteToString(CreateProgram())
+            .Replace(
+                "attributes 0 {\n}",
+                """
+                attributes 2 {
+                  attribute program provider-global-name { "id" "first" }
+                  attribute program provider-global-name { "id" "second" }
+                }
+                """,
+                StringComparison.Ordinal
+            );
+        string typeNames = MuIrWriter.WriteToString(CreateProgram())
+            .Replace(
+                "attributes 0 {\n}",
+                """
+                attributes 1 {
+                  attribute type t0 source-type-names { 2 ["Second", "First"] }
+                }
+                """,
+                StringComparison.Ordinal
+            );
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(
-                MuIrReader.Read(provider).Diagnostics.Select(
-                    static diagnostic => diagnostic.Code
-                ),
+                MuIrReader.Read(provider)
+                    .Diagnostics
+                    .Select(
+                        static diagnostic => diagnostic.Code
+                    ),
                 Is.EqualTo([ MuIrDiagnosticCodes.InvalidAttribute ])
             );
             Assert.That(
-                MuIrReader.Read(typeNames).Diagnostics.Select(
-                    static diagnostic => diagnostic.Code
-                ),
+                MuIrReader.Read(typeNames)
+                    .Diagnostics
+                    .Select(
+                        static diagnostic => diagnostic.Code
+                    ),
                 Is.EqualTo([ MuIrDiagnosticCodes.InvalidAttribute ])
             );
         }

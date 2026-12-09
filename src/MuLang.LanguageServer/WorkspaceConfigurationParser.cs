@@ -62,23 +62,19 @@ internal static class WorkspaceConfigurationParser
                 );
             }
 
-            ObjectTypeGraphReference? expectedResultType = null;
-
-            if (
+            ObjectTypeGraphReference? expectedResultType =
                 element.TryGetProperty(
                     "expectedResultType",
                     out JsonElement expectedResultTypeElement
                 ) &&
                 expectedResultTypeElement.ValueKind != JsonValueKind.Null
-            )
-            {
-                expectedResultType = ParseType(
-                    expectedResultTypeElement,
-                    "expectedResultType",
-                    graph,
-                    namedTypes
-                );
-            }
+                    ? ParseType(
+                        expectedResultTypeElement,
+                        "expectedResultType",
+                        graph,
+                        namedTypes
+                    )
+                    : null;
 
             IReadOnlyDictionary<ObjectTypeGraphReference, TypeSymbol> types = graph.Build();
             EnvironmentBuilder environmentBuilder = new ();
@@ -429,10 +425,11 @@ internal static class WorkspaceConfigurationParser
 
         foreach (
             JsonElement globalElement in GetArray(
-                element,
-                "globals",
-                "environment"
-            ).EnumerateArray()
+                    element,
+                    "globals",
+                    "environment"
+                )
+                .EnumerateArray()
         )
         {
             EnsureObject(globalElement, "environment.globals[]");
@@ -463,10 +460,11 @@ internal static class WorkspaceConfigurationParser
 
         foreach (
             JsonElement functionElement in GetArray(
-                element,
-                "functions",
-                "environment"
-            ).EnumerateArray()
+                    element,
+                    "functions",
+                    "environment"
+                )
+                .EnumerateArray()
         )
         {
             EnsureObject(functionElement, "environment.functions[]");
@@ -482,10 +480,11 @@ internal static class WorkspaceConfigurationParser
 
             foreach (
                 JsonElement parameterElement in GetArray(
-                    functionElement,
-                    "parameters",
-                    "environment.functions[]"
-                ).EnumerateArray()
+                        functionElement,
+                        "parameters",
+                        "environment.functions[]"
+                    )
+                    .EnumerateArray()
             )
             {
                 EnsureObject(parameterElement, "environment.functions[].parameters[]");

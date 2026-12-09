@@ -220,10 +220,11 @@ public sealed class StandardLibrarySelection
             left.Name != right.Name ||
             left.MinimumLanguageVersion != right.MinimumLanguageVersion ||
             left.Capability != right.Capability ||
-            !left.Dependencies.Select(static dependency => dependency.Id).SequenceEqual(
-                right.Dependencies.Select(static dependency => dependency.Id),
-                StringComparer.Ordinal
-            )
+            !left.Dependencies.Select(static dependency => dependency.Id)
+                .SequenceEqual(
+                    right.Dependencies.Select(static dependency => dependency.Id),
+                    StringComparer.Ordinal
+                )
         )
         {
             return false;

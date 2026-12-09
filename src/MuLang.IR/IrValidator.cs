@@ -1989,7 +1989,7 @@ public static class IrValidator
         }
 
         TypeSymbol targetType = GetNonNullable(target.Type);
-        TypeSymbol? expectedType = null;
+        TypeSymbol? expectedType;
 
         if (property.IsArrayLength && targetType is ArrayTypeSymbol)
         {
@@ -2026,10 +2026,18 @@ public static class IrValidator
             {
                 expectedType = TypeSymbols.Nullable(TypeSymbols.Unknown);
             }
+            else
+            {
+                expectedType = null;
+            }
         }
         else if (targetType.Kind == TypeKind.Object)
         {
             expectedType = TypeSymbols.Nullable(TypeSymbols.Unknown);
+        }
+        else
+        {
+            expectedType = null;
         }
 
         if (
@@ -2063,7 +2071,7 @@ public static class IrValidator
         }
 
         TypeSymbol targetType = GetNonNullable(target.Type);
-        TypeSymbol? expectedType = null;
+        TypeSymbol? expectedType;
 
         if (
             targetType is ObjectTypeSymbol objectType &&
@@ -2074,14 +2082,19 @@ public static class IrValidator
             {
                 expectedType = symbol.Type;
             }
-            else if (targetType.Kind == TypeKind.ErrorValue)
+            else
             {
-                Report(
-                    diagnostics,
-                    IrDiagnosticCodes.InvalidStructure,
-                    property.Span,
-                    $"IR cannot remove read-only error property '{property.Name}'."
-                );
+                expectedType = null;
+
+                if (targetType.Kind == TypeKind.ErrorValue)
+                {
+                    Report(
+                        diagnostics,
+                        IrDiagnosticCodes.InvalidStructure,
+                        property.Span,
+                        $"IR cannot remove read-only error property '{property.Name}'."
+                    );
+                }
             }
         }
         else if (
@@ -2090,6 +2103,10 @@ public static class IrValidator
         )
         {
             expectedType = TypeSymbols.Nullable(TypeSymbols.Unknown);
+        }
+        else
+        {
+            expectedType = null;
         }
 
         if (
@@ -2203,9 +2220,7 @@ public static class IrValidator
         )
         {
             if (
-                targetType.Kind is not
-                    TypeKind.Object and not
-                    TypeKind.StructuredObject ||
+                targetType.Kind is not (TypeKind.Object or TypeKind.StructuredObject) ||
                 !AreType(index, TypeSymbols.String)
             )
             {

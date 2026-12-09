@@ -240,20 +240,16 @@ internal static class DotNetRuntimeOperations
             );
         }
 
-        RuntimeError? cause = null;
-
-        if (
+        RuntimeError? cause =
             TryGetProperty(value, "cause", out object? causeValue) &&
             causeValue is not null
-        )
-        {
-            cause = NormalizeErrorPrototype(
-                context,
-                causeValue,
-                span,
-                depth + 1
-            ).Error;
-        }
+                ? NormalizeErrorPrototype(
+                    context,
+                    causeValue,
+                    span,
+                    depth + 1
+                ).Error
+                : null;
 
         RuntimeErrorData data = TryGetProperty(
             value,
@@ -1039,7 +1035,7 @@ internal static class DotNetRuntimeOperations
     {
         if (
             type.IsReadOnly
-                ? value is not IDotNetReadOnlyArrayValue and not IDotNetArrayValue
+                ? value is not (IDotNetReadOnlyArrayValue or IDotNetArrayValue)
                 : value is not IDotNetArrayValue
         )
         {

@@ -100,7 +100,7 @@ public static class TypeRelations
 
         if (target.Kind == TypeKind.Unknown)
         {
-            return source.Kind is not TypeKind.Null and not TypeKind.Void;
+            return source.Kind is not (TypeKind.Null or TypeKind.Void);
         }
 
         if (
@@ -325,7 +325,7 @@ public static class TypeRelations
         }
         else if (target.Kind == TypeKind.Unknown)
         {
-            guaranteed = source.Kind is not TypeKind.Null and not TypeKind.Void;
+            guaranteed = source.Kind is not (TypeKind.Null or TypeKind.Void);
         }
         else if (
             target.Kind == TypeKind.Primitive &&
@@ -561,7 +561,7 @@ public static class TypeRelations
 
         if (target.Kind == TypeKind.Unknown)
         {
-            return source.Kind is not TypeKind.Null and not TypeKind.Void;
+            return source.Kind is not (TypeKind.Null or TypeKind.Void);
         }
 
         if (
@@ -749,7 +749,7 @@ public static class TypeRelations
 
     private static bool CanBeNullable(TypeSymbol type)
     {
-        return type.Kind is not TypeKind.Void and not TypeKind.Null and not TypeKind.ErrorRecovery;
+        return type.Kind is not (TypeKind.Void or TypeKind.Null or TypeKind.ErrorRecovery);
     }
 
     private static bool IsErrorValueAssignable(ObjectTypeSymbol target)
