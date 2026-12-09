@@ -640,8 +640,9 @@ internal static class WorkspaceConfigurationParser
             "1" => LanguageProfiles.Version1,
             "1.1" => LanguageProfiles.Version1_1,
             "1.2" => LanguageProfiles.Version1_2,
+            "1.3" => LanguageProfiles.Version1_3,
             _ => throw new WorkspaceConfigurationException(
-                $"{path} must be 'latest', '1', '1.1', or '1.2'.",
+                $"{path} must be 'latest', '1', '1.1', '1.2', or '1.3'.",
                 element
             ),
         };
@@ -654,8 +655,9 @@ internal static class WorkspaceConfigurationParser
             "1" => LanguageVersion.Version1,
             "1.1" => LanguageVersion.Version1_1,
             "1.2" => LanguageVersion.Version1_2,
+            "1.3" => LanguageVersion.Version1_3,
             _ => throw new WorkspaceConfigurationException(
-                "profile.languageVersion must be '1', '1.1', or '1.2'.",
+                "profile.languageVersion must be '1', '1.1', '1.2', or '1.3'.",
                 element
             ),
         };

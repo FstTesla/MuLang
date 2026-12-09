@@ -189,7 +189,7 @@ public sealed class LanguageProfileTests
     {
         LanguageProfile profile = new LanguageProfileBuilder().Build();
 
-        Assert.That(profile, Is.EqualTo(LanguageProfiles.Version1_2));
+        Assert.That(profile, Is.EqualTo(LanguageProfiles.Version1_3));
     }
 
     [Test]

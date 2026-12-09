@@ -49,7 +49,7 @@ public sealed class MuLangCompilerEditorTests
             ),
         ];
         EnvironmentSchema environment = new EnvironmentBuilder()
-            .Build(LanguageVersion.Version1_2);
+            .Build();
         IReadOnlyList<Diagnostic> validDiagnostics =
         [
             .. validFiles.SelectMany(
@@ -109,7 +109,7 @@ public sealed class MuLangCompilerEditorTests
                 CompilationMode.Program,
                 new MuLangCompilationOptions
                 {
-                    Profile = LanguageProfiles.Version1_2,
+                    Profile = LanguageProfiles.Latest,
                 }
             );
     }
@@ -138,11 +138,11 @@ public sealed class MuLangCompilerEditorTests
         );
         SemanticDocumentResult result = MuLangCompiler.GetSemanticDocument(
             source,
-            new EnvironmentBuilder().Build(LanguageVersion.Version1_2),
+            new EnvironmentBuilder().Build(),
             CompilationMode.Program,
             new MuLangCompilationOptions
             {
-                Profile = LanguageProfiles.Version1_2,
+                Profile = LanguageProfiles.Latest,
             }
         );
         SourceText sourceText = SourceText.From(source);

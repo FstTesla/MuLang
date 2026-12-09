@@ -101,6 +101,10 @@ declaration is nullable. Non-nullable operations do not substitute defaults.
 
 ## Validation and collisions
 
+Standalone composition defaults to MuLang `1.3`. Use the explicit
+language-version overload to target an earlier version; composition with an
+existing host environment retains that environment's language version.
+
 Selection rejects conflicting provider identifiers and dependency cycles.
 Declaration composition rejects incompatible language versions, duplicate
 language names, duplicate provider identifiers, and conflicts with host

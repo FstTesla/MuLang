@@ -4,7 +4,7 @@ namespace MuLang.Core;
 public static class LanguageProfiles
 {
     /// <summary>Gets the standard profile for the latest supported MuLang language version.</summary>
-    public static LanguageProfile Latest => Version1_2;
+    public static LanguageProfile Latest => Version1_3;
 
     /// <summary>Gets the standard profile for MuLang language version 1.</summary>
     public static LanguageProfile Version1 { get; } = new (
@@ -68,4 +68,10 @@ public static class LanguageProfiles
         ConditionSemantics.StrictBoolean,
         ShadowingPolicy.None
     );
+
+    /// <summary>Gets the standard profile for MuLang language version 1.3.</summary>
+    public static LanguageProfile Version1_3 { get; } =
+        new LanguageProfileBuilder(Version1_2)
+            .WithLanguageVersion(LanguageVersion.Version1_3)
+            .Build();
 }

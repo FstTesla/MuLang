@@ -67,16 +67,16 @@ update dependent code, tests, samples, and documentation together. Record
 intentional API removals and necessary compatibility suppressions in the API
 governance files, and document the breaking changes and migration paths.
 
-Introduce MuLang `1.3` with strict semicolon-free user-defined type declarations:
-the declaration ends at its closing brace, and a following semicolon is rejected
-rather than accepted as optional syntax. Preserve the required semicolon for
-MuLang `1.2` compilations. Update the parser, diagnostics, language specification,
-editor support, samples, and tests together. This syntax change belongs to the
-next release cycle, not `0.4.x` servicing releases.
+The initial MuLang `1.3` work for `0.5.0-alpha.2` implements strict semicolon-free
+type declarations and freely interleaved top-level type and function
+declarations before statements. Type declarations end at their closing brace;
+a following semicolon is rejected. `Latest` and default compilation,
+environment, standard-library composition, and editor settings select `1.3`.
+Explicit MuLang `1.2` retains required semicolons and type-first ordering.
+No nested declarations or new shadowing rules are included in this step.
 
-Allow type and function declarations to be freely interleaved before executable
-statements, both at the program top level and at the start of each function
-body. Support lexically scoped local types and nested functions, including
+Next, extend the mixed declaration section to the start of each function body.
+Support lexically scoped local types and nested functions, including
 further nesting, but not declarations inside arbitrary statement blocks.
 Once an executable statement appears, no further type or function declaration
 is permitted in that body. Preserve MuLang `1.2` placement rules.

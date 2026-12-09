@@ -132,7 +132,7 @@ public sealed class LanguageProfileIrTests
             Assert.That(result.Diagnostics, Is.Empty);
             Assert.That(
                 result.Program?.LanguageProfileFingerprint,
-                Is.EqualTo(LanguageProfiles.Version1_2.Fingerprint)
+                Is.EqualTo(LanguageProfiles.Version1_3.Fingerprint)
             );
         }
     }

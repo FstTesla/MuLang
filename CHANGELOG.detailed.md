@@ -12,6 +12,17 @@ Stable entries describe the incremental change since the preceding prerelease. T
 
 Each release heading identifies the incremental version range covered by the section, from the comparison version to the released version.
 
+## `0.5.0-alpha.1` → `0.5.0-alpha.2` - 2026-12-09
+
+### Breaking changes
+
+- Changed `LanguageProfiles.Latest`, default compilation/profile construction, `EnvironmentBuilder.Build`, standalone standard-library composition, and editor defaults from MuLang 1.2 to 1.3. Type declarations now end at the closing brace and reject a following semicolon. Select matching explicit 1.2 profiles and environments to retain the previous syntax and declaration ordering; recompile callers to pick up the changed optional `Build` argument. Default environment/profile fingerprints change, so regenerate artifacts and caches built with implicit defaults; explicitly selected older profiles remain unchanged.
+
+### New features
+
+- Added `LanguageVersion.Version1_3` and `LanguageProfiles.Version1_3`. MuLang 1.3 permits freely interleaved top-level type and function declarations before statements, with forward type references completed before function signatures. Declarations after statements and nested declarations remain invalid. Existing feature flags, structural typing, and MuIR 1/2 wire formats are unchanged.
+- Added `1.3` workspace profile and language-version configuration, with updated schema, semantic document ranges, and standalone language samples.
+
 ## `0.4.0` → `0.5.0-alpha.1` - 2026-12-09
 
 ### Breaking changes

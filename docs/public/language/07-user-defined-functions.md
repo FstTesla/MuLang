@@ -6,14 +6,17 @@ User-defined functions are synchronous top-level program declarations. They are 
 
 User-defined functions are available only in program mode and only when enabled by the selected language profile.
 
-A program MAY begin with zero or more type declarations followed by zero or
-more function declarations. Every function declaration MUST follow every type
-declaration and precede every executable top-level statement.
+In language version 1.2, a program MAY begin with zero or more type declarations
+followed by zero or more function declarations. In language version 1.3,
+type and function declarations MAY be freely interleaved in this initial
+section. All declarations MUST precede every executable top-level statement;
+once a statement appears, no further type or function declaration is permitted.
 
 Functions cannot be declared in expression mode, inside another function, or inside a statement block.
 
 Function signatures may use source-declared and inline object types. All valid
-source type declarations are completed before function signatures are bound.
+source type declarations are completed before function signatures are bound,
+including types declared after a function in language version 1.3.
 
 When the feature is disabled, a function declaration or a call to a user-defined function is a compile-time error.
 

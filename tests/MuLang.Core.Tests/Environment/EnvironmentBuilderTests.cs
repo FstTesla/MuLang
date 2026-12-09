@@ -11,7 +11,7 @@ public sealed class EnvironmentBuilderTests
     {
         EnvironmentSchema schema = new EnvironmentBuilder().Build();
 
-        Assert.That(schema.LanguageVersion, Is.EqualTo(LanguageVersion.Version1_2));
+        Assert.That(schema.LanguageVersion, Is.EqualTo(LanguageVersion.Version1_3));
     }
 
     [Test]

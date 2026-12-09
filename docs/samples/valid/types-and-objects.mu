@@ -5,7 +5,7 @@ type Node @{
         count: int,
         tags: string[]$,
     },
-};
+}
 
 type NodeAlias @{
     name$: string,
@@ -14,7 +14,7 @@ type NodeAlias @{
         count: int,
         tags: string[]$,
     },
-};
+}
 
 var mutableValues: int[] = [1, 2, 3,];
 var readOnlyValues: int[]$ = $[4, 5, 6,];

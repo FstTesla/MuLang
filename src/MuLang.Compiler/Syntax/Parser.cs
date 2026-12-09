@@ -167,7 +167,10 @@ internal sealed class Parser
                         "Type declarations must appear before executable statements."
                     );
                 }
-                else if (hasFunctionDeclaration)
+                else if (
+                    hasFunctionDeclaration &&
+                    profile.LanguageVersion < LanguageVersion.Version1_3
+                )
                 {
                     Report(
                         DiagnosticCodes.TypeDeclarationAfterFunction,
@@ -221,13 +224,31 @@ internal sealed class Parser
         SyntaxToken typeKeyword = Match(TokenKind.TypeKeyword);
         SyntaxToken identifierToken = Match(TokenKind.Identifier);
         ObjectTypeBodySyntax body = ParseObjectTypeBody();
-        SyntaxToken semicolonToken = Match(TokenKind.Semicolon);
+
+        if (profile.LanguageVersion >= LanguageVersion.Version1_3)
+        {
+            if (Current.Kind == TokenKind.Semicolon)
+            {
+                SyntaxToken invalidSemicolon = ParseToken();
+                Report(
+                    DiagnosticCodes.UnexpectedToken,
+                    invalidSemicolon.Span,
+                    "Type declarations must not end with ';' in language version 1.3."
+                );
+            }
+
+            return new TypeDeclarationSyntax(
+                typeKeyword,
+                identifierToken,
+                body
+            );
+        }
 
         return new TypeDeclarationSyntax(
             typeKeyword,
             identifierToken,
             body,
-            semicolonToken
+            Match(TokenKind.Semicolon)
         );
     }
 

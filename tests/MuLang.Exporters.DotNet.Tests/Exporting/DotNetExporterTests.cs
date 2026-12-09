@@ -13,6 +13,25 @@ namespace MuLang.Exporters.DotNet.Tests.Exporting;
 public sealed class DotNetExporterTests
 {
     [Test]
+    public void ExecutesInterleavedVersionOneThreeDeclarations()
+    {
+        EnvironmentSchema environment = new EnvironmentBuilder().Build();
+        Func<DotNetRuntimeContext, object?> compiled = CompileProgram(
+            """
+            func create(): Box { return { item = { value = 42 } }; }
+            type Box { item: Item }
+            func unwrap(box: Box): Item { return box.item; }
+            type Item { value: int }
+            return unwrap(create()).value;
+            """,
+            environment,
+            TypeSymbols.Int
+        );
+
+        Assert.That(compiled(CreateContext(environment)), Is.EqualTo(42L));
+    }
+
+    [Test]
     public void ExecutesContextuallyTypedSourceDeclaredObjects()
     {
         EnvironmentSchema environment = CreateEmptyEnvironment(
@@ -3738,6 +3757,7 @@ public sealed class DotNetExporterTests
             LanguageVersion.Version1 => LanguageProfiles.Version1,
             LanguageVersion.Version1_1 => LanguageProfiles.Version1_1,
             LanguageVersion.Version1_2 => LanguageProfiles.Version1_2,
+            LanguageVersion.Version1_3 => LanguageProfiles.Version1_3,
             _ => throw new ArgumentOutOfRangeException(nameof(environment)),
         };
     }

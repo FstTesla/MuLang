@@ -12,7 +12,7 @@ neither a configured host environment nor a selected MuLang language profile.
 Every standalone `.mu` or `.mulang` file is analyzed as:
 
 - a MuLang program;
-- the standard profile for the latest supported language version;
+- the standard profile for the latest supported language version (`1.3`);
 - an empty host environment;
 - no expected result type.
 
@@ -78,11 +78,17 @@ A configuration object accepts only:
 | `profile` | profile string or object | `latest` | Selects a standard profile and optional feature overrides. |
 | `environment` | environment object or `null` | empty environment | Declares host-provided types, globals, and provider functions. |
 
-Set `profile` to `latest`, `1`, `1.1`, or `1.2` to select a standard language
+Set `profile` to `latest`, `1`, `1.1`, `1.2`, or `1.3` to select a standard language
 profile. An object with a `base` property can override individual features;
 omitted settings inherit from that base, which defaults to `latest`.
 Array-valued feature settings are flag sets; an empty array disables every flag
 in that set.
+
+MuLang `1.3` configuration is available starting with package `0.5.0-alpha.2`.
+It permits interleaved top-level type and function declarations before
+statements and rejects a semicolon after a type declaration's closing brace.
+Select `1.2` explicitly for the previous type-first order and required type
+declaration semicolons. Nested declarations remain unsupported.
 
 The [JSON Schema](../../schemas/mulang.config.schema.json) lists all available
 settings and accepted values. See the

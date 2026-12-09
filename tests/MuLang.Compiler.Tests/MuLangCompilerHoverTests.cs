@@ -13,9 +13,9 @@ public sealed class MuLangCompilerHoverTests
     [TestCase("var value|$ = 1;", "[variable] value$: int", "$")]
     [TestCase("\"😀\"; var café |$ = 1;", "[variable] café$: int", "$")]
     [TestCase("var value|$ = missing;", "[variable] value$: ‹unresolved›", "$")]
-    [TestCase("type Node { next|?: Node };", "[property] next?: Node", "?")]
-    [TestCase("type Node { next|$?: Node };", "[property] next$?: Node", "$")]
-    [TestCase("type Node { next$|?: Node };", "[property] next$?: Node", "?")]
+    [TestCase("type Node { next|?: Node }", "[property] next?: Node", "?")]
+    [TestCase("type Node { next|$?: Node }", "[property] next$?: Node", "$")]
+    [TestCase("type Node { next$|?: Node }", "[property] next$?: Node", "?")]
     [TestCase("var value: { count|$: int };", "[property] count$: int", "$")]
     [TestCase("var value = { count|$ = 1 };", "[property] count$: int", "$")]
     [TestCase("var value = @{ count|? = 1 };", "[property] count?: int", "?")]
@@ -31,10 +31,10 @@ public sealed class MuLangCompilerHoverTests
     [TestCase("func run(|value: Missing): void { }", "[parameter] value: ‹unresolved›", "value")]
     [TestCase("func |run(): void { }", "[function] run(): void", "run")]
     [TestCase("var value: |int = 1;", "[type] int", "int")]
-    [TestCase("type |Node { next?: Node };", "[type] Node { next?: Node }", "Node")]
-    [TestCase("type Node { next?: |Node };", "[type] Node { next?: Node }", "Node")]
-    [TestCase("type Node { |next?: Node };", "[property] next?: Node", "next")]
-    [TestCase("type Node { next?: Node }; var value: |Node?;", "[type] Node { next?: Node }", "Node")]
+    [TestCase("type |Node { next?: Node }", "[type] Node { next?: Node }", "Node")]
+    [TestCase("type Node { next?: |Node }", "[type] Node { next?: Node }", "Node")]
+    [TestCase("type Node { |next?: Node }", "[property] next?: Node", "next")]
+    [TestCase("type Node { next?: Node } var value: |Node?;", "[type] Node { next?: Node }", "Node")]
     [TestCase("var value: { |count$: int } = { count$ = 1 };", "[property] count$: int", "count")]
     [TestCase("var value = { |count$ = 1 };", "[property] count$: int", "count")]
     [TestCase("var value = { |\"first-name\"$ = \"text\" };", "[property] \"first-name\"$: string", "\"first-name\"")]
@@ -46,9 +46,9 @@ public sealed class MuLangCompilerHoverTests
     [TestCase("var |values = $[1, 2];", "[variable] values: int[]$", "values")]
     [TestCase("var |values = [];", "[variable] values: ‹unresolved›", "values")]
     [TestCase("var |values = [null];", "[variable] values: ‹unresolved›", "values")]
-    [TestCase("type Node @{ name$: string, next?: Node }; var |nodes: Node?[]$;", "[variable] nodes: Node?[]$", "nodes")]
+    [TestCase("type Node @{ name$: string, next?: Node } var |nodes: Node?[]$;", "[variable] nodes: Node?[]$", "nodes")]
     [TestCase("func run(): void { var value: { |count?: int }; }", "[property] count?: int", "count")]
-    [TestCase("type Node { next?: Node }; func run(value: |Node): void { }", "[type] Node { next?: Node }", "Node")]
+    [TestCase("type Node { next?: Node } func run(value: |Node): void { }", "[type] Node { next?: Node }", "Node")]
     [TestCase("var values = [1, 2]; values.|length;", "[property] length$: int", "length")]
     [TestCase("var value = 1; var result = true ? |value : 0;", "[variable] value: int", "value")]
     [TestCase("var value = 1; while (false) { |value; }", "[variable] value: int", "value")]
@@ -83,9 +83,9 @@ public sealed class MuLangCompilerHoverTests
     [TestCase("var value: object = { }; var key = \"name\"; value[key |+ \"suffix\"];", "[operator] +(string, string): string", "+")]
     [TestCase("func read(value: object, key: string): void { value[|key]; }", "[parameter] key: string", "key")]
     [TestCase("var |value = { };", "[variable] value: {}", "value")]
-    [TestCase("type |Empty { };", "[type] Empty {}", "Empty")]
+    [TestCase("type |Empty { }", "[type] Empty {}", "Empty")]
     [TestCase("var |value = { first = 1, second = \"two\" };", "[variable] value: {\n  first: int,\n  second: string\n}", "value")]
-    [TestCase("type |Node { name$: string, next?: Node };", "[type] Node {\n  name$: string,\n  next?: Node\n}", "Node")]
+    [TestCase("type |Node { name$: string, next?: Node }", "[type] Node {\n  name$: string,\n  next?: Node\n}", "Node")]
     [TestCase("func |run(first: int, second: string): void { }", "[function] run(\n  first: int,\n  second: string\n): void", "run")]
     [TestCase("func |run(value: { first: int, second: string }): void { }", "[function] run(value: {\n  first: int,\n  second: string\n}): void", "run")]
     [TestCase("func |run(first: { x: int, y: string }, second: int): void { }", "[function] run(\n  first: {\n    x: int,\n    y: string\n  },\n  second: int\n): void", "run")]
@@ -171,7 +171,7 @@ public sealed class MuLangCompilerHoverTests
             offset,
             new MuLangCompilationOptions
             {
-                Profile = LanguageProfiles.Version1_2,
+                Profile = LanguageProfiles.Latest,
             }
         );
 
@@ -188,8 +188,8 @@ public sealed class MuLangCompilerHoverTests
     [TestCase("var value| = 1;")]
     [TestCase("var value| $ = 1;")]
     [TestCase("var value$| = 1;")]
-    [TestCase("type Node { next$| ?: Node };")]
-    [TestCase("type Node { next$?|: Node };")]
+    [TestCase("type Node { next$| ?: Node }")]
+    [TestCase("type Node { next$?|: Node }")]
     [TestCase("var value: int|?;")]
     [TestCase("var values: int[]|$;")]
     [TestCase("var values = |$[1, 2];")]
@@ -270,9 +270,9 @@ public sealed class MuLangCompilerHoverTests
         }
     }
 
-    [TestCase("type Customer { name: string }; func |load(value: Customer, count: int): Customer { return value; }", "load", SemanticHoverPartKind.Function)]
-    [TestCase("type Customer { name: string }; func |load(value: Customer, count: int): Customer { return value; }", "value", SemanticHoverPartKind.Parameter)]
-    [TestCase("type Customer { name: string }; func |load(value: Customer, count: int): Customer { return value; }", "Customer", SemanticHoverPartKind.Type)]
+    [TestCase("type Customer { name: string } func |load(value: Customer, count: int): Customer { return value; }", "load", SemanticHoverPartKind.Function)]
+    [TestCase("type Customer { name: string } func |load(value: Customer, count: int): Customer { return value; }", "value", SemanticHoverPartKind.Parameter)]
+    [TestCase("type Customer { name: string } func |load(value: Customer, count: int): Customer { return value; }", "Customer", SemanticHoverPartKind.Type)]
     [TestCase("type Customer { name: string }; func |load(value: Customer, count: int): Customer { return value; }", "int", SemanticHoverPartKind.Keyword)]
     [TestCase("type |Customer { name$?: string };", "name", SemanticHoverPartKind.Property)]
     [TestCase("type |Customer { name$?: string };", "$", SemanticHoverPartKind.Operator)]

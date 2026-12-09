@@ -9,6 +9,43 @@ namespace MuLang.Compiler.Tests;
 public sealed class MuLangCompilerSemanticDocumentTests
 {
     [Test]
+    public void DescribesInterleavedVersionOneThreeDeclarationsInSourceOrder()
+    {
+        const string source = """
+                              func create(value: Item): Item { return value; }
+                              type Item {
+                                value: int
+                              }
+                              var item = create({ value = 42 });
+                              """;
+        SemanticDocumentResult result = Analyze(source);
+        SemanticDocumentSymbol type = result.DocumentSymbols[1];
+        SemanticOccurrence reference = result.Occurrences.Single(
+            occurrence =>
+                occurrence.Kind == SemanticClassificationKind.Type &&
+                occurrence.Span.Start == source.IndexOf("Item", StringComparison.Ordinal)
+        );
+        int typeStart = source.IndexOf("type Item", StringComparison.Ordinal);
+        int bodyStart = source.IndexOf('{', typeStart);
+        int typeEnd = source.IndexOf('}', bodyStart) + 1;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Diagnostics.HasErrors, Is.False);
+            Assert.That(
+                result.DocumentSymbols.Select(static symbol => symbol.Name),
+                Is.EqualTo([ "create", "Item", "item" ])
+            );
+            Assert.That(type.Span, Is.EqualTo(TextSpan.FromBounds(typeStart, typeEnd)));
+            Assert.That(reference.DefinitionSpan, Is.EqualTo(type.SelectionSpan));
+            Assert.That(
+                result.FoldingSpans,
+                Does.Contain(TextSpan.FromBounds(bodyStart, typeEnd))
+            );
+        }
+    }
+
+    [Test]
     public void DescribesDeclarationHierarchyAndStructuralFolds()
     {
         const string source = """
@@ -16,7 +53,7 @@ public sealed class MuLangCompilerSemanticDocumentTests
                                 next?: {
                                   value: int
                                 }
-                              };
+                              }
                               func run(input: Node): void {
                                 var items = [
                                   1,
@@ -94,7 +131,7 @@ public sealed class MuLangCompilerSemanticDocumentTests
                               type Broken {
                                 : int,
                                 kept: int
-                              };
+                              }
                               func first(): void {
                                 if (true) {
                                   var local = ;
@@ -126,7 +163,7 @@ public sealed class MuLangCompilerSemanticDocumentTests
             ? """
               type Shape {
                 count: int
-              };
+              }
               var value = {
                 items = [
                   1,
@@ -237,7 +274,7 @@ public sealed class MuLangCompilerSemanticDocumentTests
     }
 
     [TestCase("var value$ = 1; value;", "value")]
-    [TestCase("type Node { next$?: Node };", "next")]
+    [TestCase("type Node { next$?: Node }", "next")]
     [TestCase("var obj = { count$? = 1 }; obj.count;", "count")]
     public void KeepsModifierHoverSeparateFromSemanticOccurrences(
         string source,
@@ -355,8 +392,8 @@ public sealed class MuLangCompilerSemanticDocumentTests
     public void ResolvesPropertiesByOwnerIdentity()
     {
         const string source = """
-                              type First { value: int };
-                              type Second { value: int };
+                              type First { value: int }
+                              type Second { value: int }
                               var first: First = { value = 1 };
                               var second: Second = { value = 2 };
                               var firstValue = first.value;
@@ -412,14 +449,14 @@ public sealed class MuLangCompilerSemanticDocumentTests
         }
     }
 
-    [TestCase("type Node { name$: string }; var node: Node? = { name$ = \"root\" };")]
+    [TestCase("type Node { name$: string } var node: Node? = { name$ = \"root\" };")]
     [TestCase("var node: { name$: string } = { name$ = \"root\" };")]
-    [TestCase("type Node { name$: string }; var node: Node; node = { name$ = \"root\" };")]
-    [TestCase("type Node { name$: string }; var nodes: Node[] = [{ name$ = \"root\" }];")]
-    [TestCase("type Node { name$: string }; func create(): Node { return { name$ = \"root\" }; }")]
-    [TestCase("type Node { name$: string }; func use(node: Node): void { } use({ name$ = \"root\" });")]
-    [TestCase("type Node { name$: string }; var node: Node = true ? { name$ = \"first\" } : { name$ = \"second\" };")]
-    [TestCase("type Node { name$: string }; var node: Node = null ?? { name$ = \"root\" };")]
+    [TestCase("type Node { name$: string } var node: Node; node = { name$ = \"root\" };")]
+    [TestCase("type Node { name$: string } var nodes: Node[] = [{ name$ = \"root\" }];")]
+    [TestCase("type Node { name$: string } func create(): Node { return { name$ = \"root\" }; }")]
+    [TestCase("type Node { name$: string } func use(node: Node): void { } use({ name$ = \"root\" });")]
+    [TestCase("type Node { name$: string } var node: Node = true ? { name$ = \"first\" } : { name$ = \"second\" };")]
+    [TestCase("type Node { name$: string } var node: Node = null ?? { name$ = \"root\" };")]
     public void AssociatesLiteralPropertiesWithTheirEffectiveContext(string source)
     {
         SemanticDocumentResult result = Analyze(source);
@@ -455,7 +492,7 @@ public sealed class MuLangCompilerSemanticDocumentTests
     public void PreservesLiteralPropertyHoverWhenUsingContextualIdentity()
     {
         const string source = """
-                              type Node { value$?: primitive };
+                              type Node { value$?: primitive }
                               var node: Node = { value: int = 1 };
                               var selected = node.value;
                               """;
@@ -494,7 +531,7 @@ public sealed class MuLangCompilerSemanticDocumentTests
     public void RespectsExplicitNestedPropertyTypeContexts()
     {
         const string source = """
-                              type Node { payload: { count: int } };
+                              type Node { payload: { count: int } }
                               var first: Node = { payload = { count = 1 } };
                               var second: Node = {
                                   payload: { count: int } = { count = 2 },
@@ -531,8 +568,8 @@ public sealed class MuLangCompilerSemanticDocumentTests
     public void KeepsUncontextualizedAndStructurallyAssignedPropertiesSeparate()
     {
         const string source = """
-                              type Node @{ value: int };
-                              type NodeAlias @{ value: int };
+                              type Node @{ value: int }
+                              type NodeAlias @{ value: int }
                               var node: Node = @{ value = 1 };
                               var alias: NodeAlias = node;
                               var anonymous = { value = 3, extra = 2 };
@@ -575,7 +612,7 @@ public sealed class MuLangCompilerSemanticDocumentTests
     public void KeepsUnmatchedContextualLiteralPropertiesAsLocalDeclarations()
     {
         const string source =
-            "type Node { value: int }; var node: Node = { value = 1, extra = 2 };";
+            "type Node { value: int } var node: Node = { value = 1, extra = 2 };";
         SourceText sourceText = SourceText.From(source);
         SemanticDocumentResult result = Analyze(source);
         SemanticOccurrence extra = result.Occurrences.Single(
@@ -869,7 +906,7 @@ public sealed class MuLangCompilerSemanticDocumentTests
             .AddType(itemType)
             .Build();
         LanguageProfile profile = new LanguageProfileBuilder(
-                LanguageProfiles.Version1_2
+                LanguageProfiles.Latest
             )
             .WithObjectLiteralSyntax(objectLiteralSyntax)
             .Build();
@@ -908,7 +945,7 @@ public sealed class MuLangCompilerSemanticDocumentTests
                                     func first(value: |Node): Node {
                                         return second(value);
                                     }
-                                    type Node { next?: Node };
+                                    type Node { next?: Node }
                                     func second(value: Node): Node {
                                         return value;
                                     }

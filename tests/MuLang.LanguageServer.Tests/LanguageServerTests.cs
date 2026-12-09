@@ -11,6 +11,37 @@ namespace MuLang.LanguageServer.Tests;
 
 public sealed class LanguageServerTests
 {
+    [TestCase("{}")]
+    [TestCase("""{"profile":"latest"}""")]
+    [TestCase("""{"profile":"1.3"}""")]
+    [TestCase("""{"profile":{"base":"1.3"}}""")]
+    [TestCase("""{"profile":{"base":"1.2","languageVersion":"1.3"}}""")]
+    public void AnalyzesVersionOneThreeWorkspaceConfigurations(string json)
+    {
+        using JsonDocument document = JsonDocument.Parse(json);
+        WorkspaceConfiguration configuration =
+            WorkspaceConfigurationParser.Parse(document.RootElement);
+        AnalysisResult result = MuLangCompiler.Analyze(
+            """
+            func create(): Item { return { value = 42 }; }
+            type Item { value: int }
+            var item = create();
+            """,
+            configuration.Environment,
+            configuration.CompilationMode,
+            new MuLangCompilationOptions
+            {
+                Profile = configuration.Profile,
+            }
+        );
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(configuration.Profile.LanguageVersion, Is.EqualTo(LanguageVersion.Version1_3));
+            Assert.That(result.Diagnostics.HasErrors, Is.False);
+        }
+    }
+
     [Test]
     public void ParsesCompleteWorkspaceConfiguration()
     {
@@ -2206,7 +2237,7 @@ public sealed class LanguageServerTests
     public async Task ReturnsSourceDefinitionLocations(bool fromInitializer)
     {
         const string source =
-            "type Node { name: string }; " +
+            "type Node { name: string } " +
             "var node: Node = { name = \"root\" }; " +
             "var selected = node.name;";
         int propertyAccess = fromInitializer
@@ -3276,7 +3307,7 @@ public sealed class LanguageServerTests
             {"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}
             """,
             """
-            {"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///test.mu","languageId":"mulang","version":1,"text":"type Node { next?: Node, payload: { value: int } }; var node: Node;"}}}
+            {"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///test.mu","languageId":"mulang","version":1,"text":"type Node { next?: Node, payload: { value: int } } var node: Node;"}}}
             """,
             """
             {"jsonrpc":"2.0","id":3,"method":"textDocument/semanticTokens/full","params":{"textDocument":{"uri":"file:///test.mu"}}}
@@ -3308,7 +3339,7 @@ public sealed class LanguageServerTests
                     0, 7, 4, 0, 0,
                     0, 6, 7, 4, declarationModifier,
                     0, 11, 5, 4, declarationModifier,
-                    0, 20, 4, 3, declarationModifier,
+                    0, 19, 4, 3, declarationModifier,
                     0, 6, 4, 0, 0,
                 ]
             )

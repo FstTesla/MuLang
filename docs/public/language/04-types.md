@@ -167,8 +167,14 @@ The property modifier order is `$` for read-only capability, then `?` for
 optional presence, followed by `:` and an explicit type. Empty bodies and one
 profile-controlled trailing comma are valid.
 
-All type declarations precede function declarations and executable statements.
-Their names are visible throughout the program, so forward, direct-recursive,
+In language version 1.2, all type declarations precede function declarations
+and executable statements, and each type declaration requires a final `;`.
+Language version 1.3 instead ends a type declaration at its closing brace and
+rejects a following `;`. It permits type and function declarations in any
+order before executable top-level statements. Neither version permits type
+declarations inside functions or statement blocks.
+
+Type names are visible throughout the program, so forward, direct-recursive,
 and mutual-recursive references are valid. Type recursion does not depend on
 the user-function recursion setting. A cycle containing only required
 properties is valid and may describe a cyclic runtime graph even when no finite

@@ -7,6 +7,133 @@ namespace MuLang.Compiler.Tests.Syntax;
 
 public sealed class ParserTests
 {
+    [TestCase(LanguageVersion.Version1_2, "type Item { value: int };", true)]
+    [TestCase(LanguageVersion.Version1_2, "type Item { value: int }", false)]
+    [TestCase(LanguageVersion.Version1_3, "type Item { value: int }", true)]
+    [TestCase(LanguageVersion.Version1_3, "type Item { value: int };", false)]
+    public void AppliesVersionedTypeDeclarationTerminator(
+        LanguageVersion version,
+        string source,
+        bool isValid
+    )
+    {
+        LanguageProfile profile = new LanguageProfileBuilder(LanguageProfiles.Version1_2)
+            .WithLanguageVersion(version)
+            .Build();
+        SyntaxTree tree = Parser.Parse(
+            SourceText.From(source),
+            CompilationMode.Program,
+            profile
+        );
+        ProgramRootSyntax root = (ProgramRootSyntax)tree.Root;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(tree.Diagnostics.HasErrors, Is.EqualTo(!isValid));
+            Assert.That(root.Types, Has.Count.EqualTo(1));
+            Assert.That(root.Statements, Is.Empty);
+
+            if (!isValid)
+            {
+                Assert.That(
+                    tree.Diagnostics.Select(static diagnostic => diagnostic.Code),
+                    Is.EqualTo([ DiagnosticCodes.UnexpectedToken ])
+                );
+            }
+
+            if (version == LanguageVersion.Version1_3)
+            {
+                Assert.That(root.Types[0].SemicolonToken, Is.Null);
+                Assert.That(root.Types[0].Span.End, Is.EqualTo(source.IndexOf('}') + 1));
+            }
+        }
+    }
+
+    [TestCase(LanguageVersion.Version1_2, "func run(): void {} type Item {};", false)]
+    [TestCase(LanguageVersion.Version1_3, "func run(): void {} type Item {}", true)]
+    public void AppliesVersionedTopLevelDeclarationOrder(
+        LanguageVersion version,
+        string source,
+        bool isValid
+    )
+    {
+        SyntaxTree tree = Parser.Parse(
+            SourceText.From(source),
+            CompilationMode.Program,
+            new LanguageProfileBuilder(LanguageProfiles.Version1_2)
+                .WithLanguageVersion(version)
+                .Build()
+        );
+        ProgramRootSyntax root = (ProgramRootSyntax)tree.Root;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(tree.Diagnostics.HasErrors, Is.EqualTo(!isValid));
+            Assert.That(root.Types, Has.Count.EqualTo(1));
+            Assert.That(root.Functions, Has.Count.EqualTo(1));
+
+            if (!isValid)
+            {
+                Assert.That(
+                    tree.Diagnostics.Select(static diagnostic => diagnostic.Code),
+                    Is.EqualTo([ DiagnosticCodes.TypeDeclarationAfterFunction ])
+                );
+            }
+        }
+    }
+
+    [Test]
+    public void RecoversAfterForbiddenTypeSemicolonWithoutStartingStatements()
+    {
+        const string source = """
+                              func first(): void {}
+                              type First {};
+                              func second(): void {}
+                              type Second {}
+                              """;
+        SyntaxTree tree = Parser.Parse(
+            SourceText.From(source),
+            CompilationMode.Program,
+            LanguageProfiles.Version1_3
+        );
+        ProgramRootSyntax root = (ProgramRootSyntax)tree.Root;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(
+                tree.Diagnostics.Select(static diagnostic => diagnostic.Code),
+                Is.EqualTo([ DiagnosticCodes.UnexpectedToken ])
+            );
+            Assert.That(tree.Diagnostics.Single().Span, Is.EqualTo(new TextSpan(source.IndexOf(';'), 1)));
+            Assert.That(root.Types, Has.Count.EqualTo(2));
+            Assert.That(root.Functions, Has.Count.EqualTo(2));
+            Assert.That(root.Statements, Is.Empty);
+        }
+    }
+
+    [TestCase("var value = 1; type Item {}", DiagnosticCodes.TypeDeclarationAfterStatement)]
+    [TestCase("var value = 1; func run(): void {}", DiagnosticCodes.FunctionDeclarationAfterStatement)]
+    [TestCase("{ type Item {} }", DiagnosticCodes.TypeDeclarationNotAllowed)]
+    [TestCase("{ func run(): void {} }", DiagnosticCodes.FunctionDeclarationNotAllowed)]
+    [TestCase("func outer(): void { type Item {} }", DiagnosticCodes.UnexpectedToken)]
+    [TestCase("func outer(): void { func inner(): void {} }", DiagnosticCodes.UnexpectedToken)]
+    public void KeepsVersionOneThreeDeclarationPlacementRestrictions(
+        string source,
+        string diagnosticCode
+    )
+    {
+        SyntaxTree tree = Parser.Parse(
+            SourceText.From(source),
+            CompilationMode.Program,
+            LanguageProfiles.Version1_3
+        );
+
+        Assert.That(
+            tree.Diagnostics.Select(static diagnostic => diagnostic.Code),
+            Does.Contain(diagnosticCode)
+        );
+    }
+
     [Test]
     public void ParsesNamedAndInlineObjectTypes()
     {

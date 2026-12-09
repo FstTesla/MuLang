@@ -34,6 +34,17 @@ The standard profile for language version 1.2 enables user-defined object
 types and source-level exception handling, and adds the `primitive` abstract
 type and full object-literal property grammar.
 
+The standard profile for language version 1.3 preserves those feature settings,
+requires type declarations to end at their closing brace without a semicolon,
+and permits interleaved top-level type and function declarations before
+statements. These syntax rules depend on the language version, not additional
+feature flags. Nested declarations remain unsupported.
+
+`LanguageProfiles.Latest`, the default profile builder, the default environment
+builder, standalone standard-library composition, and editor defaults select
+version 1.3. Hosts targeting an earlier version MUST select matching explicit
+environment and profile versions.
+
 Language version 1 rejects `$`, `$[`, and prefixed integer literals and treats `infty` and `nan` as identifiers.
 
 Language versions 1 and 1.1 treat `catch`, `finally`, `primitive`, `throw`,

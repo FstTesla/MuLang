@@ -18,6 +18,7 @@ public sealed class ComposerTests
 
         using (Assert.EnterMultipleScope())
         {
+            Assert.That(schema.LanguageVersion, Is.EqualTo(LanguageVersion.Version1_3));
             Assert.That(
                 schema.Functions.Select(static function => function.Name),
                 Is.EquivalentTo([ "abs", "unixTimeSeconds", "unixTimeMilliseconds" ])

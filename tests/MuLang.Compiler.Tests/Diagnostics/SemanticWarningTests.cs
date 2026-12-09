@@ -482,7 +482,7 @@ public sealed class SemanticWarningTests
     )
     {
         environment ??= CreateEmptyEnvironment(
-            profile?.LanguageVersion ?? LanguageVersion.Version1_2
+            profile?.LanguageVersion ?? LanguageProfiles.Latest.LanguageVersion
         );
 
         return MuLangCompiler.Analyze(
@@ -503,7 +503,7 @@ public sealed class SemanticWarningTests
     )
     {
         environment ??= CreateEmptyEnvironment(
-            profile?.LanguageVersion ?? LanguageVersion.Version1_2
+            profile?.LanguageVersion ?? LanguageProfiles.Latest.LanguageVersion
         );
 
         return MuLangCompiler.Analyze(

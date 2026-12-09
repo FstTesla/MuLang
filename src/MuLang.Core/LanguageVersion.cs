@@ -11,4 +11,7 @@ public enum LanguageVersion
 
     /// <summary>Identifies MuLang language version 1.2.</summary>
     Version1_2 = 2,
+
+    /// <summary>Identifies MuLang language version 1.3.</summary>
+    Version1_3 = 3,
 }

@@ -13,6 +13,23 @@ namespace MuLang.Compiler.Tests.Language;
 public sealed class UserDefinedTypeTests
 {
     [Test]
+    public void BindsInterleavedDeclarationsAndForwardTypesInVersionOneThree()
+    {
+        BindingResult result = BindProgram(
+            """
+            func create(): Box { return { item = { value = 42 } }; }
+            type Box { item: Item }
+            func unwrap(box: Box): Item { return box.item; }
+            type Item { value: int }
+            var value = unwrap(create()).value;
+            """,
+            profile: LanguageProfiles.Version1_3
+        );
+
+        Assert.That(result.Diagnostics, Is.Empty);
+    }
+
+    [Test]
     public void BindsForwardAndMutuallyRecursiveDeclarations()
     {
         BindingResult result = BindProgram(

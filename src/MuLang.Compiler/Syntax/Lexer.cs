@@ -674,6 +674,7 @@ internal sealed class Lexer
             LanguageVersion.Version1 => "1",
             LanguageVersion.Version1_1 => "1.1",
             LanguageVersion.Version1_2 => "1.2",
+            LanguageVersion.Version1_3 => "1.3",
             _ => throw new ArgumentOutOfRangeException(nameof(version)),
         };
     }

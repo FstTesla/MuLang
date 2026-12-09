@@ -1,7 +1,7 @@
 type DivisionResult {
     quotient: int,
     remainder: int,
-};
+}
 
 func divide(dividend: int, divisor: int): DivisionResult {
     if (divisor == 0) {

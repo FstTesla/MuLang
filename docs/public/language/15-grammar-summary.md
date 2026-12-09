@@ -1,6 +1,10 @@
 # 15. Grammar summary
 
-This grammar describes the complete syntax for language version 1.2. Language
+This grammar describes the complete syntax for language version 1.3. Language
+version 1.2 instead requires `program-root` to contain all type declarations
+before all function declarations, then statements, and requires a `";"` after
+the object body of every `type-declaration`. Version 1.3 rejects that semicolon.
+Declarations remain top-level only in both versions. Language
 version 1.1 treats `catch`, `finally`, `primitive`, `throw`, `type`, and `try` as
 identifiers, and language version 1 also rejects the read-only array additions.
 A selected language profile may reject otherwise recognized function, loop,
@@ -12,10 +16,10 @@ expression-root
     = expression end-of-file ;
 
 program-root
-    = type-declaration* function-declaration* statement* end-of-file ;
+    = (type-declaration | function-declaration)* statement* end-of-file ;
 
 type-declaration
-    = "type" identifier object-type-body ";" ;
+    = "type" identifier object-type-body ;
 
 function-declaration
     = "func" identifier

@@ -99,7 +99,7 @@ public sealed class EnvironmentBuilder
     /// <returns>The immutable environment schema.</returns>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="languageVersion" /> is not defined.</exception>
     /// <exception cref="InvalidOperationException">Thrown when a symbol name is reserved in the selected language version or a referenced structured type is not registered by the same instance.</exception>
-    public EnvironmentSchema Build(LanguageVersion languageVersion = LanguageVersion.Version1_2)
+    public EnvironmentSchema Build(LanguageVersion languageVersion = LanguageVersion.Version1_3)
     {
         if (!Enum.IsDefined(languageVersion))
         {
