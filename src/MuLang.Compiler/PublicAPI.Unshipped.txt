@@ -1,3 +1,1 @@
 #nullable enable
-*REMOVED*static MuLang.Compiler.MuLangCompiler.Analyze(string! source, MuLang.Core.Environment.EnvironmentSchema! environment, MuLang.Core.CompilationMode compilationMode, MuLang.Core.Types.TypeSymbol? expectedResultType = null, MuLang.Core.LanguageProfile? profile = null) -> MuLang.Compiler.AnalysisResult!
-*REMOVED*static MuLang.Compiler.MuLangCompiler.Compile(string! source, MuLang.Core.Environment.EnvironmentSchema! environment, MuLang.Core.CompilationMode compilationMode, MuLang.Core.Types.TypeSymbol? expectedResultType = null, MuLang.Core.LanguageProfile? profile = null) -> MuLang.Compiler.CompilationResult!

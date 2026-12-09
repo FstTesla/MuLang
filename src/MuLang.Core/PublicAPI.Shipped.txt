@@ -148,20 +148,17 @@ MuLang.Core.Runtime.MuLangRuntimeException.Error.get -> MuLang.Core.Runtime.Runt
 MuLang.Core.Runtime.MuLangRuntimeException.Location.get -> MuLang.Core.Text.TextLocation?
 MuLang.Core.Runtime.MuLangRuntimeException.MuLangRuntimeException(MuLang.Core.Runtime.RuntimeError! error) -> void
 MuLang.Core.Runtime.MuLangRuntimeException.MuLangRuntimeException(MuLang.Core.Runtime.RuntimeError! error, System.Exception? innerException) -> void
-MuLang.Core.Runtime.MuLangRuntimeException.MuLangRuntimeException(string! code, string! message, MuLang.Core.Text.TextSpan span, System.Exception? innerException = null) -> void
 MuLang.Core.Runtime.MuLangRuntimeException.Span.get -> MuLang.Core.Text.TextSpan
 MuLang.Core.Runtime.RuntimeError
 MuLang.Core.Runtime.RuntimeError.Category.get -> MuLang.Core.Runtime.RuntimeErrorCategory
 MuLang.Core.Runtime.RuntimeError.Cause.get -> MuLang.Core.Runtime.RuntimeError?
 MuLang.Core.Runtime.RuntimeError.Code.get -> string!
-MuLang.Core.Runtime.RuntimeError.Data.get -> object?
 MuLang.Core.Runtime.RuntimeError.ErrorData.get -> MuLang.Core.Runtime.RuntimeErrorData
 MuLang.Core.Runtime.RuntimeError.Frames.get -> System.Collections.Generic.IReadOnlyList<MuLang.Core.Runtime.RuntimeStackFrame!>!
 MuLang.Core.Runtime.RuntimeError.IsCatchable.get -> bool
 MuLang.Core.Runtime.RuntimeError.Location.get -> MuLang.Core.Text.TextLocation?
 MuLang.Core.Runtime.RuntimeError.Message.get -> string!
 MuLang.Core.Runtime.RuntimeError.RuntimeError(string! code, string! message, MuLang.Core.Runtime.RuntimeErrorCategory category, bool isCatchable, MuLang.Core.Text.TextSpan span, MuLang.Core.Text.TextLocation? location, System.Collections.Generic.IEnumerable<MuLang.Core.Runtime.RuntimeStackFrame!>! frames, MuLang.Core.Runtime.RuntimeError? cause, MuLang.Core.Runtime.RuntimeErrorData errorData) -> void
-MuLang.Core.Runtime.RuntimeError.RuntimeError(string! code, string! message, MuLang.Core.Runtime.RuntimeErrorCategory category, bool isCatchable, MuLang.Core.Text.TextSpan span, System.Collections.Generic.IEnumerable<MuLang.Core.Runtime.RuntimeStackFrame!>! frames, MuLang.Core.Runtime.RuntimeError? cause = null, object? data = null) -> void
 MuLang.Core.Runtime.RuntimeError.RuntimeError(string! code, string! message, MuLang.Core.Runtime.RuntimeErrorCategory category, bool isCatchable, MuLang.Core.Text.TextSpan span, System.Collections.Generic.IEnumerable<MuLang.Core.Runtime.RuntimeStackFrame!>! frames, MuLang.Core.Runtime.RuntimeError? cause, MuLang.Core.Runtime.RuntimeErrorData errorData) -> void
 MuLang.Core.Runtime.RuntimeError.Span.get -> MuLang.Core.Text.TextSpan
 MuLang.Core.Runtime.RuntimeErrorCategory
@@ -289,7 +286,6 @@ MuLang.Core.Types.ObjectTypeSymbol.TryGetProperty(string! name, out MuLang.Core.
 MuLang.Core.Types.TypeKind
 MuLang.Core.Types.TypeKind.Array = 8 -> MuLang.Core.Types.TypeKind
 MuLang.Core.Types.TypeKind.Bool = 1 -> MuLang.Core.Types.TypeKind
-MuLang.Core.Types.TypeKind.Error = 12 -> MuLang.Core.Types.TypeKind
 MuLang.Core.Types.TypeKind.ErrorRecovery = 12 -> MuLang.Core.Types.TypeKind
 MuLang.Core.Types.TypeKind.ErrorValue = 15 -> MuLang.Core.Types.TypeKind
 MuLang.Core.Types.TypeKind.Float = 13 -> MuLang.Core.Types.TypeKind
@@ -368,7 +364,6 @@ static MuLang.Core.Types.TypeRelations.IsAssignable(MuLang.Core.Types.TypeSymbol
 static MuLang.Core.Types.TypeRelations.IsCastable(MuLang.Core.Types.TypeSymbol! source, MuLang.Core.Types.TypeSymbol! target) -> bool
 static MuLang.Core.Types.TypeSymbols.Array(MuLang.Core.Types.TypeSymbol! elementType) -> MuLang.Core.Types.ArrayTypeSymbol!
 static MuLang.Core.Types.TypeSymbols.Bool.get -> MuLang.Core.Types.TypeSymbol!
-static MuLang.Core.Types.TypeSymbols.Error.get -> MuLang.Core.Types.TypeSymbol!
 static MuLang.Core.Types.TypeSymbols.ErrorRecovery.get -> MuLang.Core.Types.TypeSymbol!
 static MuLang.Core.Types.TypeSymbols.ErrorValue.get -> MuLang.Core.Types.TypeSymbol!
 static MuLang.Core.Types.TypeSymbols.Float.get -> MuLang.Core.Types.TypeSymbol!

@@ -2,7 +2,7 @@
 name: post-release-finalization
 description: Finalizes MuLang public API governance files after a package version is successfully published
 tools: ["read", "search", "execute", "edit"]
-disable-model-invocation: true
+disable-model-invocation: false
 user-invocable: true
 ---
 

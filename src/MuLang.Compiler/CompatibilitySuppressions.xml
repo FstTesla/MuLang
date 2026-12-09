@@ -1,18 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Baseline: 0.4.0. Intentional removal of APIs already obsolete in 0.3.0. -->
+<!-- Baseline: 0.5.0-alpha.1. No compatibility suppressions required. -->
 <Suppressions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
-  <Suppression>
-    <DiagnosticId>CP0002</DiagnosticId>
-    <Target>M:MuLang.Compiler.MuLangCompiler.Analyze(System.String,MuLang.Core.Environment.EnvironmentSchema,MuLang.Core.CompilationMode,MuLang.Core.Types.TypeSymbol,MuLang.Core.LanguageProfile)</Target>
-    <Left>lib/net10.0/MuLang.Compiler.dll</Left>
-    <Right>lib/net10.0/MuLang.Compiler.dll</Right>
-    <IsBaselineSuppression>true</IsBaselineSuppression>
-  </Suppression>
-  <Suppression>
-    <DiagnosticId>CP0002</DiagnosticId>
-    <Target>M:MuLang.Compiler.MuLangCompiler.Compile(System.String,MuLang.Core.Environment.EnvironmentSchema,MuLang.Core.CompilationMode,MuLang.Core.Types.TypeSymbol,MuLang.Core.LanguageProfile)</Target>
-    <Left>lib/net10.0/MuLang.Compiler.dll</Left>
-    <Right>lib/net10.0/MuLang.Compiler.dll</Right>
-    <IsBaselineSuppression>true</IsBaselineSuppression>
-  </Suppression>
 </Suppressions>

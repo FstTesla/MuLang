@@ -1,40 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- https://learn.microsoft.com/dotnet/fundamentals/package-validation/diagnostic-ids -->
-<!-- Baseline: 0.4.0. Intentional removal of APIs already obsolete in 0.3.0. -->
+<!-- Baseline: 0.5.0-alpha.1. No compatibility suppressions required. -->
 <Suppressions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
-  <Suppression>
-    <DiagnosticId>CP0001</DiagnosticId>
-    <Target>T:MuLang.Exporters.DotNet.DotNetFunction</Target>
-    <Left>lib/net10.0/MuLang.Exporters.DotNet.dll</Left>
-    <Right>lib/net10.0/MuLang.Exporters.DotNet.dll</Right>
-    <IsBaselineSuppression>true</IsBaselineSuppression>
-  </Suppression>
-  <Suppression>
-    <DiagnosticId>CP0002</DiagnosticId>
-    <Target>M:MuLang.Exporters.DotNet.DotNetProviderInvocationContext.ThrowApplicationError(System.String,System.String,MuLang.Core.Runtime.RuntimeError,System.Object)</Target>
-    <Left>lib/net10.0/MuLang.Exporters.DotNet.dll</Left>
-    <Right>lib/net10.0/MuLang.Exporters.DotNet.dll</Right>
-    <IsBaselineSuppression>true</IsBaselineSuppression>
-  </Suppression>
-  <Suppression>
-    <DiagnosticId>CP0002</DiagnosticId>
-    <Target>M:MuLang.Exporters.DotNet.DotNetRuntimeContext.#ctor(MuLang.Core.Environment.EnvironmentSchema,System.Collections.Generic.IEnumerable{System.Collections.Generic.KeyValuePair{System.String,System.Object}},System.Collections.Generic.IEnumerable{System.Collections.Generic.KeyValuePair{System.String,MuLang.Exporters.DotNet.DotNetFunction}},System.Nullable{System.Int64},System.Int32,System.Threading.CancellationToken,System.Int32)</Target>
-    <Left>lib/net10.0/MuLang.Exporters.DotNet.dll</Left>
-    <Right>lib/net10.0/MuLang.Exporters.DotNet.dll</Right>
-    <IsBaselineSuppression>true</IsBaselineSuppression>
-  </Suppression>
-  <Suppression>
-    <DiagnosticId>CP0002</DiagnosticId>
-    <Target>M:MuLang.Exporters.DotNet.MuLangProviderException.#ctor(System.String,System.String,MuLang.Core.Runtime.RuntimeError,System.Object,System.Exception)</Target>
-    <Left>lib/net10.0/MuLang.Exporters.DotNet.dll</Left>
-    <Right>lib/net10.0/MuLang.Exporters.DotNet.dll</Right>
-    <IsBaselineSuppression>true</IsBaselineSuppression>
-  </Suppression>
-  <Suppression>
-    <DiagnosticId>CP0002</DiagnosticId>
-    <Target>M:MuLang.Exporters.DotNet.MuLangProviderException.get_Payload</Target>
-    <Left>lib/net10.0/MuLang.Exporters.DotNet.dll</Left>
-    <Right>lib/net10.0/MuLang.Exporters.DotNet.dll</Right>
-    <IsBaselineSuppression>true</IsBaselineSuppression>
-  </Suppression>
 </Suppressions>

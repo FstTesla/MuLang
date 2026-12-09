@@ -10,14 +10,12 @@ MuLang.IR.IrAttributeCollection.TryGetType(MuLang.Core.Types.TypeSymbol! type, o
 MuLang.IR.IrAttributeCollection.Types.get -> System.Collections.Generic.IReadOnlyDictionary<MuLang.Core.Types.TypeSymbol!, MuLang.IR.IrTypeAttributes!>!
 MuLang.IR.IrBasicBlock
 MuLang.IR.IrBasicBlock.<Clone>$() -> MuLang.IR.IrBasicBlock!
-MuLang.IR.IrBasicBlock.Deconstruct(out int Id, out System.Collections.Generic.IReadOnlyCollection<MuLang.IR.IrInstruction!>! Instructions, out MuLang.IR.IrTerminator! Terminator) -> void
 MuLang.IR.IrBasicBlock.Deconstruct(out int Id, out System.Collections.Generic.IReadOnlyCollection<MuLang.IR.IrInstruction!>! Instructions, out MuLang.IR.IrTerminator! Terminator, out int LifetimeRegion) -> void
 MuLang.IR.IrBasicBlock.Equals(MuLang.IR.IrBasicBlock? other) -> bool
 MuLang.IR.IrBasicBlock.Id.get -> int
 MuLang.IR.IrBasicBlock.Id.init -> void
 MuLang.IR.IrBasicBlock.Instructions.get -> System.Collections.Generic.IReadOnlyCollection<MuLang.IR.IrInstruction!>!
 MuLang.IR.IrBasicBlock.Instructions.init -> void
-MuLang.IR.IrBasicBlock.IrBasicBlock(int Id, System.Collections.Generic.IReadOnlyCollection<MuLang.IR.IrInstruction!>! Instructions, MuLang.IR.IrTerminator! Terminator) -> void
 MuLang.IR.IrBasicBlock.IrBasicBlock(int Id, System.Collections.Generic.IReadOnlyCollection<MuLang.IR.IrInstruction!>! Instructions, MuLang.IR.IrTerminator! Terminator, int LifetimeRegion) -> void
 MuLang.IR.IrBasicBlock.LifetimeRegion.get -> int
 MuLang.IR.IrBasicBlock.LifetimeRegion.init -> void
@@ -101,7 +99,6 @@ MuLang.IR.IrFunction
 MuLang.IR.IrFunction.<Clone>$() -> MuLang.IR.IrFunction!
 MuLang.IR.IrFunction.Blocks.get -> System.Collections.Generic.IReadOnlyList<MuLang.IR.IrBasicBlock!>!
 MuLang.IR.IrFunction.Blocks.init -> void
-MuLang.IR.IrFunction.Deconstruct(out string! Id, out MuLang.Core.Types.TypeSymbol! ReturnType, out int EntryBlock, out System.Collections.Generic.IReadOnlyList<MuLang.IR.IrSlot!>! Slots, out System.Collections.Generic.IReadOnlyList<MuLang.IR.IrBasicBlock!>! Blocks) -> void
 MuLang.IR.IrFunction.Deconstruct(out string! Id, out MuLang.Core.Types.TypeSymbol! ReturnType, out int EntryBlock, out System.Collections.Generic.IReadOnlyList<MuLang.IR.IrSlot!>! Slots, out System.Collections.Generic.IReadOnlyList<MuLang.IR.IrBasicBlock!>! Blocks, out System.Collections.Generic.IReadOnlyList<MuLang.IR.IrLifetimeRegion!>! LifetimeRegions, out System.Collections.Generic.IReadOnlyList<MuLang.IR.IrExceptionRegion!>! ExceptionRegions) -> void
 MuLang.IR.IrFunction.EntryBlock.get -> int
 MuLang.IR.IrFunction.EntryBlock.init -> void
@@ -110,9 +107,7 @@ MuLang.IR.IrFunction.ExceptionRegions.get -> System.Collections.Generic.IReadOnl
 MuLang.IR.IrFunction.ExceptionRegions.init -> void
 MuLang.IR.IrFunction.Id.get -> string!
 MuLang.IR.IrFunction.Id.init -> void
-MuLang.IR.IrFunction.IrFunction(string! Id, MuLang.Core.Types.TypeSymbol! ReturnType, int EntryBlock, System.Collections.Generic.IReadOnlyList<MuLang.IR.IrSlot!>! Slots, System.Collections.Generic.IReadOnlyList<MuLang.IR.IrBasicBlock!>! Blocks) -> void
 MuLang.IR.IrFunction.IrFunction(string! Id, MuLang.Core.Types.TypeSymbol! ReturnType, int EntryBlock, System.Collections.Generic.IReadOnlyList<MuLang.IR.IrSlot!>! Slots, System.Collections.Generic.IReadOnlyList<MuLang.IR.IrBasicBlock!>! Blocks, System.Collections.Generic.IReadOnlyList<MuLang.IR.IrLifetimeRegion!>! LifetimeRegions, System.Collections.Generic.IReadOnlyList<MuLang.IR.IrExceptionRegion!>! ExceptionRegions) -> void
-MuLang.IR.IrFunction.IrFunction(string! id, MuLang.Core.Types.TypeSymbol! returnType, int entryBlock, System.Collections.Generic.IReadOnlyList<MuLang.IR.IrSlot!>! slots, System.Collections.Generic.IReadOnlyList<MuLang.IR.IrBasicBlock!>! blocks, System.Collections.Generic.IReadOnlyList<MuLang.IR.IrLifetimeRegion!>! lifetimeRegions) -> void
 MuLang.IR.IrFunction.LifetimeRegions.get -> System.Collections.Generic.IReadOnlyList<MuLang.IR.IrLifetimeRegion!>!
 MuLang.IR.IrFunction.LifetimeRegions.init -> void
 MuLang.IR.IrFunction.ReturnType.get -> MuLang.Core.Types.TypeSymbol!
@@ -408,23 +403,16 @@ MuLang.IR.IrProviderSymbolName.Name.init -> void
 MuLang.IR.IrSlot
 MuLang.IR.IrSlot.<Clone>$() -> MuLang.IR.IrSlot!
 MuLang.IR.IrSlot.Deconstruct(out int Id, out MuLang.IR.IrSlotKind Kind, out MuLang.Core.Types.TypeSymbol! Type, out MuLang.IR.IrSlotMutability Mutability, out int LifetimeRegion) -> void
-MuLang.IR.IrSlot.Deconstruct(out int Id, out MuLang.IR.IrSlotKind Kind, out MuLang.Core.Types.TypeSymbol! Type, out string? Name) -> void
-MuLang.IR.IrSlot.Deconstruct(out int Id, out MuLang.IR.IrSlotKind Kind, out MuLang.Core.Types.TypeSymbol! Type, out string? Name, out MuLang.IR.IrSlotMutability Mutability, out int LifetimeRegion) -> void
 MuLang.IR.IrSlot.Equals(MuLang.IR.IrSlot? other) -> bool
 MuLang.IR.IrSlot.Id.get -> int
 MuLang.IR.IrSlot.Id.init -> void
-MuLang.IR.IrSlot.IrSlot(int Id, MuLang.IR.IrSlotKind Kind, MuLang.Core.Types.TypeSymbol! Type, string? Name) -> void
-MuLang.IR.IrSlot.IrSlot(int Id, MuLang.IR.IrSlotKind Kind, MuLang.Core.Types.TypeSymbol! Type, string? Name, MuLang.IR.IrSlotMutability Mutability, int LifetimeRegion) -> void
 MuLang.IR.IrSlot.IrSlot(int id, MuLang.IR.IrSlotKind kind, MuLang.Core.Types.TypeSymbol! type, MuLang.IR.IrSlotMutability mutability, int lifetimeRegion) -> void
-MuLang.IR.IrSlot.IrSlot(int id, MuLang.IR.IrSlotKind kind, MuLang.Core.Types.TypeSymbol! type, string? name, MuLang.IR.IrSlotMutability mutability) -> void
 MuLang.IR.IrSlot.Kind.get -> MuLang.IR.IrSlotKind
 MuLang.IR.IrSlot.Kind.init -> void
 MuLang.IR.IrSlot.LifetimeRegion.get -> int
 MuLang.IR.IrSlot.LifetimeRegion.init -> void
 MuLang.IR.IrSlot.Mutability.get -> MuLang.IR.IrSlotMutability
 MuLang.IR.IrSlot.Mutability.init -> void
-MuLang.IR.IrSlot.Name.get -> string?
-MuLang.IR.IrSlot.Name.init -> void
 MuLang.IR.IrSlot.Type.get -> MuLang.Core.Types.TypeSymbol!
 MuLang.IR.IrSlot.Type.init -> void
 MuLang.IR.IrSlotAttributeTarget

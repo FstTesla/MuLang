@@ -5,8 +5,11 @@ applyTo: '**/*.cs'
 
 # C\#
 
+- Apply all rules in the "Specific style guidelines", "Naming" and "Commented code" sections of `general.instructions.md`.
 - Use compact `namespace` declarations.
 - Sort `using` directives in alphabetical order (no `System` first).
+- Use `CancellationToken.None` instead of `default` when supplying a non-cancellable token.
+- Avoid defensive coding practices, especially `null` checks on parameters that are statically known to be non-`null`.
 - Put top-level types in their own files, and name the file after the type. Of course, the only exception are `file`-scoped types.
 - Mark lambdas and local functions as `static` whenever possible.
 - Leverage local functions for small helper functions.
