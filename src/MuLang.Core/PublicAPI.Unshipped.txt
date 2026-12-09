@@ -1,5 +1,1 @@
 #nullable enable
-*REMOVED*MuLang.Core.Environment.EnvironmentBuilder.Build(MuLang.Core.LanguageVersion languageVersion = MuLang.Core.LanguageVersion.Version1_2) -> MuLang.Core.Environment.EnvironmentSchema!
-MuLang.Core.Environment.EnvironmentBuilder.Build(MuLang.Core.LanguageVersion languageVersion = MuLang.Core.LanguageVersion.Version1_3) -> MuLang.Core.Environment.EnvironmentSchema!
-MuLang.Core.LanguageVersion.Version1_3 = 3 -> MuLang.Core.LanguageVersion
-static MuLang.Core.LanguageProfiles.Version1_3.get -> MuLang.Core.LanguageProfile!

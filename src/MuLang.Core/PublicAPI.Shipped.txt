@@ -37,7 +37,7 @@ MuLang.Core.Environment.EnvironmentBuilder
 MuLang.Core.Environment.EnvironmentBuilder.AddFunction(string! id, string! name, System.Collections.Generic.IEnumerable<MuLang.Core.Symbols.ParameterSymbol!>! parameters, MuLang.Core.Types.TypeSymbol! returnType) -> MuLang.Core.Environment.EnvironmentBuilder!
 MuLang.Core.Environment.EnvironmentBuilder.AddGlobal(string! id, string! name, MuLang.Core.Types.TypeSymbol! type) -> MuLang.Core.Environment.EnvironmentBuilder!
 MuLang.Core.Environment.EnvironmentBuilder.AddType(MuLang.Core.Types.ObjectTypeSymbol! type) -> MuLang.Core.Environment.EnvironmentBuilder!
-MuLang.Core.Environment.EnvironmentBuilder.Build(MuLang.Core.LanguageVersion languageVersion = MuLang.Core.LanguageVersion.Version1_2) -> MuLang.Core.Environment.EnvironmentSchema!
+MuLang.Core.Environment.EnvironmentBuilder.Build(MuLang.Core.LanguageVersion languageVersion = MuLang.Core.LanguageVersion.Version1_3) -> MuLang.Core.Environment.EnvironmentSchema!
 MuLang.Core.Environment.EnvironmentBuilder.EnvironmentBuilder() -> void
 MuLang.Core.Environment.EnvironmentFingerprint
 MuLang.Core.Environment.EnvironmentFingerprint.<Clone>$() -> MuLang.Core.Environment.EnvironmentFingerprint!
@@ -112,6 +112,7 @@ MuLang.Core.LanguageVersion
 MuLang.Core.LanguageVersion.Version1 = 0 -> MuLang.Core.LanguageVersion
 MuLang.Core.LanguageVersion.Version1_1 = 1 -> MuLang.Core.LanguageVersion
 MuLang.Core.LanguageVersion.Version1_2 = 2 -> MuLang.Core.LanguageVersion
+MuLang.Core.LanguageVersion.Version1_3 = 3 -> MuLang.Core.LanguageVersion
 MuLang.Core.LoopFeatures
 MuLang.Core.LoopFeatures.For = 2 -> MuLang.Core.LoopFeatures
 MuLang.Core.LoopFeatures.None = 0 -> MuLang.Core.LoopFeatures
@@ -344,6 +345,7 @@ static MuLang.Core.LanguageProfiles.Latest.get -> MuLang.Core.LanguageProfile!
 static MuLang.Core.LanguageProfiles.Version1.get -> MuLang.Core.LanguageProfile!
 static MuLang.Core.LanguageProfiles.Version1_1.get -> MuLang.Core.LanguageProfile!
 static MuLang.Core.LanguageProfiles.Version1_2.get -> MuLang.Core.LanguageProfile!
+static MuLang.Core.LanguageProfiles.Version1_3.get -> MuLang.Core.LanguageProfile!
 static MuLang.Core.Runtime.RuntimeErrorData.Absent.get -> MuLang.Core.Runtime.RuntimeErrorData
 static MuLang.Core.Runtime.RuntimeErrorData.Present(object? value) -> MuLang.Core.Runtime.RuntimeErrorData
 static MuLang.Core.Runtime.RuntimeErrorData.operator !=(MuLang.Core.Runtime.RuntimeErrorData left, MuLang.Core.Runtime.RuntimeErrorData right) -> bool
