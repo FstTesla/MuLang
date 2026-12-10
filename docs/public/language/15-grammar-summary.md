@@ -1,13 +1,9 @@
 # 15. Grammar summary
 
-This grammar describes the complete syntax for language version 1.3. Language
-version 1.2 instead requires `program-root` to contain all type declarations
-before all function declarations, then statements, and requires a `";"` after
-the object body of every `type-declaration`. In version 1.3, a following `";"`
-is instead an ordinary empty statement and starts the statement section.
-Declarations remain top-level only in both versions. Language
-version 1.1 treats `catch`, `finally`, `primitive`, `throw`, `type`, and `try` as
-identifiers, and language version 1 also rejects the read-only array additions.
+This grammar describes the complete syntax for MuLang language version 1.3.
+Type and function declarations are top-level and precede all statements.
+A type declaration ends at its closing brace; a following `";"` is an ordinary
+empty statement and starts the statement section.
 A selected language profile may reject otherwise recognized function, loop,
 mutation, open-object, trailing-comma, or exception-handling constructs as
 defined in [Section 14](14-language-profiles.md).
@@ -193,3 +189,14 @@ The property modifier order is fixed. Required properties and every property
 without an explicit type require an initializer. Profiles selecting
 `ObjectLiteralSyntax.Legacy` instead use
 `(identifier | string-literal) (":" | "?" ":") expression`.
+
+> **Earlier versions**
+>
+> Language version 1.2 requires `program-root` to contain
+> all type declarations before all function declarations, then statements, and
+> requires a `";"` after the object body of every `type-declaration`. Language
+> versions 1 and 1.1 do not define source type declarations, inline object types,
+> `primitive`, `error`, or exception-handling syntax and always use legacy object
+> literals. They treat `catch`, `error`, `finally`, `primitive`, `throw`, `try`,
+> and `type` as identifiers. Version 1 also lacks read-only syntax and prefixed
+> integer literals and treats `infty` and `nan` as identifiers.

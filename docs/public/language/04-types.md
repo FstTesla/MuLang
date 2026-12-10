@@ -36,9 +36,9 @@ Primitive values are immutable.
 
 Type conformance observes that concrete representation and does not apply numeric promotion. An `int` value therefore conforms to `int` and `number`, but not to `float`.
 
-Language version 1.2 adds `primitive` as the non-null common supertype of
-`bool`, `number`, and `string`. `int` and `float` are therefore transitively
-assignable to `primitive` through `number`.
+`primitive` is the non-null common supertype of `bool`, `number`, and `string`.
+`int` and `float` are therefore transitively assignable to `primitive` through
+`number`.
 
 `primitive` has no dedicated runtime representation or literal syntax. A value
 stored as `primitive` retains its concrete `bool`, `int`, `float`, or `string`
@@ -52,7 +52,7 @@ primitive values.
 > var count: number = 3;
 > ```
 >
-> A mixed primitive array can infer `primitive[]` in language version 1.2:
+> A mixed primitive array can infer `primitive[]`:
 >
 > ```text
 > var values = [true, 1, 2.5, "text"];
@@ -67,6 +67,10 @@ primitive values.
 >
 > The preceding program is invalid because arithmetic requires a statically
 > numeric operand.
+
+> **Earlier versions**
+>
+> Language versions 1 and 1.1 do not define `primitive`.
 
 ## 4.3. The `unknown` type
 
@@ -152,13 +156,13 @@ shallow and does not make a referenced object or array deeply immutable.
 
 ### 4.5.1. Source-declared object types
 
-Language version 1.2 permits top-level source declarations:
+A top-level source declaration associates a type name with an object body:
 
 ```text
 type Person {
     name$: string,
     manager?: Person,
-};
+}
 ```
 
 The declaration body is closed when enclosed in `{` and `}` and open when
@@ -167,14 +171,13 @@ The property modifier order is `$` for read-only capability, then `?` for
 optional presence, followed by `:` and an explicit type. Empty bodies and one
 profile-controlled trailing comma are valid.
 
-In language version 1.2, all type declarations precede function declarations
-and executable statements, and each type declaration requires a final `;`.
-Language version 1.3 instead ends a type declaration at its closing brace.
+A type declaration ends at its closing brace. Type and function declarations
+may appear in any order before statements, but not after any statement.
+Type declarations are not permitted inside functions or statement blocks.
+
 A following `;` is an ordinary empty statement, not a declaration terminator:
 it produces the usual redundant-statement warning and starts the statement
-section. Type and function declarations may appear in any order before that
-section, but not after any statement. Neither version permits type declarations
-inside functions or statement blocks.
+section.
 
 Type names are visible throughout the program, so forward, direct-recursive,
 and mutual-recursive references are valid. Type recursion does not depend on
@@ -190,8 +193,8 @@ structural shapes, not nominal identities.
 > These distinct names remain structurally equivalent:
 >
 > ```text
-> type First { value: int };
-> type Second { value: int };
+> type First { value: int }
+> type Second { value: int }
 > var first: First = { value: int = 1 };
 > var second: Second = first;
 > ```
@@ -200,8 +203,26 @@ structural shapes, not nominal identities.
 > selected environment:
 >
 > ```text
-> type Person { name: string };
+> type Person { name: string }
 > ```
+
+> **Earlier versions**
+>
+> Language version 1.2 requires every type declaration to
+> end with `;` and all type declarations to precede function declarations and
+> statements. Language versions 1 and 1.1 do not support source type declarations
+> or inline object types.
+>
+> In language version 1.2, the semicolon is required and belongs to the
+> declaration:
+>
+> ```text
+> type First { value: int };
+> type Second { value: int };
+> ```
+>
+> Under the reference grammar, the same source is invalid: the first semicolon starts the
+> statement section, so the second declaration cannot follow it.
 
 ### 4.5.2. Inline object types
 
@@ -230,7 +251,7 @@ not introduce a constructor.
 > This is invalid because a declaration body cannot contain an initializer:
 >
 > ```text
-> type Invalid { value: int = 1 };
+> type Invalid { value: int = 1 }
 > ```
 
 > This is also invalid because arbitrary aliases are not supported:
@@ -243,7 +264,7 @@ not introduce a constructor.
 
 A mutable array type is written as an element type followed by `[]`.
 
-Language version 1.1 adds read-only array views, written with `$` immediately after the array suffix: `T[]$`.
+A read-only array view is written with `$` immediately after the array suffix: `T[]$`.
 
 The `$` modifier removes write capability from the immediately preceding array construction. It is shallow: contained objects and arrays retain the capabilities expressed by their own types.
 
@@ -255,7 +276,7 @@ The generic array type is `unknown[]`.
 
 The generic read-only array type is `unknown[]$`.
 
-In language version 1.2, a read-only array view may widen a concrete primitive
+A read-only array view may widen a concrete primitive
 element type to `primitive`. Mutable arrays remain invariant.
 
 Nullability binds to the immediately preceding type construction. Element nullability and array nullability are independent.
@@ -284,6 +305,12 @@ Mutable arrays and their read-only views preserve the same logical identity and 
 > values[0] = 2;
 > ```
 
+> **Earlier versions**
+>
+> Language version 1 does not support read-only array
+> syntax. Language versions 1 and 1.1 do not define `primitive` and therefore do
+> not support widening to that element type.
+
 ## 4.7. The `void` type
 
 `void` is permitted only as:
@@ -305,7 +332,7 @@ Mutable arrays and their read-only views preserve the same logical identity and 
 
 ## 4.8. The `error` type
 
-Language version 1.2 defines the intrinsic non-null `error` type. It represents
+The intrinsic non-null `error` type represents
 a structured runtime error independently from the host exception used to
 propagate execution failure.
 
@@ -336,6 +363,10 @@ read-only shape. An arbitrary object is not implicitly assignable to `error`.
 > failure.message = "replacement";
 > ```
 
-The source statements that create, catch, and rethrow errors are introduced by
-the exception-handling feature. The type itself is available independently so
-hosts and portable IR can describe error values before that syntax is enabled.
+The source statements that create, catch, and rethrow errors require the
+exception-handling feature. The type itself is available independently so
+hosts and portable IR can describe error values even when that syntax is disabled.
+
+> **Earlier versions**
+>
+> Language versions 1 and 1.1 do not define `error`.

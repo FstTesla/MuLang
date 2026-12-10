@@ -1,5 +1,7 @@
 - name: Language specification
   href: index.md
+- name: Language changelog
+  href: changelog.md
 - name: 1. Overview
   href: 01-overview.md
 - name: 2. Source text and grammar notation

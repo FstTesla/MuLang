@@ -47,7 +47,7 @@ Each operand MUST be evaluated exactly once.
 
 An array literal contains zero or more comma-separated expressions enclosed in square brackets.
 
-Language version 1.1 also provides read-only array literals opened by the single `$[` token and closed by `]`.
+A read-only array literal is opened by the single `$[` token and closed by `]`.
 
 A non-empty array literal MAY contain one trailing comma after its final expression.
 
@@ -83,6 +83,11 @@ A read-only literal cannot be contextually converted to a mutable array. A norma
 > var values: int[] = $[1, 2];
 > ```
 
+> **Earlier versions**
+>
+> Language version 1 does not support read-only array
+> literals.
+
 ## 8.4. Object literals
 
 A closed object literal contains zero or more comma-separated property initializers enclosed in `{` and `}`.
@@ -95,7 +100,7 @@ A non-empty object literal MAY contain one trailing comma after its final proper
 
 The availability of trailing commas depends on the language profile as defined in [Section 14.6](14-language-profiles.md#146-trailing-commas).
 
-Under the standard language-version-1.2 profile, each property declaration has:
+Under the standard profile, each property declaration has:
 
 - an identifier or string-literal name;
 - an optional `$` read-only modifier;
@@ -131,18 +136,18 @@ literal remains the constructed value and is checked structurally.
 > A source declaration may provide the expected type:
 >
 > ```text
-> type Item { name$: string, score?: int };
+> type Item { name$: string, score?: int }
 > var item: Item = { name$ = "MuLang", score?: int };
 > ```
 
 > This literal is invalid because the required `name` property is absent:
 >
 > ```text
-> type Item { name: string };
+> type Item { name: string }
 > var item: Item = { };
 > ```
 
-The `ObjectLiteralSyntax.Legacy` profile setting preserves the earlier grammar,
+The `ObjectLiteralSyntax.Legacy` profile setting selects an alternative grammar,
 where `:` introduces a required initializer and `?` followed by `:` introduces
 an optional initializer. Legacy syntax cannot declare read-only properties or
 explicit property types; contextual types continue supplying capabilities.
@@ -174,6 +179,10 @@ known property.
 > var item = @{ name = "MuLang" };
 > item.version = 1;
 > ```
+
+> **Earlier versions**
+>
+> Language versions 1 and 1.1 always use the legacy grammar.
 
 ## 8.5. Property access
 

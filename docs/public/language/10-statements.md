@@ -29,12 +29,22 @@ Semicolons are mandatory for simple statements.
 
 Blocks and control-flow statements do not require a trailing semicolon.
 
+Type declarations end at their closing brace.
+A following semicolon is an ordinary empty statement, produces the usual
+warning, and prevents further top-level declarations.
+
 > ```text
 > var value = 1;
 > if (value > 0) {
 >     value = value + 1;
 > }
 > ```
+
+> **Earlier versions**
+>
+> Language version 1.2 requires a terminating semicolon as
+> part of each type declaration. Versions 1 and 1.1 do not support source type
+> declarations.
 
 ## 10.3. Blocks
 
@@ -96,7 +106,7 @@ The assigned value MUST be statically assignable to the target type.
 
 A host-provided object or array MAY reject property or element mutation even when it is statically valid. Such rejection produces a runtime error.
 
-Compound assignments are not included in language version 1.
+Compound assignments are not supported.
 
 > For example, array element assignment is a statement:
 >
@@ -138,10 +148,20 @@ Property removal has no value and cannot occur inside an expression.
 > For example, this program removes an additional property and returns `false`:
 >
 > ```text
-> var item = @{ value = 1 };
+> var item = @{ };
+> item.value = 1;
 > item.value~;
 > return item has "value";
 > ```
+
+> A property declared as required by the literal cannot be removed:
+>
+> ```text
+> var item = @{ value = 1 };
+> item.value~;
+> ```
+>
+> This program is invalid even though the object is open.
 
 ## 10.7. Call statements
 
@@ -274,8 +294,8 @@ Every reachable path of a non-void function or program MUST return a value.
 
 ## 10.13. Protected statements
 
-Language version 1.2 provides protected statements when source-level exception
-handling is enabled by the selected language profile.
+Protected statements are available when source-level exception handling is
+enabled by the selected language profile.
 
 A protected statement consists of a `try` block followed by one `catch` clause,
 one `finally` clause, or both. When both are present, `catch` MUST precede
@@ -371,6 +391,11 @@ declared within the same `finally`, but MUST NOT target a loop outside it.
 
 The catch parameter and the current error available to rethrow are not visible
 in a sibling `finally` block.
+
+> **Earlier versions**
+>
+> Language versions 1 and 1.1 do not support protected
+> statements or source-level exception handling.
 
 ## 10.14. Throw
 

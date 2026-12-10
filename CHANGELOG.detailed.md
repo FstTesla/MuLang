@@ -8,6 +8,25 @@ Changes are classified as:
 - new features;
 - fixes.
 
+Breaking entries use one or more compatibility labels:
+
+- **Binary**: existing compiled consumers or persisted compilation artifacts
+  cannot be reused without recompilation, regeneration, or migration. This
+  includes textual MuIR wire contracts as well as .NET binary contracts.
+- **Source**: previously valid MuLang or host integration source requires edits
+  to compile against the new contract.
+- **Behavioral**: source still compiles, but execution, inference, diagnostics,
+  defaults, or other observable contract behavior changes.
+
+Labels are cumulative. A changed optional argument default is behavioral, not
+by itself a binary-signature change; already compiled .NET callers retain the
+old embedded argument until recompiled. Deprecations retained for migration
+are explicitly identified and do not by themselves imply an immediate binary
+or source incompatibility.
+
+Language-version history is maintained separately in the
+[language changelog](https://fsttesla.github.io/MuLang/language/changelog.html).
+
 Stable entries describe the incremental change since the preceding prerelease. The main `CHANGELOG.md` provides the consolidated history between stable versions.
 
 Each release heading identifies the incremental version range covered by the section, from the comparison version to the released version.
@@ -16,7 +35,8 @@ Each release heading identifies the incremental version range covered by the sec
 
 ### Breaking changes
 
-- Changed `LanguageProfiles.Latest`, default compilation/profile construction, `EnvironmentBuilder.Build`, standalone standard-library composition, and editor defaults from MuLang 1.2 to 1.3. Type declarations now end at the closing brace; a following semicolon is an ordinary empty statement with the usual warning and starts the statement section, after which further declarations are invalid. Select matching explicit 1.2 profiles and environments to retain the previous syntax and declaration ordering; recompile callers to pick up the changed optional `Build` argument. Default environment/profile fingerprints change, so regenerate artifacts and caches built with implicit defaults; explicitly selected older profiles remain unchanged.
+- **Source, behavioral:** Changed `LanguageProfiles.Latest`, default compilation/profile construction, `EnvironmentBuilder.Build`, standalone standard-library composition, and editor defaults from MuLang 1.2 to 1.3. Type declarations now end at the closing brace; a following semicolon is an ordinary empty statement with the usual warning and starts the statement section, after which further declarations are invalid. Select matching explicit 1.2 profiles and environments to retain the previous syntax and declaration ordering. The optional `Build` argument changes without changing its binary signature; recompile callers to pick up the new default.
+- **Binary:** Default environment/profile fingerprints change with the move to MuLang 1.3, so regenerate artifacts and caches built with implicit defaults; explicitly selected older profiles remain unchanged.
 
 ### New features
 
@@ -27,11 +47,11 @@ Each release heading identifies the incremental version range covered by the sec
 
 ### Breaking changes
 
-- Removed public compatibility APIs that were already obsolete in `0.3.0`. Consumers using the removed APIs must migrate and recompile; supported language versions and MuIR 1/2 wire formats are unchanged.
-- Removed the `MuLangCompiler.Analyze` and `Compile` overloads taking separate result-type and profile arguments. Supply `MuLangCompilationOptions.ExpectedResultType` and `.Profile` through the options overloads instead.
-- Removed `TypeKind.Error` and `TypeSymbols.Error`; use `ErrorRecovery`. Removed the string-based `MuLangRuntimeException` constructor; construct a `RuntimeError` and pass it to the exception. Removed the object-payload `RuntimeError` constructor and `Data` property; use the explicit `RuntimeErrorData` constructor and `ErrorData`, distinguishing absent data from present `null`.
-- Removed `DotNetFunction`, its `DotNetRuntimeContext` constructor, and the legacy delegate adapter. Use `DotNetProviderFunction` with `DotNetRuntimeContext.Create`. Removed the object-payload `MuLangProviderException` constructor, `Payload` property, and `ThrowApplicationError` overload; use their `RuntimeErrorData` overloads and `ErrorData`.
-- Removed legacy `IrBasicBlock` and `IrFunction` constructors and deconstructors that omit lifetime ownership or lifetime/exception regions. Supply the complete metadata and use the complete deconstruction shapes. Removed named `IrSlot` constructors, its `Name` property, and named deconstruction shapes; specify mutability and lifetime ownership explicitly and keep diagnostic names in `IrProgram.Attributes`.
+- **Binary, source:** Removed public compatibility APIs that were already obsolete in `0.3.0`. Consumers using the removed APIs must migrate and recompile; supported language versions and MuIR 1/2 wire formats are unchanged.
+- **Binary, source:** Removed the `MuLangCompiler.Analyze` and `Compile` overloads taking separate result-type and profile arguments. Supply `MuLangCompilationOptions.ExpectedResultType` and `.Profile` through the options overloads instead.
+- **Binary, source:** Removed `TypeKind.Error` and `TypeSymbols.Error`; use `ErrorRecovery`. Removed the string-based `MuLangRuntimeException` constructor; construct a `RuntimeError` and pass it to the exception. Removed the object-payload `RuntimeError` constructor and `Data` property; use the explicit `RuntimeErrorData` constructor and `ErrorData`, distinguishing absent data from present `null`.
+- **Binary, source:** Removed `DotNetFunction`, its `DotNetRuntimeContext` constructor, and the legacy delegate adapter. Use `DotNetProviderFunction` with `DotNetRuntimeContext.Create`. Removed the object-payload `MuLangProviderException` constructor, `Payload` property, and `ThrowApplicationError` overload; use their `RuntimeErrorData` overloads and `ErrorData`.
+- **Binary, source:** Removed legacy `IrBasicBlock` and `IrFunction` constructors and deconstructors that omit lifetime ownership or lifetime/exception regions. Supply the complete metadata and use the complete deconstruction shapes. Removed named `IrSlot` constructors, its `Name` property, and named deconstruction shapes; specify mutability and lifetime ownership explicitly and keep diagnostic names in `IrProgram.Attributes`.
 
 ## `0.4.0-beta.5` → `0.4.0` - 2026-12-04
 
@@ -112,7 +132,7 @@ No consumer-visible changes.
 
 ### Breaking changes
 
-- Stabilized the prerelease binary-signature changes to `EnvironmentBuilder.Build`, the `ObjectPropertySymbol` constructor, and `ObjectTypeGraphBuilder.AddProperty`. Existing clients compiled against version 0.2 must be recompiled.
+- **Binary:** Stabilized the prerelease binary-signature changes to the `ObjectPropertySymbol` constructor and `ObjectTypeGraphBuilder.AddProperty`. Existing clients compiled against version 0.2 using those signatures must be recompiled. `EnvironmentBuilder.Build` retains its binary signature; recompilation only picks up its changed optional language-version default.
 
 ## `0.3.0-alpha.7` → `0.3.0-rc.1` - 2026-10-14
 
@@ -122,7 +142,7 @@ No consumer-visible changes.
 
 ### Breaking changes
 
-- Changed the prerelease `IrProgramAttributes.SourceDocument` contract from an arbitrary string to an absolute `Uri`. Custom IR producers must pass a URI, and MuIR documents with a relative or non-URI `source-document` attribute are now rejected.
+- **Binary, source, behavioral:** Changed the prerelease `IrProgramAttributes.SourceDocument` contract from an arbitrary string to an absolute `Uri`. Custom IR producers must pass a URI, and MuIR documents with a relative or non-URI `source-document` attribute are now rejected.
 
 ### New features
 
@@ -134,10 +154,10 @@ No consumer-visible changes.
 
 ### Breaking changes
 
-- Reserved `type` as a keyword in MuLang 1.2. Source identifiers and host-provided type, global, function, or parameter names using that spelling must be renamed or continue targeting MuLang 1.1.
-- Extended language-profile identity with the user-defined-types setting. Every standard profile fingerprint changes, so persisted compilation artifacts and caches produced by earlier prereleases must be regenerated.
-- Replaced the prerelease MuIR 2 grammar with the canonical required `attributes` section and removed the positional slot-name operand. Earlier prerelease MuIR 2 documents are rejected; MuIR 1 remains readable and its positional slot names are converted into attributes.
-- Marked the `IrSlot` constructor parameter and property named `Name` obsolete and ignored. Producers must populate `IrProgram.Attributes` slot attributes.
+- **Source:** Reserved `type` as a keyword in MuLang 1.2. Source identifiers and host-provided type, global, function, or parameter names using that spelling must be renamed or continue targeting MuLang 1.1.
+- **Binary:** Extended language-profile identity with the user-defined-types setting. Every standard profile fingerprint changes, so persisted compilation artifacts and caches produced by earlier prereleases must be regenerated.
+- **Binary:** Replaced the prerelease MuIR 2 grammar with the canonical required `attributes` section and removed the positional slot-name operand. Earlier prerelease MuIR 2 documents are rejected; MuIR 1 remains readable and its positional slot names are converted into attributes.
+- **Behavioral; source deprecation:** Marked the `IrSlot` constructor parameter and property named `Name` obsolete and ignored. Producers must populate `IrProgram.Attributes` slot attributes.
 
 ### New features
 
@@ -159,7 +179,7 @@ No consumer-visible changes.
 
 ### Breaking changes
 
-- Extended language-profile identity with the source-level exception-handling setting. Every standard profile fingerprint changes, so persisted compilation artifacts and caches produced by earlier prereleases must be regenerated.
+- **Binary:** Extended language-profile identity with the source-level exception-handling setting. Every standard profile fingerprint changes, so persisted compilation artifacts and caches produced by earlier prereleases must be regenerated.
 
 ### New features
 
@@ -177,9 +197,9 @@ No consumer-visible changes.
 
 ### Breaking changes
 
-- Replaced the prerelease MuIR version 2 function grammar with explicit lifetime-region and exception-region counts, declarations, slot and block lifetime ownership, and deterministic exception-component block sets. Earlier prerelease MuIR 2 documents are rejected; MuIR version 1 remains readable through synthesized lifetime root region `0`.
-- Extended portable IR functions, slots, and blocks with lifetime and exception-region metadata. Custom IR producers targeting the prerelease APIs must provide structurally valid ownership and control-flow relationships.
-- Renamed the canonical compiler recovery symbols to `TypeKind.ErrorRecovery` and `TypeSymbols.ErrorRecovery`. The existing `Error` names remain obsolete compatibility aliases.
+- **Binary:** Replaced the prerelease MuIR version 2 function grammar with explicit lifetime-region and exception-region counts, declarations, slot and block lifetime ownership, and deterministic exception-component block sets. Earlier prerelease MuIR 2 documents are rejected; MuIR version 1 remains readable through synthesized lifetime root region `0`.
+- **Behavioral:** Extended portable IR functions, slots, and blocks with lifetime and exception-region metadata. Custom IR producers targeting the prerelease APIs must provide structurally valid ownership and control-flow relationships; legacy construction APIs remain available for migration.
+- **Source (deprecation):** Renamed the canonical compiler recovery symbols to `TypeKind.ErrorRecovery` and `TypeSymbols.ErrorRecovery`. The existing `Error` names remain obsolete compatibility aliases; obsolete-use diagnostics may affect hosts treating warnings as errors.
 
 ### New features
 
@@ -194,10 +214,10 @@ No consumer-visible changes.
 
 ### Breaking changes
 
-- Changed the standard MuLang 1.2 [object-literal grammar](https://fsttesla.github.io/MuLang/language/08-expressions.html#84-object-literals) from `:` and `?:` initializers to declaration-oriented properties with ordered `$`, `?`, explicit `: Type`, and `= expression` components. MuLang 1 and 1.1 retain the legacy grammar, and MuLang 1.2 hosts can select `ObjectLiteralSyntax.Legacy` as a migration mode.
-- Extended MuIR format version 2 structured-object property entries with independent `required` or `optional` presence and `mutable` or `readonly` capability tokens. The reader continues accepting version 1 and interprets its properties as mutable.
-- Changed language-profile, environment, and structural type identity to include the object-literal grammar and per-property read-only capability. Persisted compilation artifacts, environment fingerprints, and structural schemas produced by `0.3.0-alpha.1` must be regenerated.
-- Extended `ObjectPropertySymbol` and `ObjectTypeGraphBuilder.AddProperty` with an optional trailing `isReadOnly` argument. Recompile hosts built against the earlier prerelease API.
+- **Source, behavioral:** Changed the standard MuLang 1.2 [object-literal grammar](https://fsttesla.github.io/MuLang/language/08-expressions.html#84-object-literals) from `:` and `?:` initializers to declaration-oriented properties with ordered `$`, `?`, explicit `: Type`, and `= expression` components. MuLang 1 and 1.1 retain the legacy grammar, and MuLang 1.2 hosts can select `ObjectLiteralSyntax.Legacy` as a migration mode.
+- **Binary:** Extended MuIR format version 2 structured-object property entries with independent `required` or `optional` presence and `mutable` or `readonly` capability tokens. The reader continues accepting version 1 and interprets its properties as mutable.
+- **Binary:** Changed language-profile, environment, and structural type identity to include the object-literal grammar and per-property read-only capability. Persisted compilation artifacts, environment fingerprints, and structural schemas produced by `0.3.0-alpha.1` must be regenerated.
+- **Binary:** Extended `ObjectPropertySymbol` and `ObjectTypeGraphBuilder.AddProperty` with an optional trailing `isReadOnly` argument. Recompile hosts built against the earlier prerelease API; ordinary source calls remain valid.
 
 ### New features
 
@@ -213,9 +233,9 @@ No consumer-visible changes.
 
 ### Breaking changes
 
-- Changed the default and latest standard language profile, environment builder, and standalone standard-library composition from MuLang 1.1 to 1.2. This changes the profile and environment fingerprints produced through those defaults; persisted or cached IR compiled with the previous defaults must be recompiled. Hosts that require 1.1 keyword, type-inference, or fingerprint behavior must select `LanguageProfiles.Version1_1` and build or compose their environment for `LanguageVersion.Version1_1` explicitly.
-- Reserved `primitive` as a keyword in MuLang 1.2. Source identifiers and host-provided type, global, function, or parameter names using that spelling must be renamed or continue targeting MuLang 1.1.
-- Changed canonical MuIR output from format version 1 to version 2. The reader continues accepting version 1 documents, while rewriting them upgrades the document header to version 2.
+- **Binary, source, behavioral:** Changed the default and latest standard language profile, environment builder, and standalone standard-library composition from MuLang 1.1 to 1.2. This changes the profile and environment fingerprints produced through those defaults; persisted or cached IR compiled with the previous defaults must be recompiled. Hosts that require 1.1 keyword, type-inference, or fingerprint behavior must select `LanguageProfiles.Version1_1` and build or compose their environment for `LanguageVersion.Version1_1` explicitly.
+- **Source:** Reserved `primitive` as a keyword in MuLang 1.2. Source identifiers and host-provided type, global, function, or parameter names using that spelling must be renamed or continue targeting MuLang 1.1.
+- **Binary, behavioral:** Changed canonical MuIR output from format version 1 to version 2. The reader continues accepting version 1 documents, while rewriting them upgrades the document header to version 2.
 
 ### New features
 
@@ -235,9 +255,9 @@ No consumer-visible changes.
 
 ### Breaking changes
 
-- Marked `MuLangRuntimeException(string, string, TextSpan, Exception?)` obsolete. Custom runtimes and exporters should construct a structured `RuntimeError` and use `MuLangRuntimeException(RuntimeError, Exception?)`; MuLang no longer uses the compatibility overload internally.
-- Marked the legacy `DotNetFunction` delegate and matching `DotNetRuntimeContext` constructor obsolete. Providers should implement `DotNetProviderFunction` and register functions through `DotNetRuntimeContext.Create`.
-- Changed `DotNetExportResult` to store and deconstruct its result-returning `ExecutionDelegate` instead of its exception-based `Delegate`. The exporter now generates the result-returning surface directly; `Delegate` is a derived compatibility view and is no longer init-settable.
+- **Source (deprecation):** Marked `MuLangRuntimeException(string, string, TextSpan, Exception?)` obsolete. Custom runtimes and exporters should construct a structured `RuntimeError` and use `MuLangRuntimeException(RuntimeError, Exception?)`; MuLang no longer uses the compatibility overload internally. Obsolete-use diagnostics may affect hosts treating warnings as errors.
+- **Source (deprecation):** Marked the legacy `DotNetFunction` delegate and matching `DotNetRuntimeContext` constructor obsolete. Providers should implement `DotNetProviderFunction` and register functions through `DotNetRuntimeContext.Create`. Obsolete-use diagnostics may affect hosts treating warnings as errors.
+- **Binary, source, behavioral:** Changed `DotNetExportResult` to store and deconstruct its result-returning `ExecutionDelegate` instead of its exception-based `Delegate`. The exporter now generates the result-returning surface directly; `Delegate` is a derived compatibility view and is no longer init-settable.
 
 ### New features
 
@@ -277,9 +297,9 @@ No consumer-visible changes.
 
 ### Breaking changes
 
-- Reserved `infty` and `nan` as keywords in language version 1.1. Environment schemas targeting version 1.1 can no longer expose provider types, globals, functions, or parameters with those language names; version 1 continues to treat them as identifiers.
-- Changed the culture-independent string conversion of positive infinity, negative infinity, and NaN from `Infinity`, `-Infinity`, and `NaN` to the source-compatible spellings `infty`, `-infty`, and `nan`.
-- Changed the [portable IR slot contract](https://fsttesla.github.io/MuLang/ir/portable-intermediate-representation.html) so parameter slots are explicitly read-only. The existing `IrSlot` constructor now gives parameter slots read-only capability, and `IrValidator` rejects instructions that define them. Custom IR producers must use a mutable local for values that require reassignment.
+- **Source:** Reserved `infty` and `nan` as keywords in language version 1.1. Environment schemas targeting version 1.1 can no longer expose provider types, globals, functions, or parameters with those language names; version 1 continues to treat them as identifiers.
+- **Behavioral:** Changed the culture-independent string conversion of positive infinity, negative infinity, and NaN from `Infinity`, `-Infinity`, and `NaN` to the source-compatible spellings `infty`, `-infty`, and `nan`.
+- **Behavioral:** Changed the [portable IR slot contract](https://fsttesla.github.io/MuLang/ir/portable-intermediate-representation.html) so parameter slots are explicitly read-only. The existing `IrSlot` constructor now gives parameter slots read-only capability, and `IrValidator` rejects instructions that define them. Custom IR producers must use a mutable local for values that require reassignment.
 
 ### New features
 
@@ -293,10 +313,10 @@ No consumer-visible changes.
 
 ### Breaking changes
 
-- Renamed language version 2 to language version 1.1 without changing its semantics or numeric value. `LanguageVersion.Version2` and `LanguageProfiles.Version2` are now `LanguageVersion.Version1_1` and `LanguageProfiles.Version1_1`.
-- Removed the public `LanguageProfile` constructor. Hosts must now create or customize profiles through [`LanguageProfileBuilder`](https://fsttesla.github.io/MuLang/api/MuLang.Core.LanguageProfileBuilder.html).
-- Enabled [compile-time constant folding](https://fsttesla.github.io/MuLang/language/08-expressions.html#811-compile-time-constant-evaluation) in both standard language profiles. Integer overflow, integer division or remainder by zero, invalid shift counts, and failed checked casts in required constant expressions now produce compilation error `MUL3031` and no executable artifact instead of failing at runtime. Hosts that require the previous behavior must disable constant folding in their profile.
-- Changed every standard language-profile fingerprint by adding constant folding to the profile identity. Cached or persisted IR compiled with earlier fingerprints must be recompiled.
+- **Binary, source:** Renamed language version 2 to language version 1.1 without changing its semantics or numeric value. `LanguageVersion.Version2` and `LanguageProfiles.Version2` are now `LanguageVersion.Version1_1` and `LanguageProfiles.Version1_1`. The enum rename affects source references; the profile property rename also affects compiled callers.
+- **Binary, source:** Removed the public `LanguageProfile` constructor. Hosts must now create or customize profiles through [`LanguageProfileBuilder`](https://fsttesla.github.io/MuLang/api/MuLang.Core.LanguageProfileBuilder.html).
+- **Source, behavioral:** Enabled [compile-time constant folding](https://fsttesla.github.io/MuLang/language/08-expressions.html#811-compile-time-constant-evaluation) in both standard language profiles. Integer overflow, integer division or remainder by zero, invalid shift counts, and failed checked casts in required constant expressions now produce compilation error `MUL3031` and no executable artifact instead of failing at runtime. Hosts that require the previous behavior must disable constant folding in their profile.
+- **Binary:** Changed every standard language-profile fingerprint by adding constant folding to the profile identity. Cached or persisted IR compiled with earlier fingerprints must be recompiled.
 
 ### New features
 
@@ -307,9 +327,9 @@ No consumer-visible changes.
 
 ### Breaking changes
 
-- Changed [`is` and `as` checked-cast semantics](https://fsttesla.github.io/MuLang/language/05-assignability-and-conversions.html#58-explicit-checked-casts) to use the same runtime-conformance relation. A statically permitted `value as T` now succeeds exactly when `value is T` is `true` for the same unchanged value, and a successful cast preserves the runtime representation and identity. Consequently, `as` no longer converts primitive values or `null` to `string`, promotes `int` to `float`, or converts between the concrete runtime kinds represented by `number`. Use string concatenation for primitive formatting, `integer + 0.0` to promote a statically typed `int`, and standard-library numeric functions for intentional numeric transformations.
-- Replaced `IrInstruction.Convert.IsChecked` with the `IrInstruction.Convert.Kind` property and `IrConversionKind` enum. Custom IR producers and exporters must distinguish value conversions from checked casts through the new constructor parameter.
-- Restricted `TypeRelations.ClassifyConversion` and `IrConversionKind.ValueConversion` to conversions generated by the compiler. Cast-only numeric, object, and array type pairs now classify as `None`; custom IR producers must use `TypeRelations.IsCastable` and `CheckedCast` for identity-preserving runtime conformance.
+- **Source, behavioral:** Changed [`is` and `as` checked-cast semantics](https://fsttesla.github.io/MuLang/language/05-assignability-and-conversions.html#58-explicit-checked-casts) to use the same runtime-conformance relation. A statically permitted `value as T` now succeeds exactly when `value is T` is `true` for the same unchanged value, and a successful cast preserves the runtime representation and identity. Consequently, `as` no longer converts primitive values or `null` to `string`, promotes `int` to `float`, or converts between the concrete runtime kinds represented by `number`. Use string concatenation for primitive formatting, `integer + 0.0` to promote a statically typed `int`, and standard-library numeric functions for intentional numeric transformations.
+- **Binary, source:** Replaced `IrInstruction.Convert.IsChecked` with the `IrInstruction.Convert.Kind` property and `IrConversionKind` enum. Custom IR producers and exporters must distinguish value conversions from checked casts through the new constructor parameter.
+- **Behavioral:** Restricted `TypeRelations.ClassifyConversion` and `IrConversionKind.ValueConversion` to conversions generated by the compiler. Cast-only numeric, object, and array type pairs now classify as `None`; custom IR producers must use `TypeRelations.IsCastable` and `CheckedCast` for identity-preserving runtime conformance.
 
 ### New features
 
@@ -325,8 +345,8 @@ No consumer-visible changes.
 
 ### Breaking changes
 
-- Changed the default language version from version 1 to version 1.1 for compiler, lexer, parser, profile-builder, and environment-builder APIs. Hosts that require version 1 behavior must now select it explicitly.
-- Changed environment fingerprints for schemas containing array signatures because array mutability capability now contributes to type canonicalization. Previously persisted IR using those fingerprints must be recompiled.
+- **Source, behavioral:** Changed the default language version from version 1 to version 1.1 for compiler, lexer, parser, profile-builder, and environment-builder APIs. Hosts that require version 1 behavior must now select it explicitly.
+- **Binary:** Changed environment fingerprints for schemas containing array signatures because array mutability capability now contributes to type canonicalization. Previously persisted IR using those fingerprints must be recompiled.
 
 ### New features
 
@@ -361,8 +381,8 @@ No consumer-visible changes.
 
 ### Breaking changes
 
-- Replaced the `MuLang` package with the separately referenceable `MuLang.Core`, `MuLang.IR`, `MuLang.Compiler`, `MuLang.Exporters.DotNet`, `MuLang.StandardLibrary`, and `MuLang.StandardLibrary.DotNet` packages. Existing .NET hosts must replace their `MuLang` reference with at least `MuLang.Compiler` and `MuLang.Exporters.DotNet`. See the [package architecture](https://fsttesla.github.io/MuLang/packages.html) for the complete dependency graph.
-- Replaced `MuLang.MuLangCompiler.CompileExpression` and `CompileProgram` with [`MuLang.Compiler.MuLangCompiler.Compile`](https://fsttesla.github.io/MuLang/api/MuLang.Compiler.MuLangCompiler.html). Compilation now produces portable IR through `CompilationResult.Program`; .NET hosts must explicitly call [`DotNetExporter.Export`](https://fsttesla.github.io/MuLang/api/MuLang.Exporters.DotNet.DotNetExporter.html) instead of reading `CompilationResult.Delegate`.
+- **Binary, source:** Replaced the `MuLang` package with the separately referenceable `MuLang.Core`, `MuLang.IR`, `MuLang.Compiler`, `MuLang.Exporters.DotNet`, `MuLang.StandardLibrary`, and `MuLang.StandardLibrary.DotNet` packages. Existing .NET hosts must replace their `MuLang` reference with at least `MuLang.Compiler` and `MuLang.Exporters.DotNet`. See the [package architecture](https://fsttesla.github.io/MuLang/packages.html) for the complete dependency graph.
+- **Binary, source:** Replaced `MuLang.MuLangCompiler.CompileExpression` and `CompileProgram` with [`MuLang.Compiler.MuLangCompiler.Compile`](https://fsttesla.github.io/MuLang/api/MuLang.Compiler.MuLangCompiler.html). Compilation now produces portable IR through `CompilationResult.Program`; .NET hosts must explicitly call [`DotNetExporter.Export`](https://fsttesla.github.io/MuLang/api/MuLang.Exporters.DotNet.DotNetExporter.html) instead of reading `CompilationResult.Delegate`.
 
 ### New features
 
@@ -374,7 +394,7 @@ No consumer-visible changes.
 
 ### Breaking changes
 
-- Changed the numeric value of [`OpenObjectsFeature.Enabled`](https://fsttesla.github.io/MuLang/api/MuLang.Core.OpenObjectsFeature.html) from `1` to `2`.
+- **Behavioral:** Changed the numeric value of [`OpenObjectsFeature.Enabled`](https://fsttesla.github.io/MuLang/api/MuLang.Core.OpenObjectsFeature.html) from `1` to `2`. Previously compiled .NET callers retain the embedded old constant until recompiled.
 
 ### New features
 

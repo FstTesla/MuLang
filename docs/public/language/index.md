@@ -1,12 +1,14 @@
 # MuLang Language Specification
 
-This document is a draft specification for the first version of MuLang. It defines source syntax and semantics independently of any implementation or host platform.
+This document is a draft specification for MuLang language version 1.3. It defines source syntax and semantics independently of any implementation or host platform. Unless explicitly stated otherwise, the rules describe this version; differences in earlier versions are identified as compatibility variants.
+
+The [language changelog](changelog.md) describes the additions and incompatibilities between language versions, separately from package releases.
 
 The key words **MUST**, **MUST NOT**, **REQUIRED**, **SHOULD**, **SHOULD NOT**, and **MAY** are to be interpreted as normative requirements.
 
 ## Examples
 
-Unless stated otherwise, examples use program mode and the standard language-version-1.1 profile. An example consisting of a single expression uses expression mode.
+Unless stated otherwise, examples use program mode and the standard language-version-1.3 profile. An example consisting of a single expression uses expression mode. Examples explicitly targeting an older version use that version's syntax and standard profile unless a custom setting is stated.
 
 Text outside each code block identifies any required host declarations, expected result, compile-time diagnostic, or runtime error. Examples are informative; the surrounding rules remain normative.
 

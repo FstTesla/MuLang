@@ -6,17 +6,15 @@ User-defined functions are synchronous top-level program declarations. They are 
 
 User-defined functions are available only in program mode and only when enabled by the selected language profile.
 
-In language version 1.2, a program MAY begin with zero or more type declarations
-followed by zero or more function declarations. In language version 1.3,
-type and function declarations MAY be freely interleaved in this initial
-section. All declarations MUST precede every executable top-level statement;
+A program MAY begin with freely interleaved type and function declarations.
+All declarations MUST precede every executable top-level statement;
 once a statement appears, no further type or function declaration is permitted.
 
 Functions cannot be declared in expression mode, inside another function, or inside a statement block.
 
 Function signatures may use source-declared and inline object types. All valid
 source type declarations are completed before function signatures are bound,
-including types declared after a function in language version 1.3.
+including types declared after a function.
 
 When the feature is disabled, a function declaration or a call to a user-defined function is a compile-time error.
 
@@ -28,6 +26,49 @@ When the feature is disabled, a function declaration or a call to a user-defined
 > }
 > return double(21);
 > ```
+
+> A function signature may refer to a type declared later,
+> and another function may follow that type. This program returns `42`:
+>
+> ```text
+> func create(): Item {
+>     return { value = 42 };
+> }
+> type Item { value: int }
+> func read(item: Item): int {
+>     return item.value;
+> }
+> return read(create());
+> ```
+
+> This program is invalid because the semicolon after the type
+> body is a statement, so the function declaration follows a statement:
+>
+> ```text
+> type Item { value: int };
+> func read(item: Item): int {
+>     return item.value;
+> }
+> ```
+
+> Removing that semicolon does not permit declarations after other statements:
+>
+> ```text
+> type Item { value: int }
+> var item: Item = { value = 42 };
+> func read(item: Item): int {
+>     return item.value;
+> }
+> ```
+>
+> The function declaration remains invalid.
+
+> **Earlier versions**
+>
+> Language version 1.2 requires all type declarations to
+> precede functions and end with a semicolon. It therefore rejects interleaved
+> declarations. Language versions 1 and 1.1 do not support source type declarations;
+> functions still precede every statement.
 
 ## 7.2. Declarations and signatures
 

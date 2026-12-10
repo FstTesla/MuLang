@@ -141,6 +141,26 @@ Include only consumer-visible changes and classify them under these headings:
 - `New features` for backward-compatible capabilities, syntax, APIs, or supported scenarios;
 - `Fixes` for corrected defects or externally observable incorrect behavior.
 
+Prefix every breaking-change entry with one or more compatibility labels:
+
+- `Binary` for incompatible compiled .NET consumers or persisted compilation
+  artifacts, including textual MuIR wire contracts;
+- `Source` for MuLang or host integration source that requires edits to compile;
+- `Behavioral` for changed semantics, inference, diagnostics, defaults, or other
+  observable behavior of source that still compiles.
+
+Use cumulative labels, such as `- **Binary, source:** ...`, when an entry has
+multiple impacts. Split independent impacts when their migration steps differ.
+A changed optional argument default is behavioral, not by itself a binary
+signature change; compiled callers keep the old argument until recompiled.
+Do not classify an optional trailing parameter added to an existing signature
+as source-breaking merely because existing binaries require recompilation.
+Identify retained deprecations as `Source (deprecation)` and explain any
+warnings-as-errors impact rather than implying immediate API removal.
+Keep language-target changes distinct from implementation changes that also
+affect explicitly selected older targets. The public language history lives
+in `docs/public/language/changelog.md`; package release notes do not replace it.
+
 Omit tests, refactoring, formatting, internal implementation work, and build maintenance unless they change consumer-visible behavior. Do not invent changes or reconstruct history outside the requested diff.
 
 Insert each new section after the introductory text and before the most recent existing release section in the applicable file. If the file contains no release sections yet, append the new section after the introductory text.

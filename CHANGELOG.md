@@ -8,6 +8,25 @@ Changes are classified as:
 - new features;
 - fixes.
 
+Breaking entries use one or more compatibility labels:
+
+- **Binary**: existing compiled consumers or persisted compilation artifacts
+  cannot be reused without recompilation, regeneration, or migration. This
+  includes textual MuIR wire contracts as well as .NET binary contracts.
+- **Source**: previously valid MuLang or host integration source requires edits
+  to compile against the new contract.
+- **Behavioral**: source still compiles, but execution, inference, diagnostics,
+  defaults, or other observable contract behavior changes.
+
+Labels are cumulative. A changed optional argument default is behavioral, not
+by itself a binary-signature change; already compiled .NET callers retain the
+old embedded argument until recompiled. Deprecations retained for migration
+are explicitly identified and do not by themselves imply an immediate binary
+or source incompatibility.
+
+Language-version history is maintained separately in the
+[language changelog](https://fsttesla.github.io/MuLang/language/changelog.html).
+
 Each release section describes the final stable outcome since the preceding stable version. Intermediate prerelease changes that were superseded before the stable release are omitted.
 
 Each release heading identifies the stable version range covered by the section, from the preceding stable version to the released version.
@@ -33,11 +52,11 @@ Each release heading identifies the stable version range covered by the section,
 
 ### Breaking changes
 
-- Changed the default and latest language profile, environment builder, and standalone standard-library composition from MuLang 1.1 to 1.2. Hosts that require 1.1 behavior must now select it explicitly; `primitive`, `error`, and `type` are reserved by the new language version.
-- Changed the standard MuLang 1.2 [object-literal grammar](https://fsttesla.github.io/MuLang/language/08-expressions.html#84-object-literals) to declaration-oriented properties with independent optional and read-only capabilities. Hosts can select the legacy grammar as a migration mode.
-- Extended language-profile identity with object-literal syntax, exception handling, and user-defined types. Standard profile fingerprints change, so persisted compilation artifacts and caches produced by version 0.2 must be regenerated.
-- Changed canonical [MuIR](https://fsttesla.github.io/MuLang/ir/muir-format.html) output from format version 1 to version 2, with lifetime regions, exception regions, and diagnostic attributes. Custom MuIR consumers must support the new grammar; the reader continues accepting version 1 documents.
-- Changed the binary signatures of [`EnvironmentBuilder.Build`](https://fsttesla.github.io/MuLang/api/MuLang.Core.Environment.EnvironmentBuilder.html), the [`ObjectPropertySymbol`](https://fsttesla.github.io/MuLang/api/MuLang.Core.Types.ObjectPropertySymbol.html) constructor, and [`ObjectTypeGraphBuilder.AddProperty`](https://fsttesla.github.io/MuLang/api/MuLang.Core.Types.ObjectTypeGraphBuilder.html) to update the default language version and add read-only property support. Existing compiled clients must be recompiled.
+- **Source, behavioral:** Changed the default and latest language profile, environment builder, and standalone standard-library composition from MuLang 1.1 to 1.2. Hosts that require 1.1 behavior must now select it explicitly; `catch`, `error`, `finally`, `primitive`, `throw`, `type`, and `try` are reserved by the new language version. The optional default of [`EnvironmentBuilder.Build`](https://fsttesla.github.io/MuLang/api/MuLang.Core.Environment.EnvironmentBuilder.html) changes without changing its binary signature; recompile callers to pick up that default.
+- **Source, behavioral:** Changed the standard MuLang 1.2 [object-literal grammar](https://fsttesla.github.io/MuLang/language/08-expressions.html#84-object-literals) to declaration-oriented properties with independent optional and read-only capabilities. Hosts can select the legacy grammar as a migration mode.
+- **Binary:** Extended language-profile identity with object-literal syntax, exception handling, and user-defined types. Standard profile fingerprints change, so persisted compilation artifacts and caches produced by version 0.2 must be regenerated.
+- **Binary, behavioral:** Changed canonical [MuIR](https://fsttesla.github.io/MuLang/ir/muir-format.html) output from format version 1 to version 2, with lifetime regions, exception regions, and diagnostic attributes. Custom MuIR consumers must support the new grammar; the reader continues accepting version 1 documents.
+- **Binary:** Changed the binary signatures of the [`ObjectPropertySymbol`](https://fsttesla.github.io/MuLang/api/MuLang.Core.Types.ObjectPropertySymbol.html) constructor and [`ObjectTypeGraphBuilder.AddProperty`](https://fsttesla.github.io/MuLang/api/MuLang.Core.Types.ObjectTypeGraphBuilder.html) to add an optional read-only property argument. Existing compiled clients using those signatures must be recompiled; ordinary source calls remain valid.
 
 ### New features
 
@@ -52,12 +71,17 @@ Each release heading identifies the stable version range covered by the section,
 
 ### Breaking changes
 
-- Changed the default language version from version 1 to version 1.1 for compiler, lexer, parser, profile-builder, and environment-builder APIs. Hosts that require version 1 behavior must now select it explicitly.
-- Removed the public `LanguageProfile` constructor in favor of `LanguageProfileBuilder`. Standard profiles now enable constant folding, and profile and environment fingerprints also include constant-folding and array-mutability semantics; persisted IR produced by version 0.1 must be recompiled.
-- Changed [`is` and `as` checked-cast semantics](https://fsttesla.github.io/MuLang/language/05-assignability-and-conversions.html#58-explicit-checked-casts) to use identity-preserving runtime conformance. Checked casts no longer perform primitive-to-string, integer-to-float, or concrete numeric-kind conversions.
-- Reserved `infty` and `nan` in language version 1.1 and changed culture-independent formatting of IEEE 754 infinity and NaN to their MuLang source spellings.
-- Replaced `IrInstruction.Convert.IsChecked` with `IrInstruction.Convert.Kind` and `IrConversionKind`. Parameter slots are now explicitly read-only, and custom IR producers must use mutable locals for reassigned values.
-- Changed `DotNetExportResult` construction and deconstruction to use its result-returning `ExecutionDelegate`; the exception-based `Delegate` remains only as a derived compatibility view. The legacy `DotNetFunction`, matching runtime-context constructor, and string-based `MuLangRuntimeException` constructor are obsolete in favor of the context-aware provider and structured-error contracts.
+- **Source, behavioral:** Changed the default language version from version 1 to version 1.1 for compiler, lexer, parser, profile-builder, and environment-builder APIs. Hosts that require version 1 behavior must now select it explicitly.
+- **Binary, source:** Removed the public `LanguageProfile` constructor in favor of `LanguageProfileBuilder`.
+- **Source, behavioral:** Standard profiles now enable constant folding. Required constant expressions that previously failed at runtime may now fail compilation; disable constant folding to retain runtime evaluation.
+- **Binary:** Profile and environment fingerprints now include constant-folding and array-mutability semantics; persisted IR produced by version 0.1 must be recompiled.
+- **Source, behavioral:** Changed [`is` and `as` checked-cast semantics](https://fsttesla.github.io/MuLang/language/05-assignability-and-conversions.html#58-explicit-checked-casts) to use identity-preserving runtime conformance. Checked casts no longer perform primitive-to-string, integer-to-float, or concrete numeric-kind conversions.
+- **Source:** Reserved `infty` and `nan` in language version 1.1.
+- **Behavioral:** Changed culture-independent formatting of IEEE 754 infinity and NaN to their MuLang source spellings.
+- **Binary, source:** Replaced `IrInstruction.Convert.IsChecked` with `IrInstruction.Convert.Kind` and `IrConversionKind`.
+- **Behavioral:** Parameter slots are now explicitly read-only, and custom IR producers must use mutable locals for reassigned values.
+- **Binary, source, behavioral:** Changed `DotNetExportResult` construction and deconstruction to use its result-returning `ExecutionDelegate`; the exception-based `Delegate` remains only as a derived compatibility view.
+- **Source (deprecation):** The legacy `DotNetFunction`, matching runtime-context constructor, and string-based `MuLangRuntimeException` constructor remain available but are obsolete in favor of the context-aware provider and structured-error contracts. Obsolete-use diagnostics may affect hosts treating warnings as errors.
 
 ### New features
 

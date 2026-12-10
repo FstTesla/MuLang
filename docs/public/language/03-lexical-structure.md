@@ -28,52 +28,52 @@ An identifier that exactly matches a reserved keyword cannot be used as an ident
 
 ## 3.4. Reserved keywords
 
-Language version 1 reserves:
+The reserved keywords are:
 
 - `as`
 - `bool`
 - `break`
+- `catch`
 - `continue`
 - `else`
+- `error`
 - `false`
+- `finally`
 - `float`
-- `func`
 - `for`
+- `func`
 - `has`
 - `if`
+- `infty`
 - `int`
 - `is`
+- `nan`
 - `null`
 - `number`
 - `object`
+- `primitive`
 - `return`
 - `string`
+- `throw`
 - `true`
+- `try`
+- `type`
 - `unknown`
 - `var`
 - `void`
 - `while`
 
-Language version 1.1 additionally reserves:
-
-- `infty`
-- `nan`
-
-Language version 1.2 additionally reserves:
-
-- `catch`
-- `error`
-- `finally`
-- `primitive`
-- `throw`
-- `type`
-- `try`
-
-When compiling an earlier language version, each identifier occurrence whose spelling becomes reserved in a later supported version produces a warning while remaining an identifier.
-
 Host-defined function, global, type, and parameter names MUST NOT use reserved
-keywords in the language version targeted by the environment. A schema targeting
-an earlier version may continue using a spelling that becomes reserved later.
+keywords in the language version targeted by the environment.
+
+> **Earlier versions**
+>
+> Language versions 1 and 1.1 treat `catch`, `error`,
+> `finally`, `primitive`, `throw`, `try`, and `type` as identifiers. Version 1
+> also treats `infty` and `nan` as identifiers. Each source identifier occurrence
+> whose spelling is reserved in a later supported version produces a migration
+> warning while remaining an identifier. A host schema targeting an earlier
+> version may continue using those names.
 
 ## 3.5. Boolean literals
 
@@ -87,15 +87,15 @@ The null literal is `null`.
 
 ## 3.7. Integer literals
 
-Language version 1 recognizes integer literals as non-empty sequences of decimal digits without a decimal separator or exponent.
+A decimal integer literal is a non-empty sequence of decimal digits without a decimal separator or exponent.
 
-Language version 1.1 additionally recognizes integer literals with the following case-insensitive prefixes:
+Prefixed integer literals use the following case-insensitive prefixes:
 
 - `0b` for base 2, followed by one or more digits from `0` through `1`;
 - `0o` for base 8, followed by one or more digits from `0` through `7`;
 - `0x` for base 16, followed by one or more digits from `0` through `9`, `a` through `f`, or `A` through `F`.
 
-A prefix and its following alphanumeric sequence form one integer-literal token. A missing digit or a character outside the selected base is a lexical error. Language version 1 reports the complete prefixed token as unavailable syntax.
+A prefix and its following alphanumeric sequence form one integer-literal token. A missing digit or a character outside the selected base is a lexical error.
 
 Digit separators and non-decimal float literals are not supported.
 
@@ -123,6 +123,11 @@ The complete signed value MUST be representable as a signed 64-bit integer. A va
 > 0x8000000000000000
 > ```
 
+> **Earlier versions**
+>
+> Language version 1 accepts only decimal integer literals
+> and reports a complete prefixed token as unavailable syntax.
+
 ## 3.8. Float literals
 
 A finite float literal consists of a numeric portion containing a decimal separator, an exponent, or both. In a position where a literal is permitted, an immediately preceding `+` or `-` token is part of the signed literal.
@@ -131,7 +136,7 @@ Float literals use `.` as the decimal separator and are independent of host cult
 
 The complete finite value MUST be representable as a finite IEEE 754 binary64 value. A numeric portion that overflows to infinity is a compile-time error.
 
-Language version 1.1 additionally provides the `infty` and `nan` keyword literals for positive infinity and NaN. An immediately preceding `+` or `-` token is part of the literal under the same conditions as for finite numeric literals. `-infty` denotes negative infinity. Both signed forms of `nan` denote NaN without preserving a distinct sign.
+The keyword literals `infty` and `nan` denote positive infinity and NaN. An immediately preceding `+` or `-` token is part of the literal under the same conditions as for finite numeric literals. `-infty` denotes negative infinity. Both signed forms of `nan` denote NaN without preserving a distinct sign.
 
 Float values and operations use IEEE 754 binary64 semantics.
 
@@ -143,6 +148,11 @@ Float values and operations use IEEE 754 binary64 semantics.
 > -infty
 > nan
 > ```
+
+> **Earlier versions**
+>
+> Language version 1 treats `infty` and `nan` as
+> identifiers, not floating-point literals.
 
 ## 3.9. String literals
 
@@ -173,9 +183,9 @@ String values are sequences of Unicode scalar values and are compared ordinally.
 
 ## 3.10. Read-only tokens
 
-Language version 1.1 recognizes `$` as the read-only local-declaration modifier and as a postfix type-capability token. It recognizes `$[` as the single opening token of a read-only array literal.
-
-Language version 1.2 also uses `$` as the read-only object-property modifier.
+`$` is the read-only local-declaration modifier, the read-only object-property
+modifier, and a postfix type-capability token. `$[` is the single opening token
+of a read-only array literal.
 
 `$[` is one token and MUST NOT be split into `$` followed by `[`.
 
@@ -183,10 +193,14 @@ Language version 1.2 also uses `$` as the read-only object-property modifier.
 object-literal grammar determines whether that sequence is an optional legacy
 initializer marker or an optional modifier followed by a type annotation.
 
-Language version 1 rejects both token forms as unavailable in that version.
-
-> For example, language version 1.1 recognizes a read-only array type and literal in:
+> For example, this declaration uses a read-only array type and literal:
 >
 > ```text
 > var values: int[]$ = $[1, 2, 3];
 > ```
+
+> **Earlier versions**
+>
+> Language version 1 rejects `$` and `$[` as unavailable
+> syntax. Version 1.1 supports read-only locals and array syntax, but not the
+> read-only object-property modifier.

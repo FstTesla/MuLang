@@ -22,38 +22,40 @@ A language profile selects:
 
 Unknown settings and unsupported language versions MUST be rejected. A setting whose prerequisite is disabled remains dormant rather than making the profile invalid.
 
-The standard profile for language version 1 enables user-defined functions,
-recursion, both loop kinds, calls to host-provided functions, open objects,
-every mutation kind, explicit loop-control levels, trailing commas, and
-compile-time constant evaluation. It disables user-defined object types, uses
-strict Boolean conditions, and prohibits variable shadowing.
+The standard profile enables user-defined functions, user-defined object
+types, source-level exception handling, recursion, both loop kinds, calls to
+host-provided functions, open objects, every mutation kind, explicit
+loop-control levels, trailing commas, and compile-time constant evaluation.
+It selects the full object-literal property grammar, uses strict Boolean
+conditions, and prohibits variable shadowing.
 
-The standard profile for language version 1.1 has the same settings and adds read-only array types and literals, binary, octal, and hexadecimal integer literals, and the `infty` and `nan` float literals. These additions are determined by the language version and are not independently configurable.
-
-The standard profile for language version 1.2 enables user-defined object
-types and source-level exception handling, and adds the `primitive` abstract
-type and full object-literal property grammar.
-
-The standard profile for language version 1.3 preserves those feature settings,
-ends type declarations at their closing brace,
-and permits interleaved top-level type and function declarations before
-statements. These syntax rules depend on the language version, not additional
-feature flags. A following semicolon is an ordinary empty statement with the
-usual warning and begins the statement section. Nested declarations remain
-unsupported.
+Declaration ordering and terminators, reserved keywords, literal forms, and
+the availability of intrinsic types are determined by the language version,
+not additional feature flags. The relevant syntax and type rules are defined
+in the preceding sections.
 
 `LanguageProfiles.Latest`, the default profile builder, the default environment
 builder, standalone standard-library composition, and editor defaults select
 version 1.3. Hosts targeting an earlier version MUST select matching explicit
 environment and profile versions.
 
-Language version 1 rejects `$`, `$[`, and prefixed integer literals and treats `infty` and `nan` as identifiers.
-
-Language versions 1 and 1.1 treat `catch`, `finally`, `primitive`, `throw`,
-`type`, and `try` as identifiers and warn that the spellings become reserved
-in version 1.2.
-
-> For example, this expression is valid in the standard language-version-1.1 profile and rejected as an unavailable feature in language version 1:
+> **Earlier versions**
+>
+> Earlier standard profiles differ as follows; settings
+> not listed retain the standard values described above.
+>
+> | Version | Differences from the current standard profile and language rules |
+> |---|---|
+> | 1.2 | Type declarations require `;` and precede every function declaration. |
+> | 1.1 | Source-declared and inline object types and exception handling are unavailable; their settings are disabled. The object-literal grammar is `Legacy`, and `primitive` and `error` are unavailable. |
+> | 1 | The same restrictions as version 1.1, with no read-only syntax, prefixed integer literals, or `infty` and `nan` literals. |
+>
+> Earlier targets retain the identifier spellings specified in
+> [Section 3.4](03-lexical-structure.md#34-reserved-keywords), with migration
+> warnings where a later supported target reserves them.
+>
+> For example, this expression is valid in the standard profile but rejected
+> as unavailable syntax in language version 1:
 >
 > ```text
 > $[1, 2]
@@ -247,26 +249,26 @@ All standard language profiles enable compile-time constant evaluation.
 
 ## 14.10. Object literal syntax
 
-`ObjectLiteralSyntax.Legacy` selects the initializer-only `:` and `?:` grammar.
-`ObjectLiteralSyntax.Full` selects the language-version-1.2 declaration grammar
-with `$`, `?`, explicit types, and `=` initializers.
-
-The setting is dormant before language version 1.2, where parsing always uses
-the legacy grammar. The standard profiles for versions 1 and 1.1 use `Legacy`;
-the standard version-1.2 profile uses `Full`. Legacy mode is a migration option,
-not the standard version-1.2 grammar.
+`ObjectLiteralSyntax.Full` selects the declaration grammar with `$`, `?`,
+explicit types, and `=` initializers. The standard profile selects `Full`.
+`ObjectLiteralSyntax.Legacy` selects the initializer-only `:` and `?:` grammar
+as an optional migration mode.
 
 The configured value contributes to the language-profile fingerprint even while
 dormant. Syntax from the unselected mode produces a targeted diagnostic.
 
+> **Earlier versions**
+>
+> Language versions 1 and 1.1 always use the legacy grammar;
+> the setting is dormant and their standard profiles select `Legacy`.
+
 ## 14.11. Exception handling
 
 The exception-handling setting controls protected statements, explicit
-throwing, and rethrow. It is dormant before language version 1.2 because those
-versions do not define the syntax.
+throwing, and rethrow.
 
-The standard version-1.2 profile enables exception handling. A customized
-version-1.2 profile may disable it while retaining the built-in `error` type,
+The standard profile enables exception handling. A customized
+profile may disable it while retaining the built-in `error` type,
 which remains available for host values and portable IR contracts.
 
 > Given host functions `update(): void` and `recover(): void`, this statement is
@@ -289,14 +291,18 @@ which remains available for host values and portable IR contracts.
 > var failure: error = currentFailure;
 > ```
 
+> **Earlier versions**
+>
+> Language versions 1 and 1.1 do not define exception-handling
+> syntax or the `error` type. The setting is dormant and their standard profiles
+> disable it.
+
 ## 14.12. User-defined object types
 
 `UserDefinedTypesFeature` controls top-level object type declarations and
-inline object type bodies together. The setting is effective in language
-version 1.2 and dormant in earlier versions, where `type` remains an identifier
-and object bodies are not primary type syntax.
+inline object type bodies together.
 
-The standard version-1.2 profile enables the feature. A customized profile may
+The standard profile enables the feature. A customized profile may
 disable it; declarations and inline bodies still parse and each occurrence
 produces a targeted feature diagnostic rather than unrelated syntax errors.
 Open source and inline types additionally require the open-objects setting.
@@ -307,9 +313,15 @@ including while dormant.
 > With the feature enabled, this declaration and inline annotation are valid:
 >
 > ```text
-> type Named { value: int };
+> type Named { value: int }
 > var value: { value: int } = { value: int = 1 };
 > ```
+
+> **Earlier versions**
+>
+> Language versions 1 and 1.1 do not define source object
+> types or inline object type bodies; `type` remains an identifier. The setting
+> is dormant and their standard profiles disable it.
 
 ## 14.13. Feature diagnostics
 

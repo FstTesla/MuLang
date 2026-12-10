@@ -52,12 +52,12 @@ See the [examples](https://github.com/FstTesla/MuLang/blob/main/docs/public/exam
 ## Documentation
 
 - [Documentation site](https://fsttesla.github.io/MuLang/)
-- [Language specification](https://github.com/FstTesla/MuLang/blob/main/docs/public/language/index.md)
-- [Portable intermediate representation](https://github.com/FstTesla/MuLang/blob/main/docs/public/ir/portable-intermediate-representation.md)
-- [MuIR serialization format](https://github.com/FstTesla/MuLang/blob/main/docs/public/ir/muir-format.md)
 - [Examples](https://github.com/FstTesla/MuLang/blob/main/docs/public/examples.md)
 - [Packages and architecture](https://fsttesla.github.io/MuLang/packages.html)
+- [Language specification](https://github.com/FstTesla/MuLang/blob/main/docs/public/language/index.md)
 - [Standard library](https://fsttesla.github.io/MuLang/standard-library/)
+- [Portable intermediate representation](https://github.com/FstTesla/MuLang/blob/main/docs/public/ir/portable-intermediate-representation.md)
+- [MuIR serialization format](https://github.com/FstTesla/MuLang/blob/main/docs/public/ir/muir-format.md)
 - [Stable changelog](https://github.com/FstTesla/MuLang/blob/main/CHANGELOG.md)
 - [Detailed changelog](https://github.com/FstTesla/MuLang/blob/main/CHANGELOG.detailed.md)
 

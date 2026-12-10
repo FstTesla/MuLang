@@ -4,13 +4,13 @@
   href: examples.md
 - name: 📦 Packages
   href: packages.md
-- name: 🛠️ Editor support
-  href: editor-support/
-- name: 📚 Standard library
-  href: standard-library/
 - name: 🧭 Language
   href: language/
-- name: ⚙️ Intermediate representation
-  href: ir/
+- name: 📚 Standard library
+  href: standard-library/
+- name: 🛠️ Editor support
+  href: editor-support/
 - name: 🧩 API reference
   href: /MuLang/api/MuLang.Compiler.html
+- name: ⚙️ Intermediate representation
+  href: ir/
