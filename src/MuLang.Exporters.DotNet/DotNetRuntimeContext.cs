@@ -22,8 +22,8 @@ public sealed class DotNetRuntimeContext
         IReadOnlyDictionary<string, DotNetProviderFunction> functions,
         long? executionBudget,
         int maximumTraversalDepth,
-        CancellationToken cancellationToken,
-        int maximumUserFunctionCallDepth
+        int maximumUserFunctionCallDepth,
+        CancellationToken cancellationToken
     )
     {
         if (environment is null)
@@ -97,8 +97,8 @@ public sealed class DotNetRuntimeContext
             FreezeFunctions(functions),
             executionBudget,
             maximumTraversalDepth,
-            cancellationToken,
-            maximumUserFunctionCallDepth
+            maximumUserFunctionCallDepth,
+            cancellationToken
         );
     }
 

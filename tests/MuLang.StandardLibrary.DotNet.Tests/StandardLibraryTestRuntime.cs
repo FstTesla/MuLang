@@ -18,8 +18,8 @@ internal static class StandardLibraryTestRuntime
         StandardLibraryModule module,
         string name,
         IReadOnlyList<object?> arguments,
-        CancellationToken cancellationToken = default,
-        DotNetStandardLibrary? standardLibrary = null
+        DotNetStandardLibrary? standardLibrary = null,
+        CancellationToken cancellationToken = default
     )
     {
         StandardLibraryFunction function = module.Functions.Single(

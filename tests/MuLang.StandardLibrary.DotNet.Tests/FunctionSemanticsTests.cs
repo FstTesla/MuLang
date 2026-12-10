@@ -268,7 +268,7 @@ public sealed class FunctionSemanticsTests
                 "stringLength",
                 [ "value" ],
                 // ReSharper disable once AccessToDisposedClosure
-                source.Token
+                cancellationToken: source.Token
             )
         )!;
 
