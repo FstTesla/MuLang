@@ -28,7 +28,10 @@ parameter-list
     = parameter ("," parameter)* ;
 
 parameter
-    = identifier ":" type ;
+    = identifier binding-modifier? ":" type ;
+
+binding-modifier
+    = "%" | "$" ;
 
 function-return-type
     = type
@@ -54,7 +57,7 @@ block
     = "{" statement* "}" ;
 
 variable-declaration
-    = "var" identifier "$"?
+    = "var" identifier binding-modifier?
       (":" type ("=" expression)?
       | "=" expression) ;
 
@@ -147,7 +150,7 @@ object-type-property-list
     = object-type-property ("," object-type-property)* ","? ;
 
 object-type-property
-    = (identifier | string-literal) "$"? "?"? ":" type ;
+    = (identifier | string-literal) binding-modifier? "?"? ":" type ;
 
 array-suffix
     = "[]" ;
@@ -178,7 +181,7 @@ property-initializer-list
 
 property-initializer
     = (identifier | string-literal)
-      "$"? "?"?
+      binding-modifier? "?"?
       (":" type)?
       ("=" expression)? ;
 ```
@@ -188,13 +191,17 @@ Expression grammar is defined by the precedence table rather than expanded in th
 The property modifier order is fixed. Required properties and every property
 without an explicit type require an initializer. Profiles selecting
 `ObjectLiteralSyntax.Legacy` instead use
-`(identifier | string-literal) (":" | "?" ":") expression`.
+`(identifier | string-literal) (":" | "?" ":") expression`; neither `%` nor
+`$` is permitted in Legacy literal properties. Catch variables accept no
+binding modifier. `%` in expressions remains the remainder operator.
 
 > **Earlier versions**
 >
 > Language version 1.2 requires `program-root` to contain
 > all type declarations before all function declarations, then statements, and
 > requires a `";"` after the object body of every `type-declaration`. Language
+> versions 1, 1.1, and 1.2 reject `%` declaration modifiers and both parameter
+> modifiers. Their local-default setting is dormant. Language
 > versions 1 and 1.1 do not define source type declarations, inline object types,
 > `primitive`, `error`, or exception-handling syntax and always use legacy object
 > literals. They treat `catch`, `error`, `finally`, `primitive`, `throw`, `try`,

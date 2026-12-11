@@ -68,7 +68,10 @@ The variable is not in scope within its own initializer.
 
 A declaration without an initializer MUST have an explicit type annotation and is subject to definite-assignment analysis.
 
-A declaration name followed by `$` introduces a read-only local as defined in [Section 6.1](06-variables-and-scope.md#61-local-variables).
+A declaration name followed by `%` explicitly introduces a mutable local;
+`$` explicitly introduces a read-only local. Without a modifier, the
+local-default profile setting applies, as defined in
+[Section 6.1](06-variables-and-scope.md#61-local-variables).
 
 A local variable declaration cannot be used directly as the embedded statement of an `if`, `while`, or `for`. It MUST be enclosed in a block.
 
@@ -87,6 +90,8 @@ Assignment is a statement and does not produce a value.
 Valid assignment targets are:
 
 - a mutable local variable;
+- an explicitly mutable user-function parameter;
+- a host-declared mutable global;
 - a read-only local variable that is not already assigned on any incoming control-flow path and whose assignment cannot reach a loop back-edge that retains the same variable instance;
 - a known or dynamic object property;
 - an array element.
@@ -100,7 +105,9 @@ An element accessed through a read-only array type is not an assignment target, 
 A statically known read-only object property is not an assignment target,
 including an absent read-only optional property.
 
-Global bindings cannot be assigned.
+Read-only parameters and globals cannot be assigned. Parameter rebinding
+affects only the callee; global rebinding is shared within the current
+execution. Neither requires an object/array mutation feature flag.
 
 The assigned value MUST be statically assignable to the target type.
 
@@ -316,7 +323,8 @@ supported.
 > ```
 
 The catch parameter is optional. When present, it is a read-only local with
-type `error` and is in scope only within the handler.
+type `error` and is in scope only within the handler. Neither `%` nor `$` is
+permitted on its declaration, independently of the local-default setting.
 
 > Given a host function `update(): void`, this handler intentionally ignores
 > the error value:

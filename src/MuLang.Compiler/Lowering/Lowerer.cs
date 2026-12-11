@@ -164,7 +164,8 @@ internal sealed class Lowerer
         {
             int slot = builder.CreateSlot(
                 IrSlotKind.Parameter,
-                parameter.Type
+                parameter.Type,
+                parameter.IsMutable ? IrSlotMutability.Mutable : IrSlotMutability.ReadOnly
             );
             parameterSlots.Add(parameter, slot);
             attributeBuilder.AddSlot(
@@ -459,6 +460,20 @@ internal sealed class Lowerer
     {
         switch (assignment.Target)
         {
+            case BoundExpression.Parameter parameter:
+            {
+                int value = LowerExpression(assignment.Value);
+                builder.Emit(new IrInstruction.Copy(assignment.Span, GetParameterSlot(parameter.Symbol), value));
+                break;
+            }
+
+            case BoundExpression.Global global:
+            {
+                int value = LowerExpression(assignment.Value);
+                builder.Emit(new IrInstruction.StoreGlobal(assignment.Span, global.Symbol.Id, value));
+                break;
+            }
+
             case BoundExpression.Local local:
             {
                 int value = LowerExpression(assignment.Value);

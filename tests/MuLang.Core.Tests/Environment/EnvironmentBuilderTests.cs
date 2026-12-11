@@ -6,6 +6,32 @@ namespace MuLang.Core.Tests.Environment;
 
 public sealed class EnvironmentBuilderTests
 {
+    [TestCase(LanguageVersion.Version1)]
+    [TestCase(LanguageVersion.Version1_1)]
+    [TestCase(LanguageVersion.Version1_2)]
+    public void RejectsMutableGlobalsBeforeVersionOneThree(LanguageVersion version)
+    {
+        Assert.That(
+            () => new EnvironmentBuilder()
+                .AddGlobal("host.value", "value", TypeSymbols.Int, isMutable: true)
+                .Build(version),
+            Throws.InvalidOperationException.With.Message.Contains("1.3")
+        );
+    }
+
+    [Test]
+    public void GlobalCapabilityChangesEnvironmentFingerprint()
+    {
+        EnvironmentSchema readOnly = new EnvironmentBuilder()
+            .AddGlobal("host.value", "value", TypeSymbols.Int)
+            .Build();
+        EnvironmentSchema mutable = new EnvironmentBuilder()
+            .AddGlobal("host.value", "value", TypeSymbols.Int, isMutable: true)
+            .Build();
+
+        Assert.That(mutable.Fingerprint, Is.Not.EqualTo(readOnly.Fingerprint));
+    }
+
     [Test]
     public void UsesLatestLanguageVersionByDefault()
     {

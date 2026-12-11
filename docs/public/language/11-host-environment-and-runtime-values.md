@@ -8,6 +8,11 @@ The host supplies an immutable static environment containing:
 - function declarations;
 - structured object declarations.
 
+Each global declaration specifies a stable provider identifier, a source name,
+a type, and binding mutability. Read-only is the default (`IsMutable = false`).
+An environment containing any mutable global MUST be rejected for language
+versions before 1.3, even if the program never uses that global.
+
 Every structured object type referenced directly or indirectly by a global, function parameter, function return type, array element, nullable type, or structured property MUST be registered in the static environment. Every reference to the same stable type identifier MUST resolve to the same declaration.
 
 Structured object declarations MAY be self-recursive or mutually recursive. The complete declaration graph MUST be available before compilation begins, and no partially defined declaration is observable.
@@ -85,6 +90,66 @@ A provider-reported application failure is distinct from an unexpected
 exception thrown by the provider implementation. The former is a catchable
 `Application` error; the latter is an uncatchable `Provider` error.
 
+### 11.2.1. Execution lifetime and initialization
+
+One `DotNetRuntimeContext` serves one independent outermost execution.
+Before any source code or source-triggered provider call runs, the runtime
+MUST validate the presence and recursive type conformance of every declared
+initial global, including unused declarations. This work consumes the
+applicable cancellation, budget, and traversal limits; hosts MUST account for
+its cost even for a program that never reads globals. Globals are initially
+assigned bindings, not uninitialized local slots.
+
+All functions within that execution share its global binding state.
+Synchronous provider reentry on the active context is part of the same
+execution and shares globals, budget, cancellation, and user-function
+call-depth accounting. It MUST NOT repeat initialization or reset accounting.
+Only active synchronous provider reentry is supported; an unrelated or
+concurrent invocation is not reentry.
+
+The outermost exit completes the context on success or failure, including
+cancellation and provider failures. A later independent execution MUST use a
+fresh context. Reusing a completed context, concurrent entry, or improper
+reentry produces the uncatchable `RuntimeContract` error `MUL6019`
+(`DotNetRuntimeErrorCodes.InvalidExecutionContext`).
+The result-returning and exception-based delegates enforce the same lifecycle.
+
+An invocation context created directly for a standalone provider or
+standard-library call is scoped to that invocation, not an exemption from
+ownership or accounting rules. It cannot be used after disposal or completion
+to continue an execution.
+
+### 11.2.2. Value ownership and isolation
+
+The host and providers MUST supply independent mutable value graphs for
+distinct executions. This includes initial globals, values reachable through
+adapters, provider results, and mutable values introduced through application
+error data or causes. A fresh wrapper around shared mutable backing storage
+does not satisfy this requirement. Providers MUST NOT retain execution-owned
+mutable values for reuse in another execution; retaining and returning them
+within the same execution is permitted.
+
+The runtime does not clone values, discover external sharing, or maintain an
+ownership registry. Aliases, cycles, adapter identity, return-of-argument, and
+repeated returns of the same object within an execution are preserved. No
+fresh allocation per provider call is required. Genuinely immutable values
+may be shared only when they cannot expose reachable shared mutable state;
+a read-only binding or shallow read-only view is not sufficient.
+
+Binding writes are not propagated to host input collections. The host MUST
+also ensure that object and array adapters cannot mutate backing data shared
+with another execution or unrelated host inputs. Completed writes are not
+automatically rolled back on application errors.
+
+This is a trusted embedding contract, not a sandbox against incorrect or
+malicious providers. Runtime type/capability validation, cancellation,
+budgeting, invocation lifetime, and error reporting remain enforced.
+Providers remain responsible for their external side effects.
+
+These lifetime, initialization, and ownership rules apply uniformly to every
+supported language version; only permission to declare mutable globals is
+specific to 1.3.
+
 ## 11.3. Environment compatibility
 
 An executable result MUST be associated with the static environment against which it was compiled.
@@ -93,8 +158,16 @@ Execution MUST be rejected when declarations that can affect compilation are inc
 
 Mutable and read-only array types and object-property capabilities are distinct
 for compatibility purposes.
+Global binding mutability is also identity-bearing.
 The language version and the presence of `primitive` in any recursively
 referenced type also contribute to compatibility.
+
+Adding global mutability and the local-default profile setting changes the
+uniform environment/profile fingerprint representation for all supported
+language versions, including explicit older targets with unchanged language
+semantics. Hosts MUST invalidate affected caches and regenerate persisted
+compilation artifacts produced by earlier packages. Reading an old MuIR file
+does not migrate its embedded fingerprints.
 
 > For example, an executable compiled against a global `values: int[]` cannot be executed with an environment that redeclares the global as `values: int[]$`.
 

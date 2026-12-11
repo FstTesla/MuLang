@@ -92,6 +92,15 @@ statement section, so no further type or function declaration may follow.
 Select `1.2` explicitly for the previous type-first order and required type
 declaration semicolons. Nested declarations remain unsupported.
 
+Starting with `0.5.0-alpha.3`, a profile object can set
+`defaultLocalsMutability` to `mutable` (the standard default) or `readOnly`.
+This selects the default for unmodified top-level, block, and `for` locals
+only. In 1.3, explicit `%` and `$` override it regardless of the setting.
+Parameters remain read-only by default, catch variables always remain
+read-only, and property, array, and global capabilities are unaffected.
+The setting is accepted but dormant before 1.3, retaining earlier syntax and
+defaults; it still contributes to the profile fingerprint.
+
 The [JSON Schema](../../schemas/mulang.config.schema.json) lists all available
 settings and accepted values. See the
 [language profiles specification](../language/14-language-profiles.md) for
@@ -112,7 +121,14 @@ Each property declaration requires string `name` and a `type` reference.
 `isOptional` and `isReadOnly` are optional Booleans that default to `false`.
 
 A global declaration requires string `id`, string `name`, and a `type`
-reference. A provider-function declaration requires string `id`, string
+reference. Its optional Boolean `isMutable` defaults to `false`. Setting it to
+`true` permits rebinding in 1.3 independently of local defaults and mutation
+flags. It does not change object or array content capabilities. Any mutable
+global makes a configuration targeting 1, 1.1, or 1.2 invalid even when unused;
+the language server reports `MULCFG002` and retains the last valid
+configuration. Runtime initial values are supplied by the host, not this file.
+
+A provider-function declaration requires string `id`, string
 `name`, and a `returnType` reference. Its optional `parameters` array defaults
 to empty. Each parameter requires string `name` and a `type` reference.
 

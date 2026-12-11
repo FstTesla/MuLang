@@ -1,1 +1,16 @@
 #nullable enable
+MuLang.IR.IrInstruction.StoreGlobal
+MuLang.IR.IrInstruction.StoreGlobal.Deconstruct(out MuLang.Core.Text.TextSpan Span, out string! GlobalId, out int Source) -> void
+MuLang.IR.IrInstruction.StoreGlobal.Equals(MuLang.IR.IrInstruction.StoreGlobal? other) -> bool
+MuLang.IR.IrInstruction.StoreGlobal.GlobalId.get -> string!
+MuLang.IR.IrInstruction.StoreGlobal.GlobalId.init -> void
+MuLang.IR.IrInstruction.StoreGlobal.Source.get -> int
+MuLang.IR.IrInstruction.StoreGlobal.Source.init -> void
+MuLang.IR.IrInstruction.StoreGlobal.StoreGlobal(MuLang.Core.Text.TextSpan Span, string! GlobalId, int Source) -> void
+override MuLang.IR.IrInstruction.StoreGlobal.<Clone>$() -> MuLang.IR.IrInstruction.StoreGlobal!
+override MuLang.IR.IrInstruction.StoreGlobal.Equals(object? obj) -> bool
+override MuLang.IR.IrInstruction.StoreGlobal.GetHashCode() -> int
+override MuLang.IR.IrInstruction.StoreGlobal.ToString() -> string!
+override sealed MuLang.IR.IrInstruction.StoreGlobal.Equals(MuLang.IR.IrInstruction? other) -> bool
+static MuLang.IR.IrInstruction.StoreGlobal.operator !=(MuLang.IR.IrInstruction.StoreGlobal? left, MuLang.IR.IrInstruction.StoreGlobal? right) -> bool
+static MuLang.IR.IrInstruction.StoreGlobal.operator ==(MuLang.IR.IrInstruction.StoreGlobal? left, MuLang.IR.IrInstruction.StoreGlobal? right) -> bool

@@ -49,6 +49,19 @@ public static class IrValidator
 
         ICollection<Diagnostic> diagnostics = [ ];
 
+        if (
+            environment.LanguageVersion < LanguageVersion.Version1_3 &&
+            environment.Globals.Any(static global => global.IsMutable)
+        )
+        {
+            Report(
+                diagnostics,
+                IrDiagnosticCodes.EnvironmentMismatch,
+                default,
+                "Mutable globals require MuLang 1.3 or later."
+            );
+        }
+
         if (!Enum.IsDefined(program.CompilationMode))
         {
             Report(
@@ -331,7 +344,7 @@ public static class IrValidator
                 lifetimeRegionsById,
                 diagnostics
             );
-        ValidateSlots(functionProgram, lifetimeRegionsById, diagnostics);
+        ValidateSlots(functionProgram, environment, lifetimeRegionsById, diagnostics);
 
         if (!blocksById.ContainsKey(functionProgram.EntryBlock))
         {
@@ -468,6 +481,7 @@ public static class IrValidator
 
     private static void ValidateSlots(
         IrProgram program,
+        EnvironmentSchema environment,
         IReadOnlyDictionary<int, IrLifetimeRegion> lifetimeRegionsById,
         ICollection<Diagnostic> diagnostics
     )
@@ -507,13 +521,16 @@ public static class IrValidator
             }
             else if (slot.Kind == IrSlotKind.Parameter)
             {
-                if (slot.Mutability != IrSlotMutability.ReadOnly)
+                if (
+                    slot.Mutability != IrSlotMutability.ReadOnly &&
+                    environment.LanguageVersion < LanguageVersion.Version1_3
+                )
                 {
                     Report(
                         diagnostics,
                         IrDiagnosticCodes.InvalidSlot,
                         default,
-                        $"IR parameter slot {slot.Id} must be read-only."
+                        $"IR parameter slot {slot.Id} must be read-only before MuLang 1.3."
                     );
                 }
             }
@@ -1469,6 +1486,42 @@ public static class IrValidator
                 ValidateSlotType(
                     program,
                     global.Destination,
+                    symbol.Type,
+                    global.Span,
+                    diagnostics
+                );
+                break;
+            }
+
+            case IrInstruction.StoreGlobal global:
+            {
+                if (!environment.TryGetGlobalById(global.GlobalId, out GlobalSymbol? symbol))
+                {
+                    Report(
+                        diagnostics,
+                        IrDiagnosticCodes.UndefinedProviderSymbol,
+                        global.Span,
+                        $"Global '{global.GlobalId}' is not declared."
+                    );
+                    break;
+                }
+
+                if (
+                    !symbol.IsMutable ||
+                    environment.LanguageVersion < LanguageVersion.Version1_3
+                )
+                {
+                    Report(
+                        diagnostics,
+                        IrDiagnosticCodes.InvalidStructure,
+                        global.Span,
+                        $"Global '{global.GlobalId}' cannot be rebound."
+                    );
+                }
+
+                ValidateSlotType(
+                    program,
+                    global.Source,
                     symbol.Type,
                     global.Span,
                     diagnostics
@@ -2986,6 +3039,7 @@ public static class IrValidator
         return instruction switch
         {
             IrInstruction.Copy copy => [ copy.Source ],
+            IrInstruction.StoreGlobal global => [ global.Source ],
             IrInstruction.Unary unary => [ unary.Operand ],
             IrInstruction.Binary binary => [ binary.Left, binary.Right ],
             IrInstruction.Convert conversion => [ conversion.Source ],

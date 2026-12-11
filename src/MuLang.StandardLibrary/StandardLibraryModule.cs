@@ -41,7 +41,7 @@ public sealed class StandardLibraryModule
             throw new ArgumentException("A standard-library module cannot be empty.", nameof(symbols));
         }
 
-        if (copy.Any(static symbol => symbol is null))
+        if (((IStandardLibrarySymbol?[])copy).Any(static symbol => symbol is null))
         {
             throw new ArgumentException(
                 "Module symbols cannot contain null values.",

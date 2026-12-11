@@ -194,6 +194,15 @@
             "truthiness"
           ]
         },
+        "defaultLocalsMutability": {
+          "description": "Implicit mutability of local bindings in MuLang 1.3. Explicit % and $ override this setting. Dormant before 1.3; does not affect parameters, catch variables, properties, arrays, or globals.",
+          "type": "string",
+          "enum": [
+            "mutable",
+            "readOnly"
+          ],
+          "default": "mutable"
+        },
         "shadowing": {
           "$ref": "#/$defs/shadowingPolicies"
         }
@@ -339,6 +348,11 @@
         },
         "type": {
           "$ref": "#/$defs/typeReference"
+        },
+        "isMutable": {
+          "description": "Whether the global binding permits reassignment. A mutable global requires MuLang 1.3 even when unused. This capability is independent of the value's contents.",
+          "type": "boolean",
+          "default": false
         }
       }
     },

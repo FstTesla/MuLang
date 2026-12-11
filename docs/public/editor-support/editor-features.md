@@ -28,7 +28,15 @@ MuIR instruction and terminator names share the same operator classification;
 ## Hover information
 
 Hover over a symbol to see its type or signature, including inferred types,
-read-only and optional modifiers, function parameters, and return types.
+mutable, read-only, and optional modifiers, function parameters, and return types.
+Declaration-level `%` and `$` hovers retain name-only navigation identities;
+mutable parameter and global assignments appear as write occurrences.
+Signatures show `%` or `$` only when effective mutability differs from the
+symbol category's default, not merely because the source contains a modifier.
+Local defaults follow the active profile; parameters, globals, and catch
+variables default to read-only, while object properties default to mutable.
+Redundant source modifiers still support hover without appearing in the
+rendered signature.
 Hover also provides type information for literals and supported operators.
 Generated type placeholders use U+2039 and U+203A delimiters:
 `‹unresolved›` and `‹null›`. Source text and operators retain their original characters.
@@ -46,7 +54,7 @@ operators, unary operators, and conversion kinds show their category, name,
 and short description. Descriptions use normal text, with code font reserved
 for names, argument signatures, indices, and inline code tokens.
 
-Known MuIR 2 attribute names also show their category, description, and payload
+Known MuIR attribute names also show their category, description, and payload
 arguments in the same format. Arguments refer only to values inside the
 attribute's braces, not its target selector.
 
@@ -111,7 +119,7 @@ client version.
 
 ## MuIR consultation
 
-MuIR 1 and 2 documents use lexical fallback and semantic coloring for wire
+MuIR 1, 2, and 3 documents use lexical fallback and semantic coloring for wire
 types, functions, slots, blocks, and explicit lifetime and exception regions.
 Hover describes IR identifiers, slot types and mutability, function signatures,
 and original names or type aliases when attributes provide them. Original-source
@@ -122,6 +130,10 @@ that document. Slot, block, and region identities also stay within their
 containing function. Equal numeric IDs or original names do not join unrelated
 symbols, and structurally equivalent wire types keep separate definitions.
 Instruction slot reads and definitions are distinguished.
+MuIR 3 `store-global` has opcode/operand documentation and a source-slot read
+reference. Mutable parameters display `%` in slot and function signatures;
+read-only parameters and catch slots show no redundant `$`. Other read-only
+local slots display `$`, and assignments are write occurrences.
 
 Document symbols list types and functions, with declared slots, blocks, and
 explicit regions under each function. Folding covers multiline structural

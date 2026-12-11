@@ -11,14 +11,91 @@ namespace MuLang.IR.Tests.Serialization;
 
 public sealed class MuIrSerializationTests
 {
-    [TestCase("minimal.muir")]
-    [TestCase("complete.muir")]
-    [TestCase("minimal-v2.muir")]
-    [TestCase("object-properties-v2.muir")]
-    [TestCase("exception-regions-v2.muir")]
-    [TestCase("diagnostic-attributes-v2.muir")]
-    [TestCase("recursive-types-v2.muir")]
-    [TestCase("user-function-names-v2.muir")]
+    [Test]
+    public void StoreGlobalRoundTripsWithReadSourceOccurrence()
+    {
+        IrInstruction.StoreGlobal instruction = new (
+            new TextSpan(2, 3),
+            "global.escaped\"😀",
+            0
+        );
+        string text = MuIrWriter.WriteToString(CreateInstructionProgram(instruction));
+        MuIrAnalysisResult result = MuIrReader.Analyze(text);
+        int start = text.IndexOf("ins store-global ", StringComparison.Ordinal);
+        int end = text.IndexOf('\n', start);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.ReadResult.Success, Is.True);
+            Assert.That(result.Document!.FormatVersion, Is.EqualTo(3));
+            Assert.That(result.ReadResult.Program!.Blocks[0].Instructions.Single(), Is.EqualTo(instruction));
+            Assert.That(MuIrWriter.WriteToString(result.ReadResult.Program), Is.EqualTo(text));
+            Assert.That(
+                result.Document.Occurrences.Where(
+                        occurrence =>
+                            occurrence.Kind == MuIrSymbolKind.Slot &&
+                            occurrence.SelectionRange.Offset >= start &&
+                            occurrence.SelectionRange.Offset < end
+                    )
+                    .Select(static occurrence => occurrence.Role),
+                Is.EqualTo([ MuIrOccurrenceRole.Read ])
+            );
+        }
+    }
+
+    [TestCase("v1")]
+    [TestCase("v2")]
+    public void LegacyFormatsRejectStoreGlobalAndMutableParameters(string version)
+    {
+        string text = File.ReadAllText(
+            Path.Combine(TestContext.CurrentContext.TestDirectory, "Serialization", "Fixtures", version, "minimal.muir")
+        );
+        string store = text.Replace(
+            "constant 0 1 %0 t0 int 42",
+            "store-global 0 1 \"global.value\" %0",
+            StringComparison.Ordinal
+        );
+        string parameter = text.Replace(
+            "slot %0 temporary",
+            "slot %0 parameter",
+            StringComparison.Ordinal
+        );
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(
+                MuIrReader.Read(store).Diagnostics.Single().Code,
+                Is.EqualTo(MuIrDiagnosticCodes.InvalidInstruction)
+            );
+            Assert.That(
+                MuIrReader.Read(parameter).Diagnostics.Single().Code,
+                Is.EqualTo(MuIrDiagnosticCodes.InvalidInstruction)
+            );
+        }
+    }
+
+    [Test]
+    public void MutableUserParameterRoundTripsInVersionThree()
+    {
+        IrProgram original = CreateMinimalProgram();
+        IrFunction user = original.EntryFunction with
+        {
+            Id = "user.mutable",
+            Slots = [ original.Slots[0] with { Kind = IrSlotKind.Parameter } ],
+        };
+        IrProgram program = original with { UserFunctions = [ user ] };
+        string text = MuIrWriter.WriteToString(program);
+        MuIrReadResult result = MuIrReader.Read(text);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Success, Is.True);
+            Assert.That(result.Program!.UserFunctions.Single().Slots.Single().Mutability, Is.EqualTo(IrSlotMutability.Mutable));
+            Assert.That(MuIrWriter.WriteToString(result.Program), Is.EqualTo(text));
+        }
+    }
+
+    [TestCaseSource(nameof(FixtureFileNames))]
     public void SharedAnalysisPreservesReaderOutputAndDocumentRanges(string fileName)
     {
         string text = File.ReadAllText(
@@ -68,7 +145,7 @@ public sealed class MuIrSerializationTests
     {
         string fixture = File.ReadAllText(
                 Path.Combine(
-                    TestContext.CurrentContext.TestDirectory, "Serialization", "Fixtures", "diagnostic-attributes-v2.muir"
+                    TestContext.CurrentContext.TestDirectory, "Serialization", "Fixtures", "v2", "diagnostic-attributes.muir"
                 )
             )
             .Replace("\"$entry\"", "\"main\\u{1F600}\\\"\"", StringComparison.Ordinal)
@@ -126,7 +203,7 @@ public sealed class MuIrSerializationTests
     {
         string source = File.ReadAllText(
             Path.Combine(
-                TestContext.CurrentContext.TestDirectory, "Serialization", "Fixtures", "complete.muir"
+                TestContext.CurrentContext.TestDirectory, "Serialization", "Fixtures", "v1", "complete.muir"
             )
         );
         MuIrDocument document = MuIrReader.Analyze(source).Document!;
@@ -159,7 +236,7 @@ public sealed class MuIrSerializationTests
             Assert.That(result.Diagnostics, Is.Empty);
             Assert.That(result.Program, Is.Not.Null);
             Assert.That(MuIrWriter.WriteToString(result.Program!), Is.EqualTo(text));
-            Assert.That(text, Does.StartWith("muir 2\n"));
+            Assert.That(text, Does.StartWith("muir 3\n"));
             Assert.That(text, Does.Contain("optional readonly"));
             Assert.That(text, Does.EndWith("end\n"));
             Assert.That(text, Does.Not.Contain("\r"));
@@ -187,14 +264,21 @@ public sealed class MuIrSerializationTests
         Assert.That(BitConverter.DoubleToInt64Bits(negativeZero), Is.EqualTo(long.MinValue));
     }
 
-    [TestCase("minimal.muir")]
-    [TestCase("complete.muir")]
-    [TestCase("minimal-v2.muir")]
-    [TestCase("object-properties-v2.muir")]
-    [TestCase("exception-regions-v2.muir")]
-    [TestCase("diagnostic-attributes-v2.muir")]
-    [TestCase("recursive-types-v2.muir")]
-    [TestCase("user-function-names-v2.muir")]
+    private static IEnumerable<string> FixtureFileNames() =>
+        Directory.EnumerateFiles(
+                Path.Combine(TestContext.CurrentContext.TestDirectory, "Serialization", "Fixtures"),
+                "*.muir",
+                SearchOption.AllDirectories
+            )
+            .Select(
+                static path => Path.GetRelativePath(
+                    Path.Combine(TestContext.CurrentContext.TestDirectory, "Serialization", "Fixtures"),
+                    path
+                )
+            )
+            .Order(StringComparer.Ordinal);
+
+    [TestCaseSource(nameof(FixtureFileNames))]
     public void CanonicalFixtureRemainsStable(string fileName)
     {
         string path = Path.Combine(
@@ -205,25 +289,21 @@ public sealed class MuIrSerializationTests
         );
         string text = File.ReadAllText(path)
             .Replace("\r\n", "\n", StringComparison.Ordinal);
+        string expected = File.ReadAllText(
+                Path.Combine(
+                    TestContext.CurrentContext.TestDirectory,
+                    "Serialization",
+                    "Fixtures",
+                    "v3",
+                    Path.GetFileName(fileName)
+                )
+            )
+            .Replace("\r\n", "\n", StringComparison.Ordinal);
 
         MuIrReadResult result = MuIrReader.Read(text);
-        string canonical = MuIrWriter.WriteToString(result.Program!);
 
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(result.Success, Is.True);
-
-            if (text.StartsWith("muir 1\n", StringComparison.Ordinal))
-            {
-                Assert.That(canonical, Does.StartWith("muir 2\n"));
-                Assert.That(result.Program!.EntryFunction.LifetimeRegions, Has.Count.EqualTo(1));
-                Assert.That(result.Program.EntryFunction.LifetimeRegions[0].Id, Is.Zero);
-            }
-            else
-            {
-                Assert.That(canonical, Is.EqualTo(text));
-            }
-        }
+        Assert.That(result.Success, Is.True);
+        Assert.That(MuIrWriter.WriteToString(result.Program!), Is.EqualTo(expected));
     }
 
     [Test]
@@ -258,7 +338,7 @@ public sealed class MuIrSerializationTests
             Assert.That(stream.CanWrite, Is.True);
             Assert.That(bytes, Is.Not.Empty);
             Assert.That(bytes.Take(3), Is.Not.EqualTo(new byte[] { 0xEF, 0xBB, 0xBF }));
-            Assert.That(Encoding.UTF8.GetString(bytes), Does.StartWith("muir 2\n"));
+            Assert.That(Encoding.UTF8.GetString(bytes), Does.StartWith("muir 3\n"));
         }
     }
 
@@ -307,7 +387,7 @@ public sealed class MuIrSerializationTests
     }
 
     [TestCase("nope 1", MuIrDiagnosticCodes.InvalidMagic)]
-    [TestCase("muir 3", MuIrDiagnosticCodes.UnsupportedVersion)]
+    [TestCase("muir 4", MuIrDiagnosticCodes.UnsupportedVersion)]
     [TestCase(
         "muir 1 mode expression environment \"e\" profile \"p\" types 0 entry",
         MuIrDiagnosticCodes.UnexpectedToken
@@ -354,7 +434,7 @@ public sealed class MuIrSerializationTests
         );
         MuIrReadResult current = MuIrReader.Read(text);
         MuIrReadResult legacy = MuIrReader.Read(
-            text.Replace("muir 2\n", "muir 1\n", StringComparison.Ordinal)
+            text.Replace("muir 3\n", "muir 1\n", StringComparison.Ordinal)
         );
 
         using (Assert.EnterMultipleScope())
@@ -951,6 +1031,7 @@ public sealed class MuIrSerializationTests
             new IrInstruction.Constant(new TextSpan(8, 1), 4, TypeSymbols.String, "a\n\"b\"\u0001"),
             new IrInstruction.Copy(new TextSpan(8, 1), 9, 0),
             new IrInstruction.LoadGlobal(new TextSpan(9, 1), 0, "global.value"),
+            new IrInstruction.StoreGlobal(new TextSpan(9, 1), "global.value", 0),
             new IrInstruction.Unary(new TextSpan(10, 1), 9, IrUnaryOperator.Negate, 0),
             new IrInstruction.Binary(new TextSpan(11, 1), 9, IrBinaryOperator.Add, 0, 0),
             new IrInstruction.Convert(new TextSpan(12, 1), 9, 0, TypeSymbols.Number, IrConversionKind.ValueConversion),

@@ -20,6 +20,7 @@ public sealed class LanguageProfileBuilder
     private ObjectLiteralSyntax objectLiteralSyntax;
     private ConditionSemantics conditionSemantics;
     private ShadowingPolicy shadowing;
+    private DefaultLocalsMutability defaultLocalsMutability;
 
     /// <summary>Initializes a new instance of the <see cref="LanguageProfileBuilder" /> class.</summary>
     public LanguageProfileBuilder()
@@ -50,6 +51,7 @@ public sealed class LanguageProfileBuilder
         objectLiteralSyntax = profile.ObjectLiteralSyntax;
         conditionSemantics = profile.ConditionSemantics;
         shadowing = profile.Shadowing;
+        defaultLocalsMutability = profile.DefaultLocalsMutability;
     }
 
     /// <summary>Sets the language version setting.</summary>
@@ -368,6 +370,20 @@ public sealed class LanguageProfileBuilder
         return this;
     }
 
+    /// <summary>Sets the implicit local binding mutability, dormant before MuLang 1.3.</summary>
+    /// <param name="defaultLocalsMutability">The implicit local binding mutability.</param>
+    /// <returns>The same <see cref="LanguageProfileBuilder" /> instance, for chaining.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is not defined.</exception>
+    public LanguageProfileBuilder WithDefaultLocalsMutability(
+        [SuppressMessage("ReSharper", "ParameterHidesMember")] DefaultLocalsMutability defaultLocalsMutability
+    )
+    {
+        LanguageProfile.ValidateDefined(defaultLocalsMutability, nameof(defaultLocalsMutability));
+        this.defaultLocalsMutability = defaultLocalsMutability;
+
+        return this;
+    }
+
     /// <summary>Creates an immutable language profile from the current settings.</summary>
     /// <returns>The immutable language profile.</returns>
     public LanguageProfile Build()
@@ -387,7 +403,8 @@ public sealed class LanguageProfileBuilder
             exceptionHandling,
             objectLiteralSyntax,
             conditionSemantics,
-            shadowing
+            shadowing,
+            defaultLocalsMutability
         );
     }
 

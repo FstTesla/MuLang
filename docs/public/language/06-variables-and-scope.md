@@ -14,7 +14,14 @@ The inferred type of the `null` literal alone is invalid because `null` has no d
 
 An uninitialized local variable has no default value. Every read MUST be proven by definite-assignment analysis to occur after an assignment on every reachable control-flow path.
 
-Local variables are mutable unless the declaration name is followed by `$`.
+Local variables are mutable by default. The profile setting
+`DefaultLocalsMutability.ReadOnly` instead makes unmodified locals read-only,
+including top-level, block, and `for` initializer locals.
+
+An optional `%` or `$` immediately after the declaration name explicitly
+selects a mutable or read-only binding, respectively, independently of the
+profile default. Redundant explicit modifiers are valid; repeated or combined
+modifiers are invalid.
 
 A read-only local variable may be initialized by its declaration or assigned later when an explicit type annotation is present. Its declaration initializer, when present, counts as its assignment.
 
@@ -24,7 +31,14 @@ A read-only local declared outside a loop may be assigned inside the loop only w
 
 A read-only local declared inside a loop denotes a new variable instance for each execution of its declaration and follows the ordinary single-assignment rule within that iteration.
 
-The `$` is a declaration modifier and is not part of the variable name.
+Neither modifier is part of the variable name. Read-only binding capability is
+shallow: permitted mutations of a referenced object or array remain available.
+
+> **Earlier versions**
+>
+> Language versions 1, 1.1, and 1.2 always default locals to mutable;
+> `DefaultLocalsMutability` is dormant. They reject `%` declaration modifiers.
+> Version 1 also rejects `$`; versions 1.1 and 1.2 retain read-only `$` locals.
 
 > The first variable has an explicit type, while the second infers `int`:
 >
@@ -152,7 +166,12 @@ Top-level user-defined functions are visible throughout the complete program, in
 
 The complete user-function contract is defined in [Section 7](07-user-defined-functions.md). Its availability and recursion depend on the language profile as defined in [Section 14.1](14-language-profiles.md#141-user-defined-functions-and-recursion).
 
-Function parameters establish the root variable scope of their function body. Parameters are definitely assigned and immutable. Shadowing involving parameters follows the selected language profile.
+Function parameters establish the root variable scope of their function body.
+Parameters are definitely assigned and read-only by default; `%` permits
+rebinding inside the callee and `$` explicitly retains read-only capability.
+The local-default setting does not affect parameters. Catch variables are
+always read-only and accept neither modifier. Shadowing involving parameters
+follows the selected language profile.
 
 Function bodies cannot access locals declared by top-level executable statements or by other functions.
 
@@ -171,11 +190,25 @@ Function bodies cannot access locals declared by top-level executable statements
 
 Global variables are declared by the host environment.
 
-Global bindings are read-only from MuLang source. If a global value is an object or array, its contents MAY still be mutated through the supported property and element operations.
+Global bindings are read-only unless the host explicitly declares them mutable.
+Only that declaration permits source assignment; no source modifier or profile
+setting can elevate the capability. Mutable globals require language version
+1.3, even when unused by the program.
+
+Every declared global has an initial value supplied by the host. Assignment
+MUST preserve its declared type and MUST NOT create a missing global. All
+functions executing in the same context observe the same binding updates.
+Those updates are private to the execution and are not written back to the
+host's input map. Initial values, execution lifetime, and ownership are defined
+in [Section 11.2](11-host-environment-and-runtime-values.md#112-execution-environment).
+
+If a global value is an object or array, its contents MAY still be mutated
+through the supported property and element operations independently of whether
+the binding is read-only.
 
 The availability of those mutation operations depends on the language profile as defined in [Section 14.5](14-language-profiles.md#145-mutations).
 
-> Given a host global `values` of type `int[]`, this program may mutate an element but cannot assign a new array to the global binding:
+> Given a default read-only host global `values` of type `int[]`, this program may mutate an element but cannot assign a new array to the global binding:
 >
 > ```text
 > values[0] = 1;

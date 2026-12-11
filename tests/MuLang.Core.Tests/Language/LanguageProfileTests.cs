@@ -4,6 +4,29 @@ namespace MuLang.Core.Tests.Language;
 
 public sealed class LanguageProfileTests
 {
+    [TestCase(LanguageVersion.Version1)]
+    [TestCase(LanguageVersion.Version1_3)]
+    public void LocalMutabilityParticipatesInProfileFingerprint(LanguageVersion version)
+    {
+        LanguageProfile mutable = new LanguageProfileBuilder()
+            .WithLanguageVersion(version)
+            .Build();
+        LanguageProfile readOnly = new LanguageProfileBuilder(mutable)
+            .WithDefaultLocalsMutability(DefaultLocalsMutability.ReadOnly)
+            .Build();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(readOnly.Fingerprint, Is.Not.EqualTo(mutable.Fingerprint));
+            Assert.That(new LanguageProfileBuilder(readOnly).Build(), Is.EqualTo(readOnly));
+            Assert.That(
+                static () => new LanguageProfileBuilder()
+                    .WithDefaultLocalsMutability((DefaultLocalsMutability)2),
+                Throws.TypeOf<ArgumentOutOfRangeException>()
+            );
+        }
+    }
+
     [Test]
     public void LatestProfileUsesLatestLanguageVersion()
     {
@@ -282,7 +305,7 @@ public sealed class LanguageProfileTests
             Assert.That(
                 first.Fingerprint.Value,
                 Is.EqualTo(
-                    "8fb4e1cc063e5b01d32290a21ea562febda8b8c38fee405b799004e8c709d109"
+                    "dc9b0efdf0bd2812b59714d1e9ce8b97a6bb75e777bc046e1a840a0262727274"
                 )
             );
         }
@@ -420,7 +443,8 @@ public sealed class LanguageProfileTests
             ExceptionHandlingFeature.Disabled,
             ObjectLiteralSyntax.Legacy,
             ConditionSemantics.Truthiness,
-            ShadowingPolicy.None
+            ShadowingPolicy.None,
+            DefaultLocalsMutability.Mutable
         );
         LanguageProfileBuilder builder = new ();
 
@@ -469,7 +493,8 @@ public sealed class LanguageProfileTests
             ExceptionHandlingFeature.Disabled,
             ObjectLiteralSyntax.Legacy,
             ConditionSemantics.StrictBoolean,
-            ShadowingPolicy.None
+            ShadowingPolicy.None,
+            DefaultLocalsMutability.Mutable
         );
         yield return static () => TestLanguageProfileFactory.Create(
             userDefinedFunctions: (UserDefinedFunctionsFeature)99

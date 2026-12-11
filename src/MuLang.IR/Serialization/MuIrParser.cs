@@ -112,7 +112,7 @@ internal static class MuIrParser
             Expect("muir", MuIrDiagnosticCodes.InvalidMagic);
             formatVersion = ReadNonNegativeInteger();
 
-            if (formatVersion is not (1 or 2))
+            if (formatVersion is not (1 or 2 or 3))
             {
                 Fail(
                     MuIrDiagnosticCodes.UnsupportedVersion,
@@ -941,6 +941,19 @@ internal static class MuIrParser
                 IrSlotKind kind = ReadSlotKind();
                 TypeSymbol type = ReadTypeReference();
                 IrSlotMutability mutability = ReadSlotMutability();
+
+                if (
+                    formatVersion < 3 &&
+                    kind == IrSlotKind.Parameter &&
+                    mutability == IrSlotMutability.Mutable
+                )
+                {
+                    Fail(
+                        MuIrDiagnosticCodes.InvalidInstruction,
+                        "Mutable parameter slots require MuIR 3 or later."
+                    );
+                }
+
                 string? name = formatVersion == 1
                     ? ReadOptionalString()
                     : null;
@@ -1052,6 +1065,7 @@ internal static class MuIrParser
             instructionOperand = true;
             writeNextSlot = opcode is not (
                 "set-property" or
+                "store-global" or
                 "remove-property" or
                 "set-element" or
                 "remove-element-property"
@@ -1072,6 +1086,11 @@ internal static class MuIrParser
                         span,
                         ReadSlot(),
                         ReadString()
+                    ),
+                    "store-global" when formatVersion >= 3 => new IrInstruction.StoreGlobal(
+                        span,
+                        ReadString(),
+                        ReadSlot()
                     ),
                     "unary" => new IrInstruction.Unary(
                         span,

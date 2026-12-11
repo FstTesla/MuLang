@@ -49,6 +49,9 @@ ExecutionResult result = execute(context);
 `42`, matching the .NET runtime representation of the MuLang `int` type. The
 exception-based `export.Delegate` remains available as a compatibility view
 derived from `ExecutionDelegate` when the host prefers exception propagation.
+The context is complete after this execution; invoking either delegate again
+requires a fresh context. Every declared global is validated eagerly, even if
+the program does not read it.
 
 ## Select standard-library symbols
 
@@ -175,3 +178,8 @@ The result is the string `"ADA: 86.0"`. The declaration composer rejects name or
 provider-identifier collisions with the host environment. The runtime context
 rejects duplicate runtime identifiers when standard and host bindings are
 combined.
+For another execution, construct a new context and supply independent mutable
+value graphs. These scalar inputs can be shared because they are immutable;
+object and array adapters must not expose mutable backing data shared across
+executions. Providers may preserve aliases and return arguments within the
+same execution; the runtime does not clone their values.

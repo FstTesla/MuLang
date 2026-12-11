@@ -2,13 +2,15 @@
 
 ## Current state
 
-The latest stable package release is `0.3.0`; `0.4.0-beta.5` is prepared
-against `0.4.0-beta.4` for the tooling-focused release cycle.
-MuLang `1.2` provides the complete
+The latest stable package release is `0.4.0`; `0.5.0-alpha.3` is prepared
+against the explicit `0.5.0-alpha.2` baseline.
+MuLang `1.3` retains the complete
 object-literal model, user-defined and inline structural object types,
-`primitive`, and source-level exception handling. MuIR 2 provides lifetime and
+`primitive`, and source-level exception handling, and adds explicit binding
+modifiers and host-declared mutable globals. MuIR 3 provides lifetime and
 exception regions, property mutability, source metadata, and well-known
-diagnostic attributes while retaining MuIR 1 readability.
+diagnostic attributes plus global stores and mutable parameter slots, while
+retaining MuIR 1 and 2 readability.
 
 The compiler, .NET exporter, standard library, language server, Visual Studio
 extension, specifications, API baselines, packages, and VSIX have completed the
@@ -19,7 +21,7 @@ definition navigation, workspace references, and dedicated property
 classification are available through the language server. Visual Studio renders
 the categorized hover model through native theme-aware Quick Info.
 
-MuIR editor support is implemented for formats 1 and 2, with a dedicated
+MuIR editor support is implemented for formats 1, 2, and 3, with a dedicated
 `.muir` content type and TextMate grammar, semantic highlighting, hover,
 document-local definitions, references and occurrence highlights, document
 symbols, and structural folding. Consultation is independent of MuLang source
@@ -27,45 +29,41 @@ compilation and host configuration; it does not publish diagnostics or validate
 execution eligibility. Invalid documents retain lexical fallback without stale
 semantic results.
 
-The `0.4.0-beta.5` editor updates add MuIR command Quick Info with operand
+The tooling release added MuIR command Quick Info with operand
 details and optional original names, expanded structural type hover with
 cycle-safe references, and native Visual Studio label classification.
 Generated unresolved and null hover placeholders use distinct delimiters
 without changing language types or source spellings. Public API baselines
-include the additive hover label classification; package compatibility
-targets `0.4.0-beta.4` without suppressions.
+include the additive hover label classification.
 
-## Goal: package release `0.4.0`
+## Goal: package release `0.5.0`
 
-Use the stable MuLang `1.2` and MuIR 2 contracts as the foundation for a
-tooling-focused release. Language syntax, semantics, standard profiles, and
-the MuIR format remain frozen throughout the `0.4.0` cycle except for
-release-blocking correctness fixes.
+Complete the MuLang `1.3` binding and per-execution hosting contracts together
+with compiler, IR, runtime, configuration, tooling, specifications, and API
+governance. The canonical writer emits only MuIR 3; old readers remain
+compatibility inputs, not downlevel output targets.
 
 ## Sequence
 
 1. **Stabilize and release.** Validate the language server and VSIX across
    supported Visual Studio versions, retain cross-platform compiler and package
-   validation, update editor documentation and samples, and publish beta and
-   RC prereleases before tagging `0.4.0`.
+   validation, verify compatibility against published `0.5.0-alpha.2`, document
+   intentional breaks, and complete the release checks before tagging or
+   publishing. This work does not itself authorize either operation.
 
 ## Follow-up and non-blocking work
 
 Formatting requires a separately defined canonical source style.
 Incremental parsing and incremental semantic-token responses are performance
-optimizations rather than initial `0.4.0` release requirements.
+optimizations rather than initial `0.5.0` release requirements.
 
 MuIR live diagnostics remain deferred and may later reuse `MuIrReader`.
-They may ship in `0.4.x` without blocking the first tooling release.
+They remain independent of successful-read-only MuIR consultation.
 
-## Next release cycle after `0.4.0`
+## Implemented in the `0.5.0` cycle
 
-For package release `0.5.0`, remove obsolete public symbols already present
-in `0.3.0` or earlier, together with their superseded compatibility code.
-Identify the affected APIs and their supported replacements before removal;
-update dependent code, tests, samples, and documentation together. Record
-intentional API removals and necessary compatibility suppressions in the API
-governance files, and document the breaking changes and migration paths.
+`0.5.0-alpha.1` removes obsolete public symbols already present in `0.3.0`
+or earlier, together with their superseded compatibility code.
 
 The initial MuLang `1.3` work for `0.5.0-alpha.2` implements semicolon-free
 type declarations and freely interleaved top-level type and function
@@ -76,7 +74,32 @@ environment, standard-library composition, and editor settings select `1.3`.
 Explicit MuLang `1.2` retains required semicolons and type-first ordering.
 No nested declarations or new shadowing rules are included in this step.
 
-Next, extend the mixed declaration section to the start of each function body.
+`0.5.0-alpha.3` adds `%` for explicit mutable and `$` for explicit read-only
+locals, parameters, source/inline type properties, and Full literal properties.
+The `DefaultLocalsMutability` setting changes only unmodified locals; standard
+profiles retain mutable locals and read-only parameters. It is dormant before
+1.3. Explicit modifiers are independent of that setting. Catch variables reject
+both modifiers, as do Legacy literal properties.
+
+Host globals remain read-only by default and may opt into mutable bindings only
+in 1.3. Source, IR, and runtime enforce declared types and permissions.
+All functions within an execution share its binding state without host-map
+write-back. The host and providers supply independent mutable graphs for
+distinct executions; the runtime does not clone them. Within one execution,
+aliases, cycles, and provider return-of-argument remain preserved.
+
+The uniform hosting contract applies to every supported language version:
+one context per independent execution, eager validation of all declared initial
+globals before source/provider execution, supported synchronous provider reentry
+with shared accounting, and rejection of completed/concurrent/improper entries.
+The canonical context factory puts cancellation last and retains the exact
+obsolete old signature as a forwarding bridge. Uniform fingerprints change for
+all versions; caches and persisted compilation artifacts must be regenerated.
+MuIR 3 is canonical and includes `store-global`; readers 1 and 2 remain.
+
+## Future declaration work
+
+Extend the mixed declaration section to the start of each function body.
 Support lexically scoped local types and nested functions, including
 further nesting, but not declarations inside arbitrary statement blocks.
 Once an executable statement appears, no further type or function declaration
@@ -109,36 +132,6 @@ For types and functions, only `Globals` and `NestedFunctions` apply:
 source declaration scopes, including the program top level. `NestedScopes`
 does not apply because statement blocks cannot declare types or functions.
 
-Add a feature-flag-controlled declaration-mutability mode for MuLang `1.3`.
-When enabled, local variables and user-defined function parameters are read-only
-by default; an explicit modifier makes their bindings read-write. Keep `$`
-valid as an explicit, redundant read-only modifier in this mode. With the flag
-disabled, preserve existing defaults: mutable locals and read-only parameters.
-
-Choose the final modifier before implementation, with `%` as a candidate, and
-define the flag, its defaults in standard profiles, and modifier availability
-when the flag is disabled. Binding mutability is independent of object-property
-and array-element capabilities; this mode does
-not change their defaults or host-global mutability. Read-only locals retain
-the existing definite-assignment and single-assignment rules. Read-write
-parameters permit rebinding inside the callee, not `ref`/`out` passing or
-reassignment of the caller's binding.
-
-Allow host-declared globals to opt into mutable bindings while remaining
-read-only by default. The host declares each global's type, mutability, and
-initial value; source code cannot elevate its permissions. Keep binding
-mutability separate from object-property and array-element capabilities.
-All functions within an execution share its global bindings, including nested
-functions, without introducing variable capture.
-
-Make global state private to each execution, with no cross-execution
-persistence or shared mutable state and no automatic write-back to host
-inputs. Each execution must receive an independent value graph, including
-mutable objects and arrays reachable from read-only globals, while preserving
-aliases and cycles within that execution. Copying only the global-value map
-is insufficient. Decide before implementation whether the host must supply
-independent values or the runtime must acquire a deep copy.
-
 Prefer a complete, coherent breaking change over incomplete compatibility
 layers. Update global-symbol and environment APIs and fingerprints, assignment
 binding and diagnostics, IR/MuIR global-write representation and validation,
@@ -149,9 +142,9 @@ IR validation, and execution.
 Update declaration syntax, binding and flow analysis, profile validation and
 fingerprints, diagnostics, specifications, editor configuration, highlighting,
 hover, samples, and tests together. Preserve existing language-version behavior
-and assess any necessary IR or exporter changes without assuming a format bump.
+and assess any necessary further IR or exporter changes explicitly.
 
-## Deferred beyond `0.4.0`
+## Other deferred work
 
 Add VS Code support through a dedicated language-client extension that reuses
 the existing language server and shared TextMate grammars and language

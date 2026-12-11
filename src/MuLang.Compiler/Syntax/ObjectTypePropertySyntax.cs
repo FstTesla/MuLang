@@ -5,6 +5,7 @@ namespace MuLang.Compiler.Syntax;
 internal sealed record ObjectTypePropertySyntax(
     SyntaxToken NameToken,
     SyntaxToken? DollarToken,
+    SyntaxToken? PercentToken,
     SyntaxToken? QuestionToken,
     SyntaxToken ColonToken,
     TypeSyntax Type

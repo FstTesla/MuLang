@@ -1,5 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- https://learn.microsoft.com/dotnet/fundamentals/package-validation/diagnostic-ids -->
-<!-- Baseline: 0.5.0-alpha.2. No compatibility suppressions required. -->
+<!-- Baseline: 0.5.0-alpha.2. Intentional global-mutability API signature replacements. -->
 <Suppressions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:MuLang.Core.Environment.EnvironmentBuilder.AddGlobal(System.String,System.String,MuLang.Core.Types.TypeSymbol)</Target>
+    <Left>lib/net10.0/MuLang.Core.dll</Left>
+    <Right>lib/net10.0/MuLang.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:MuLang.Core.Symbols.GlobalSymbol.#ctor(System.String,System.String,MuLang.Core.Types.TypeSymbol)</Target>
+    <Left>lib/net10.0/MuLang.Core.dll</Left>
+    <Right>lib/net10.0/MuLang.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
 </Suppressions>

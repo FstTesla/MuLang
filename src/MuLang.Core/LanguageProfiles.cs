@@ -24,7 +24,8 @@ public static class LanguageProfiles
         ExceptionHandlingFeature.Disabled,
         ObjectLiteralSyntax.Legacy,
         ConditionSemantics.StrictBoolean,
-        ShadowingPolicy.None
+        ShadowingPolicy.None,
+        DefaultLocalsMutability.Mutable
     );
 
     /// <summary>Gets the standard profile for MuLang language version 1.1.</summary>
@@ -45,7 +46,8 @@ public static class LanguageProfiles
         ExceptionHandlingFeature.Disabled,
         ObjectLiteralSyntax.Legacy,
         ConditionSemantics.StrictBoolean,
-        ShadowingPolicy.None
+        ShadowingPolicy.None,
+        DefaultLocalsMutability.Mutable
     );
 
     /// <summary>Gets the standard profile for MuLang language version 1.2.</summary>
@@ -66,7 +68,8 @@ public static class LanguageProfiles
         ExceptionHandlingFeature.Enabled,
         ObjectLiteralSyntax.Full,
         ConditionSemantics.StrictBoolean,
-        ShadowingPolicy.None
+        ShadowingPolicy.None,
+        DefaultLocalsMutability.Mutable
     );
 
     /// <summary>Gets the standard profile for MuLang language version 1.3.</summary>

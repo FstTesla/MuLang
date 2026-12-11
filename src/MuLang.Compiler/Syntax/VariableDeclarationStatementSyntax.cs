@@ -6,6 +6,7 @@ internal sealed record VariableDeclarationStatementSyntax(
     SyntaxToken VarKeyword,
     SyntaxToken IdentifierToken,
     SyntaxToken? DollarToken,
+    SyntaxToken? PercentToken,
     SyntaxToken? ColonToken,
     TypeSyntax? Type,
     SyntaxToken? EqualToken,
@@ -19,6 +20,7 @@ internal sealed record VariableDeclarationStatementSyntax(
         VarKeyword.Span.Start,
         Type?.Span.End ??
         DollarToken?.Span.End ??
+        PercentToken?.Span.End ??
         IdentifierToken.Span.End
     );
 
@@ -30,6 +32,7 @@ internal sealed record VariableDeclarationStatementSyntax(
                 ?? Initializer?.Span.End
                 ?? Type?.Span.End
                 ?? DollarToken?.Span.End
+                ?? PercentToken?.Span.End
                 ?? IdentifierToken.Span.End;
 
             return TextSpan.FromBounds(VarKeyword.Span.Start, end);

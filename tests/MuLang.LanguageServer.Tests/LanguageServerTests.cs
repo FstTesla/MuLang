@@ -43,6 +43,96 @@ public sealed class LanguageServerTests
         }
     }
 
+    [TestCase("latest", "mutable", false)]
+    [TestCase("latest", "readOnly", true)]
+    [TestCase("1.2", "readOnly", false)]
+    [TestCase("1.1", "readOnly", false)]
+    [TestCase("1", "readOnly", false)]
+    public void AppliesLocalDefaultOnlyInVersionOneThree(string version, string mutability, bool hasErrors)
+    {
+        using JsonDocument document = JsonDocument.Parse(
+            $$$"""{"profile":{"base":"{{{version}}}","defaultLocalsMutability":"{{{mutability}}}"}}"""
+        );
+        WorkspaceConfiguration configuration = WorkspaceConfigurationParser.Parse(document.RootElement);
+        AnalysisResult result = MuLangCompiler.Analyze(
+            "var value = 1; value = 2;",
+            configuration.Environment,
+            configuration.CompilationMode,
+            new MuLangCompilationOptions { Profile = configuration.Profile }
+        );
+
+        Assert.That(result.Diagnostics.HasErrors, Is.EqualTo(hasErrors));
+    }
+
+    [Test]
+    public void ExplicitModifiersOverrideWorkspaceLocalDefaultsWithoutChangingParameters()
+    {
+        using JsonDocument document = JsonDocument.Parse(
+            """{"profile":{"defaultLocalsMutability":"readOnly"}}"""
+        );
+        WorkspaceConfiguration configuration = WorkspaceConfigurationParser.Parse(document.RootElement);
+        AnalysisResult valid = Analyze(
+            """
+            func update(value%: int): int { value = value + 1; return value; }
+            var value% = 1;
+            value = update(value);
+            """
+        );
+        AnalysisResult invalid = Analyze("func update(value: int): int { value = 2; return value; }");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(valid.Diagnostics.HasErrors, Is.False);
+            Assert.That(invalid.Diagnostics.HasErrors, Is.True);
+        }
+
+        AnalysisResult Analyze(string source) => MuLangCompiler.Analyze(
+            source,
+            configuration.Environment,
+            configuration.CompilationMode,
+            new MuLangCompilationOptions { Profile = configuration.Profile }
+        );
+    }
+
+    [TestCase("""{"id":"g","name":"g","type":"int"}""", false)]
+    [TestCase("""{"id":"g","name":"g","type":"int","isMutable":false}""", false)]
+    [TestCase("""{"id":"g","name":"g","type":"int","isMutable":true}""", true)]
+    public void AppliesWorkspaceGlobalBindingCapability(string global, bool isMutable)
+    {
+        using JsonDocument document = JsonDocument.Parse($$$"""{"environment":{"globals":[{{{global}}}]}}""");
+        WorkspaceConfiguration configuration = WorkspaceConfigurationParser.Parse(document.RootElement);
+        AnalysisResult result = MuLangCompiler.Analyze(
+            "g = 2;",
+            configuration.Environment,
+            configuration.CompilationMode,
+            new MuLangCompilationOptions { Profile = configuration.Profile }
+        );
+
+        Assert.That(result.Diagnostics.HasErrors, Is.EqualTo(!isMutable));
+    }
+
+    [TestCase("1")]
+    [TestCase("1.1")]
+    [TestCase("1.2")]
+    public void DiagnosesUnusedMutableGlobalInOlderWorkspaceTargets(string version)
+    {
+        string json = $$$"""
+                         {"configuration":{"profile":"{{{version}}}","environment":{"globals":[
+                           {"id":"g","name":"g","type":"int","isMutable":true}
+                         ]}
+                         }}
+                         """;
+        (WorkspaceConfigurationSet? configuration, Diagnostic? diagnostic) =
+            WorkspaceConfigurationValidation.Validate(json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(configuration, Is.Null);
+            Assert.That(diagnostic, Is.Not.Null);
+            Assert.That(diagnostic!.Code, Is.EqualTo("MULCFG002"));
+        }
+    }
+
     [Test]
     public void ParsesCompleteWorkspaceConfiguration()
     {
@@ -370,6 +460,22 @@ public sealed class LanguageServerTests
     [TestCase("{\"configuration\":{\"compilationMode\":\"1\"}}", "\"1\"")]
     [TestCase("{\"configuration\":{\"compilationMode\":\"Program\"}}", "\"Program\"")]
     [TestCase("{\"configuration\":{\"unexpected\":true}}", "true")]
+    [TestCase(
+        """{"configuration":{"profile":{"defaultLocalsMutability":"readonly"}}}""",
+        "\"readonly\""
+    )]
+    [TestCase(
+        """{"configuration":{"profile":{"defaultLocalsMutability":1}}}""",
+        "1"
+    )]
+    [TestCase(
+        """{"configuration":{"environment":{"globals":[{"id":"g","name":"g","type":"int","isMutable":"false"}]}}}""",
+        "\"false\""
+    )]
+    [TestCase(
+        """{"configuration":{"environment":{"globals":[{"id":"g","name":"g","type":"int","isReadOnly":true}]}}}""",
+        "true"
+    )]
     [TestCase(
         "{\"$schema\":\"\U0001F600\",\"configuration\":{\"profile\":\"invalid\"}}",
         "\"invalid\""
@@ -936,7 +1042,7 @@ public sealed class LanguageServerTests
     public async Task RegistersVisualStudioDocumentSymbolsOnceAfterFirstSourceDocumentOpens(string uri)
     {
         string source = uri.EndsWith(".muir", StringComparison.Ordinal)
-            ? ReadMuIrFixture("complete.muir")
+            ? ReadMuIrFixture("v1", "complete.muir")
             : "func run(): void { var value = 1; }";
         IReadOnlyList<JsonElement> output = await RunServerAsync(
             true,
@@ -1032,7 +1138,7 @@ public sealed class LanguageServerTests
             visualStudio,
             initialize,
             """{"jsonrpc":"2.0","method":"initialized","params":{}}""",
-            CreateOpenDocumentMessage("file:///first.muir", ReadMuIrFixture("complete.muir")),
+            CreateOpenDocumentMessage("file:///first.muir", ReadMuIrFixture("v1", "complete.muir")),
             CreateMuIrRequest(11, "textDocument/documentSymbol", "", uri: "file:///first.muir"),
             """{"jsonrpc":"2.0","method":"shutdown","id":99}""",
             """{"jsonrpc":"2.0","method":"exit"}"""
@@ -1064,7 +1170,7 @@ public sealed class LanguageServerTests
             """,
             """{"jsonrpc":"2.0","method":"initialized","params":{}}""",
             """{"jsonrpc":"2.0","method":"workspace/didChangeConfiguration","params":{"settings":{}}}""",
-            CreateOpenDocumentMessage("file:///first.muir", ReadMuIrFixture("complete.muir")),
+            CreateOpenDocumentMessage("file:///first.muir", ReadMuIrFixture("v1", "complete.muir")),
             response,
             """{"jsonrpc":"2.0","id":1,"result":[{"configuration":{"compilationMode":"expression"}}]}""",
             CreateOpenDocumentMessage("file:///second.mu", "1"),
@@ -1200,6 +1306,41 @@ public sealed class LanguageServerTests
                     .GetArrayLength(),
                 Is.EqualTo(0)
             );
+        }
+    }
+
+    [Test]
+    public void MuIrThreeSupportsMutableParameterWritesAndGlobalStoreHover()
+    {
+        string source = ReadMuIrFixture("v2", "user-function-names.muir")
+            .Replace("muir 2", "muir 3", StringComparison.Ordinal)
+            .Replace("slot %0 parameter t0 readonly", "slot %0 parameter t0 mutable", StringComparison.Ordinal)
+            .Replace("block bb0 region lr0 instructions 1 {", "block bb0 region lr0 instructions 3 {", StringComparison.Ordinal)
+            .Replace(
+                "term return 4 1 %1",
+                "ins copy 4 1 %0 %1\n    ins store-global 5 1 \"global.counter\" %0\n    term return 6 1 %0",
+                StringComparison.Ordinal
+            );
+        MuIrEditorDocument document = new (source, SourceText.From(source));
+        int declaration = source.IndexOf("slot %0 parameter", StringComparison.Ordinal) + "slot ".Length;
+        int write = source.IndexOf("ins copy 4 1 %0", StringComparison.Ordinal) + "ins copy 4 1 ".Length;
+        int store = source.IndexOf("store-global", StringComparison.Ordinal);
+        int read = source.IndexOf("\"global.counter\" %0", StringComparison.Ordinal) + "\"global.counter\" ".Length;
+        int function = source.IndexOf("user \"user.double\"", StringComparison.Ordinal) + "user ".Length;
+
+        Assert.That(document.Analysis.ReadResult.Success, Is.True);
+        EditorHoverItem instruction = document.GetHover(store)!.Items.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(document.GetHover(declaration)!.Items.Single().Content, Is.EqualTo("value%: int"));
+            Assert.That(document.GetHover(function)!.Items.Single().Content, Is.EqualTo("double(value%: int): int"));
+            Assert.That(document.GetOccurrence(declaration)!.Modifiers.HasFlag(SemanticClassificationModifiers.ReadOnly), Is.False);
+            Assert.That(document.GetOccurrence(write)!.Role, Is.EqualTo(SemanticOccurrenceRole.Write));
+            Assert.That(document.GetOccurrence(read)!.Role, Is.EqualTo(SemanticOccurrenceRole.Read));
+            Assert.That(document.GetOccurrence(read)!.Symbol, Is.EqualTo(document.GetOccurrence(declaration)!.Symbol));
+            Assert.That(instruction.Content, Is.EqualTo("store-global"));
+            Assert.That(instruction.Arguments.Select(static argument => argument.Name), Is.EqualTo([ "sourceSpan", "globalId", "source" ]));
+            Assert.That(document.GetOccurrence(store), Is.Null);
         }
     }
 
@@ -1684,9 +1825,9 @@ public sealed class LanguageServerTests
                     [
                         "[variable] value: int",
                         "[variable] value: string",
-                        "[variable] value$: string",
-                        "[variable] value$: int",
-                        "[variable] value$: int",
+                        "[variable] value: string",
+                        "[variable] value: int",
+                        "[variable] value: int",
                     ]
                 )
             );
@@ -3337,7 +3478,7 @@ public sealed class LanguageServerTests
                     9,
                     5,
                     2,
-                    1,
+                    3,
                     0,
                     7,
                     8,
@@ -3352,7 +3493,7 @@ public sealed class LanguageServerTests
                     18,
                     5,
                     2,
-                    0,
+                    2,
                     0,
                     9,
                     8,
@@ -4437,11 +4578,11 @@ public sealed class LanguageServerTests
         }
     }
 
-    [TestCase("complete.muir", false)]
-    [TestCase("diagnostic-attributes-v2.muir", true)]
-    public async Task ProvidesMuIrSemanticProtocolWithoutCompilation(string fixture, bool visualStudio)
+    [TestCase("v1", "complete.muir", false)]
+    [TestCase("v2", "diagnostic-attributes.muir", true)]
+    public async Task ProvidesMuIrSemanticProtocolWithoutCompilation(string version, string fixture, bool visualStudio)
     {
-        string source = ReadMuIrFixture(fixture);
+        string source = ReadMuIrFixture(version, fixture);
         int declaration = source.IndexOf("slot %0 ", StringComparison.Ordinal) + 5;
         int read = source.IndexOf("%0", source.IndexOf(visualStudio ? "ins create-object" : "ins copy", StringComparison.Ordinal), StringComparison.Ordinal);
         IReadOnlyList<JsonElement> output = await RunServerAsync(
@@ -4505,7 +4646,7 @@ public sealed class LanguageServerTests
     [TestCase(true)]
     public async Task MuIrDocumentedQuickInfoFormatsCommandsAndOperators(bool markdown)
     {
-        string source = ReadMuIrFixture("complete.muir")
+        string source = ReadMuIrFixture("v1", "complete.muir")
             .Replace("\r\n", "\n", StringComparison.Ordinal)
             .Replace("\\u{1}", "😀", StringComparison.Ordinal)
             .Replace("\n    ins copy", " ins copy", StringComparison.Ordinal)
@@ -4666,7 +4807,7 @@ public sealed class LanguageServerTests
     [TestCase(true)]
     public async Task MuIrAttributeQuickInfoDocumentsPayloads(bool markdown)
     {
-        string source = ReadMuIrFixture("diagnostic-attributes-v2.muir")
+        string source = ReadMuIrFixture("v2", "diagnostic-attributes.muir")
             .Replace("\r\n", "\n", StringComparison.Ordinal)
             .Replace("\"next\"", "\"😀next\"", StringComparison.Ordinal)
             .Replace("}\n  attribute program provider-global-name", "} attribute program provider-global-name", StringComparison.Ordinal)
@@ -4738,7 +4879,7 @@ public sealed class LanguageServerTests
             JsonElement lineMap = MuIrResponse(output, 13).GetProperty("items")[0].GetProperty("arguments");
             Assert.That(
                 lineMap.EnumerateArray().Select(static argument => argument.GetProperty("name").GetString()),
-                Is.EqualTo(new[] { "sourceLength", "lineCount", "lineStarts" })
+                Is.EqualTo([ "sourceLength", "lineCount", "lineStarts" ])
             );
             Assert.That(lineMap[2].GetProperty("type").GetString(), Is.EqualTo("integer..."));
             Assert.That(lineMap[2].GetProperty("indexLabel").GetString(), Is.EqualTo("#3..."));
@@ -4788,7 +4929,7 @@ public sealed class LanguageServerTests
     [TestCase("attribute slot entry %1 ", "source-name")]
     public void MuIrAttributeQuickInfoRecognizesFunctionAndSlotTargets(string prefix, string name)
     {
-        string source = ReadMuIrFixture("user-function-names-v2.muir")
+        string source = ReadMuIrFixture("v2", "user-function-names.muir")
             .Replace("user.double", "user{😀}", StringComparison.Ordinal);
         prefix = prefix.Replace("user.double", "user{😀}", StringComparison.Ordinal);
         int position = source.IndexOf($"{prefix}{name}", StringComparison.Ordinal) + prefix.Length;
@@ -4806,7 +4947,7 @@ public sealed class LanguageServerTests
     public void MuIrAttributeQuickInfoIgnoresStringsCommentsUnknownPayloadsAndUnsupportedTargets()
     {
         const string words = "attribute function entry source-name { attribute program source-document { \"https://example.com\" } }";
-        string source = $"# {words}\n{ReadMuIrFixture("diagnostic-attributes-v2.muir")}"
+        string source = $"# {words}\n{ReadMuIrFixture("v2", "diagnostic-attributes.muir")}"
             .Replace("\"global.value\"", "\"source-name\"", StringComparison.Ordinal)
             .Replace(
                 "attributes 10 {",
@@ -4844,11 +4985,11 @@ public sealed class LanguageServerTests
         Assert.That(invalid.GetHover(EditorPositions.GetScalarOffset(text, supported)), Is.Null);
     }
 
-    [TestCase("complete.muir", 35)]
-    [TestCase("exception-regions-v2.muir", 3)]
-    public void MuIrCommandQuickInfoCoversInstructionsAndTerminatorsWithoutAddingOccurrences(string fixture, int count)
+    [TestCase("v1", "complete.muir", 35)]
+    [TestCase("v2", "exception-regions.muir", 3)]
+    public void MuIrCommandQuickInfoCoversInstructionsAndTerminatorsWithoutAddingOccurrences(string version, string fixture, int count)
     {
-        string source = ReadMuIrFixture(fixture);
+        string source = ReadMuIrFixture(version, fixture);
         MuIrEditorDocument document = new (source, SourceText.From(source));
         MatchCollection commands =
             Regex.Matches(source, @"\b(ins|term)\s+([a-z-]+)");
@@ -4875,7 +5016,7 @@ public sealed class LanguageServerTests
             }
         }
 
-        if (fixture == "exception-regions-v2.muir")
+        if (fixture == "exception-regions.muir")
         {
             EditorHoverItem resume = document.GetHover(source.IndexOf("resume", StringComparison.Ordinal))!.Items.Single();
             Assert.That(resume.Arguments, Has.Count.EqualTo(1));
@@ -4889,7 +5030,7 @@ public sealed class LanguageServerTests
     {
         foreach (string replacement in replacements.Split(' '))
         {
-            string source = ReadMuIrFixture("complete.muir")
+            string source = ReadMuIrFixture("v1", "complete.muir")
                 .Replace($" {original}\n", $" {replacement}\n", StringComparison.Ordinal)
                 .Replace($" {original}\r\n", $" {replacement}\r\n", StringComparison.Ordinal)
                 .Replace($" {original} ", $" {replacement} ", StringComparison.Ordinal);
@@ -4916,7 +5057,7 @@ public sealed class LanguageServerTests
     public void MuIrCommandQuickInfoIgnoresStringsCommentsUnknownAttributesAndInvalidDocuments()
     {
         const string words = "ins copy 0 0 binary add unary negate convert value term return";
-        string source = $"# {words}\n{ReadMuIrFixture("diagnostic-attributes-v2.muir")}"
+        string source = $"# {words}\n{ReadMuIrFixture("v2", "diagnostic-attributes.muir")}"
             .Replace("\"value\"", $"\"{words}\"", StringComparison.Ordinal)
             .Replace("attributes 10 {", $"attributes 11 {{\n  attribute program future {{ {words} }}", StringComparison.Ordinal);
         MuIrEditorDocument document = new (source, SourceText.From(source));
@@ -4937,21 +5078,22 @@ public sealed class LanguageServerTests
         Assert.That(invalid.GetHover(command), Is.Null);
     }
 
-    [TestCase("complete.muir", "slot ", "%0", "local variable", "input: int", "variable")]
-    [TestCase("complete.muir", "slot ", "%2", "temporary variable", "%2: int?", "variable")]
-    [TestCase("complete.muir", "slot ", "%11", "local variable", "result$: int", "variable")]
-    [TestCase("complete.muir", "slot ", "%0 parameter", "parameter", "value$: int", "parameter")]
-    [TestCase("complete.muir", "user ", "\"user.call\"", "function", "\"user.call\"(value$: int): void", "function")]
-    [TestCase("diagnostic-attributes-v2.muir", "slot ", "%0", "local variable", "result: int", "variable")]
-    [TestCase("diagnostic-attributes-v2.muir", "entry ", "\"$entry\"", "function", "main(): int", "function")]
-    [TestCase("user-function-names-v2.muir", "user ", "\"user.double\"", "function", "double(value$: int): int", "function")]
-    [TestCase("user-function-names-v2.muir", "slot ", "%0 parameter", "parameter", "value$: int", "parameter")]
-    [TestCase("user-function-names-v2.muir", "slot ", "%1 local t0 mutable", "local variable", "result: int", "variable")]
-    [TestCase("exception-regions-v2.muir", "block ", "bb0", "block", "bb0", "label")]
-    [TestCase("exception-regions-v2.muir", "lifetime-region ", "lr0", "lifetime region", "lr0", "label")]
-    [TestCase("exception-regions-v2.muir", "lifetime-region ", "lr1", "lifetime region", "lr1", "label")]
-    [TestCase("exception-regions-v2.muir", "exception-region ", "er0", "exception region", "er0", "label")]
+    [TestCase("v1", "complete.muir", "slot ", "%0", "local variable", "input: int", "variable")]
+    [TestCase("v1", "complete.muir", "slot ", "%2", "temporary variable", "%2: int?", "variable")]
+    [TestCase("v1", "complete.muir", "slot ", "%11", "local variable", "result$: int", "variable")]
+    [TestCase("v1", "complete.muir", "slot ", "%0 parameter", "parameter", "value: int", "parameter")]
+    [TestCase("v1", "complete.muir", "user ", "\"user.call\"", "function", "\"user.call\"(value: int): void", "function")]
+    [TestCase("v2", "diagnostic-attributes.muir", "slot ", "%0", "local variable", "result: int", "variable")]
+    [TestCase("v2", "diagnostic-attributes.muir", "entry ", "\"$entry\"", "function", "main(): int", "function")]
+    [TestCase("v2", "user-function-names.muir", "user ", "\"user.double\"", "function", "double(value: int): int", "function")]
+    [TestCase("v2", "user-function-names.muir", "slot ", "%0 parameter", "parameter", "value: int", "parameter")]
+    [TestCase("v2", "user-function-names.muir", "slot ", "%1 local t0 mutable", "local variable", "result: int", "variable")]
+    [TestCase("v2", "exception-regions.muir", "block ", "bb0", "block", "bb0", "label")]
+    [TestCase("v2", "exception-regions.muir", "lifetime-region ", "lr0", "lifetime region", "lr0", "label")]
+    [TestCase("v2", "exception-regions.muir", "lifetime-region ", "lr1", "lifetime region", "lr1", "label")]
+    [TestCase("v2", "exception-regions.muir", "exception-region ", "er0", "exception region", "er0", "label")]
     public async Task MuIrQuickInfoUsesSpecificCategoriesWithoutStructuralDetails(
+        string version,
         string fixture,
         string prefix,
         string identifier,
@@ -4960,7 +5102,7 @@ public sealed class LanguageServerTests
         string identifierKind
     )
     {
-        string source = ReadMuIrFixture(fixture);
+        string source = ReadMuIrFixture(version, fixture);
         int position = source.IndexOf($"{prefix}{identifier}", StringComparison.Ordinal) + prefix.Length;
         IReadOnlyList<JsonElement> output = await RunServerAsync(
             """
@@ -5010,7 +5152,7 @@ public sealed class LanguageServerTests
         string functionName
     )
     {
-        string fixture = ReadMuIrFixture("user-function-names-v2.muir");
+        string fixture = ReadMuIrFixture("v2", "user-function-names.muir");
         IList<string> attributes = new List<string>();
 
         if (sourceName is not null)
@@ -5040,24 +5182,25 @@ public sealed class LanguageServerTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(function.Content, Is.EqualTo($"{functionName}(%0$: int): int"));
-            Assert.That(parameter.Content, Is.EqualTo("%0$: int"));
+            Assert.That(function.Content, Is.EqualTo($"{functionName}(%0: int): int"));
+            Assert.That(parameter.Content, Is.EqualTo("%0: int"));
             Assert.That(parameter.Parts[0].Kind, Is.EqualTo(SemanticHoverPartKind.Parameter));
         }
     }
 
-    [TestCase("complete.muir", "type ", "t0", "int", "int")]
-    [TestCase("complete.muir", "type ", "t2", "int?", "int")]
-    [TestCase("complete.muir", "type ", "t8", "number[]$", "number")]
-    [TestCase("complete.muir", "type ", "t9", "{ items: number[]$ }", "number")]
-    [TestCase("complete.muir", "type ", "t6", "@{\n  label?: string,\n  value: int\n}", "string,int")]
-    [TestCase("complete.muir", "slot ", "%6", "%6: @{\n  label?: string,\n  value: int\n}", "string,int")]
-    [TestCase("complete.muir", "slot ", "%0", "input: int", "int")]
-    [TestCase("complete.muir", "user ", "\"user.call\"", "\"user.call\"(value$: int): void", "int,void")]
-    [TestCase("recursive-types-v2.muir", "type ", "t1", "Node = {\n  next$?: Node,\n  payload: primitive\n}", "primitive")]
-    [TestCase("recursive-types-v2.muir", "slot ", "%2", "%2: Node", "")]
-    [TestCase("recursive-types-v2.muir", "entry ", "\"$entry\"", "\"$entry\"(): Node", "")]
+    [TestCase("v1", "complete.muir", "type ", "t0", "int", "int")]
+    [TestCase("v1", "complete.muir", "type ", "t2", "int?", "int")]
+    [TestCase("v1", "complete.muir", "type ", "t8", "number[]$", "number")]
+    [TestCase("v1", "complete.muir", "type ", "t9", "{ items: number[]$ }", "number")]
+    [TestCase("v1", "complete.muir", "type ", "t6", "@{\n  label?: string,\n  value: int\n}", "string,int")]
+    [TestCase("v1", "complete.muir", "slot ", "%6", "%6: @{\n  label?: string,\n  value: int\n}", "string,int")]
+    [TestCase("v1", "complete.muir", "slot ", "%0", "input: int", "int")]
+    [TestCase("v1", "complete.muir", "user ", "\"user.call\"", "\"user.call\"(value: int): void", "int,void")]
+    [TestCase("v2", "recursive-types.muir", "type ", "t1", "Node = {\n  next$?: Node,\n  payload: primitive\n}", "primitive")]
+    [TestCase("v2", "recursive-types.muir", "slot ", "%2", "%2: Node", "")]
+    [TestCase("v2", "recursive-types.muir", "entry ", "\"$entry\"", "\"$entry\"(): Node", "")]
     public async Task MuIrQuickInfoClassifiesIntrinsicTypesAsKeywords(
+        string version,
         string fixture,
         string prefix,
         string identifier,
@@ -5065,7 +5208,7 @@ public sealed class LanguageServerTests
         string keywords
     )
     {
-        string source = ReadMuIrFixture(fixture);
+        string source = ReadMuIrFixture(version, fixture);
         int position = source.IndexOf($"{prefix}{identifier}", StringComparison.Ordinal) + prefix.Length;
         IReadOnlyList<JsonElement> output = await RunServerAsync(
             """
@@ -5125,7 +5268,7 @@ public sealed class LanguageServerTests
     [TestCase(true)]
     public async Task MuIrRecursiveTypeQuickInfoDistinguishesDeclarationsAndUses(bool markdown)
     {
-        string source = ReadMuIrFixture("recursive-types-v2.muir")
+        string source = ReadMuIrFixture("v2", "recursive-types.muir")
             .Replace("attributes 1", "attributes 0", StringComparison.Ordinal)
             .Replace("attribute type t1 source-type-names { 1 [\"Node\"] }", "", StringComparison.Ordinal);
         int declaration = source.IndexOf("type t1", StringComparison.Ordinal) + "type ".Length;
@@ -5186,7 +5329,7 @@ public sealed class LanguageServerTests
     [TestCase("closed 1 [\"line\\nbreak\" t0 required mutable]", "{ \"line\\nbreak\": int }")]
     public void MuIrQuickInfoFormatsEmptyObjectsAndPropertyNames(string definition, string content)
     {
-        string source = ReadMuIrFixture("diagnostic-attributes-v2.muir")
+        string source = ReadMuIrFixture("v2", "diagnostic-attributes.muir")
             .Replace("closed 1 [\"value\" t0 required mutable]", definition, StringComparison.Ordinal);
         SourceText text = SourceText.From(source);
         MuIrEditorDocument projection = new (source, text);
@@ -5202,7 +5345,7 @@ public sealed class LanguageServerTests
     public async Task MuIrEditsDiscardInvalidSemanticsAndRecoverWithLanguageIdRouting()
     {
         const string uri = "file:///test.ir";
-        string source = ReadMuIrFixture("diagnostic-attributes-v2.muir");
+        string source = ReadMuIrFixture("v2", "diagnostic-attributes.muir");
         int slot = source.IndexOf("slot %0", StringComparison.Ordinal) + 5;
         IReadOnlyList<JsonElement> output = await RunServerAsync(
             """
@@ -5261,7 +5404,7 @@ public sealed class LanguageServerTests
     [Test]
     public async Task MuIrReferencesRemainScopedAndHonorDeclarations()
     {
-        string source = ReadMuIrFixture("complete.muir");
+        string source = ReadMuIrFixture("v1", "complete.muir");
         int entrySlot = source.IndexOf("slot %0", StringComparison.Ordinal) + 5;
         int userSlot = source.LastIndexOf("slot %0", StringComparison.Ordinal) + 5;
         IReadOnlyList<JsonElement> output = await RunServerAsync(
@@ -5305,7 +5448,7 @@ public sealed class LanguageServerTests
     [Test]
     public async Task MuIrWireTypesUnicodeAndUnknownAttributesKeepExactIdentity()
     {
-        string fixture = ReadMuIrFixture("diagnostic-attributes-v2.muir")
+        string fixture = ReadMuIrFixture("v2", "diagnostic-attributes.muir")
             .Replace("types 2", "types 3", StringComparison.Ordinal)
             .Replace("entry \"$entry\" t0", "type t2 intrinsic int\nentry \"😀\" t2", StringComparison.Ordinal)
             .Replace("attributes 10 {", "attributes 11 {\n  attribute program future { \"%0 t0 bb0\" t2 }\n", StringComparison.Ordinal)
@@ -5509,15 +5652,15 @@ public sealed class LanguageServerTests
 
     [TestCase("mulang", false)]
     [TestCase("mulang", true)]
-    [TestCase("minimal.muir", false)]
-    [TestCase("minimal.muir", true)]
-    [TestCase("minimal-v2.muir", false)]
-    [TestCase("minimal-v2.muir", true)]
+    [TestCase("v1", false)]
+    [TestCase("v1", true)]
+    [TestCase("v2", false)]
+    [TestCase("v2", true)]
     public async Task FoldingIncludesClosingDelimitersAndTwoLineRegions(string language, bool lineOnly)
     {
         string source = language == "mulang"
             ? "var items = [\r\n \"😀\"]; var after = 1;"
-            : ReadMuIrFixture(language).Replace("\r\n", "\n", StringComparison.Ordinal).Replace("\n", "\r\n", StringComparison.Ordinal);
+            : ReadMuIrFixture(language, "minimal.muir").Replace("\r\n", "\n", StringComparison.Ordinal).Replace("\n", "\r\n", StringComparison.Ordinal);
         string uri = language == "mulang" ? "file:///test.mu" : "file:///test.muir";
         int closingOffset = language == "mulang"
             ? source.IndexOf(']')
@@ -5556,7 +5699,7 @@ public sealed class LanguageServerTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(folds.GetArrayLength(), Is.EqualTo(language == "mulang" ? 1 : language == "minimal.muir" ? 2 : 3));
+            Assert.That(folds.GetArrayLength(), Is.EqualTo(language == "mulang" ? 1 : language == "v1" ? 2 : 3));
 
             if (lineOnly)
             {
@@ -5567,21 +5710,21 @@ public sealed class LanguageServerTests
                 Assert.That(region.GetProperty("endCharacter").GetInt32(), Is.EqualTo(closingPosition.GetProperty("character").GetInt32()));
             }
 
-            if (language != "minimal.muir")
+            if (language != "v1")
             {
                 Assert.That(region.GetProperty("endLine").GetInt32(), Is.EqualTo(region.GetProperty("startLine").GetInt32() + 1));
             }
         }
     }
 
-    private static string ReadMuIrFixture(string name) =>
-        File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, "MuIrFixtures", name));
+    private static string ReadMuIrFixture(string version, string name) =>
+        File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, "MuIrFixtures", version, name));
 
-    [TestCase("exception-regions-v2.muir")]
-    [TestCase("recursive-types-v2.muir")]
+    [TestCase("exception-regions.muir")]
+    [TestCase("recursive-types.muir")]
     public async Task MuIrStructuralDeclarationsResolveWithoutExecutionValidation(string fixture)
     {
-        string source = ReadMuIrFixture(fixture);
+        string source = ReadMuIrFixture("v2", fixture);
         SourceText text = SourceText.From(source);
         MuIrEditorDocument projection = new (source, text);
         IReadOnlyList<EditorOccurrence> declarations =
@@ -5621,7 +5764,7 @@ public sealed class LanguageServerTests
                 Assert.That(declarations[index].HoverItems, Is.Not.Empty);
             }
 
-            if (fixture == "exception-regions-v2.muir")
+            if (fixture == "exception-regions.muir")
             {
                 Assert.That(
                     projection.Symbols.SelectMany(static symbol => symbol.Children)
@@ -5647,7 +5790,7 @@ public sealed class LanguageServerTests
     [Test]
     public async Task MuIrUnresolvedCallsAndConfigurationRefreshDoNotPublishDiagnostics()
     {
-        string fixture = ReadMuIrFixture("complete.muir");
+        string fixture = ReadMuIrFixture("v1", "complete.muir");
         int call = fixture.IndexOf("\"user.call\"", StringComparison.Ordinal);
         string source = fixture[..call] + "\"undefined\"" + fixture[(call + "\"user.call\"".Length)..];
         IReadOnlyList<JsonElement> output = await RunServerAsync(

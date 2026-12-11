@@ -89,7 +89,8 @@ internal static class WorkspaceConfigurationParser
                 environmentBuilder.AddGlobal(
                     global.Id,
                     global.Name,
-                    types[global.Type]
+                    types[global.Type],
+                    global.IsMutable
                 );
             }
 
@@ -176,6 +177,7 @@ internal static class WorkspaceConfigurationParser
             "exceptionHandling",
             "objectLiteralSyntax",
             "conditionSemantics",
+            "defaultLocalsMutability",
             "shadowing"
         );
 
@@ -316,6 +318,17 @@ internal static class WorkspaceConfigurationParser
             )
         );
 
+        ApplyEnum(
+            element,
+            "defaultLocalsMutability",
+            value => builder.WithDefaultLocalsMutability(
+                ParseEnum<DefaultLocalsMutability>(
+                    value,
+                    "profile.defaultLocalsMutability"
+                )
+            )
+        );
+
         if (element.TryGetProperty("shadowing", out JsonElement shadowingElement))
         {
             builder.WithShadowing(
@@ -438,7 +451,8 @@ internal static class WorkspaceConfigurationParser
                 "environment.globals[]",
                 "id",
                 "name",
-                "type"
+                "type",
+                "isMutable"
             );
             globals.Add(
                 new GlobalDeclaration(
@@ -453,6 +467,11 @@ internal static class WorkspaceConfigurationParser
                         "environment.globals[].type",
                         graph,
                         namedTypes
+                    ),
+                    GetOptionalBoolean(
+                        globalElement,
+                        "isMutable",
+                        "environment.globals[]"
                     )
                 )
             );
@@ -771,12 +790,13 @@ internal static class WorkspaceConfigurationParser
     private static bool GetOptionalBoolean(
         JsonElement element,
         string propertyName,
-        string path
+        string path,
+        bool defaultValue = false
     )
     {
         if (!element.TryGetProperty(propertyName, out JsonElement value))
         {
-            return false;
+            return defaultValue;
         }
 
         if (value.ValueKind is JsonValueKind.True or JsonValueKind.False)
@@ -839,7 +859,8 @@ internal static class WorkspaceConfigurationParser
     private sealed record GlobalDeclaration(
         string Id,
         string Name,
-        ObjectTypeGraphReference Type
+        ObjectTypeGraphReference Type,
+        bool IsMutable
     );
 
     private sealed record ParameterDeclaration(

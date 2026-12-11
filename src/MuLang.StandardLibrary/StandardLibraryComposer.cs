@@ -103,7 +103,7 @@ public static class StandardLibraryComposer
         foreach (GlobalSymbol global in host.Globals)
         {
             registry.AddGlobal(global, $"host global '{global.Name}'");
-            builder.AddGlobal(global.Id, global.Name, global.Type);
+            builder.AddGlobal(global.Id, global.Name, global.Type, global.IsMutable);
         }
 
         foreach (FunctionSymbol function in host.Functions)
@@ -152,7 +152,7 @@ public static class StandardLibraryComposer
         foreach (StandardLibraryGlobal global in selection.Globals)
         {
             GlobalSymbol declaration = global.Declaration;
-            builder.AddGlobal(declaration.Id, declaration.Name, declaration.Type);
+            builder.AddGlobal(declaration.Id, declaration.Name, declaration.Type, declaration.IsMutable);
         }
 
         foreach (StandardLibraryFunction function in selection.Functions)

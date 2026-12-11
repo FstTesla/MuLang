@@ -12,6 +12,70 @@ namespace MuLang.Compiler.Tests.Binding;
 
 public sealed class BinderTests
 {
+    [TestCase("var value = 1; value = 2;", true)]
+    [TestCase("var value% = 1; value = 2;", false)]
+    [TestCase("var value$: int; value = 1; value = 2;", true)]
+    [TestCase("var value: int; value = 1; return value;", false)]
+    [TestCase("for (var index = 0; index < 2; index = index + 1) {}", true)]
+    [TestCase("for (var index% = 0; index < 2; index = index + 1) {}", false)]
+    [TestCase("func run(value%: int): int { value = 2; return value; }", false)]
+    [TestCase("func run(value$: int): int { value = 2; return value; }", true)]
+    [TestCase("func run(value: int): int { value = 2; return value; }", true)]
+    [TestCase("var item = { value = 1 }; item.value = 2;", false)]
+    public void AppliesLocalDefaultWithoutChangingOtherBindings(string source, bool hasErrors)
+    {
+        BindingResult result = BindProgram(
+            source,
+            CreateEmptyEnvironment(LanguageVersion.Version1_3),
+            source.Contains("return value;", StringComparison.Ordinal) && source.StartsWith("var", StringComparison.Ordinal)
+                ? TypeSymbols.Int
+                : TypeSymbols.Void,
+            new LanguageProfileBuilder()
+                .WithDefaultLocalsMutability(DefaultLocalsMutability.ReadOnly)
+                .Build()
+        );
+
+        Assert.That(result.Diagnostics.HasErrors, Is.EqualTo(hasErrors), string.Join(", ", result.Diagnostics));
+    }
+
+    [TestCase(LanguageVersion.Version1)]
+    [TestCase(LanguageVersion.Version1_1)]
+    [TestCase(LanguageVersion.Version1_2)]
+    public void LocalDefaultIsDormantBeforeVersionOneThree(LanguageVersion version)
+    {
+        BindingResult result = BindProgram(
+            "var value = 1; value = 2;",
+            CreateEmptyEnvironment(version),
+            TypeSymbols.Void,
+            new LanguageProfileBuilder()
+                .WithLanguageVersion(version)
+                .WithDefaultLocalsMutability(DefaultLocalsMutability.ReadOnly)
+                .Build()
+        );
+
+        Assert.That(result.Diagnostics.HasErrors, Is.False);
+    }
+
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    public void GlobalAssignmentsHonorHostCapability(bool isMutable, bool hasErrors)
+    {
+        EnvironmentSchema environment = new EnvironmentBuilder()
+            .AddGlobal("host.value", "value", TypeSymbols.Int, isMutable)
+            .Build();
+        BindingResult result = BindProgram(
+            "value = 1; value = 2;",
+            environment,
+            TypeSymbols.Void,
+            new LanguageProfileBuilder()
+                .WithMutations(MutationFeatures.None)
+                .WithDefaultLocalsMutability(DefaultLocalsMutability.ReadOnly)
+                .Build()
+        );
+
+        Assert.That(result.Diagnostics.HasErrors, Is.EqualTo(hasErrors));
+    }
+
     [Test]
     public void BindsCatchParameterAndRethrowWithinHandler()
     {

@@ -1,4 +1,5 @@
 using MuLang.Core.Types;
+using System.Diagnostics.CodeAnalysis;
 
 namespace MuLang.IR;
 
@@ -74,12 +75,15 @@ public sealed record IrSlot
     /// <param name="Type">The static slot type.</param>
     /// <param name="Mutability">The slot mutability.</param>
     /// <param name="LifetimeRegion">The owning lifetime-region identifier.</param>
+    [SuppressMessage("ReSharper", "ParameterHidesMember")]
     public void Deconstruct(
+        // ReSharper disable InconsistentNaming
         out int Id,
         out IrSlotKind Kind,
         out TypeSymbol Type,
         out IrSlotMutability Mutability,
         out int LifetimeRegion
+        // ReSharper restore InconsistentNaming
     )
     {
         Id = this.Id;

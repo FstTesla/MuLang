@@ -12,6 +12,207 @@ namespace MuLang.Exporters.DotNet.Tests.Exporting;
 
 public sealed class DotNetExporterTests
 {
+    [TestCase(false)]
+    [TestCase(true)]
+    public void SharesMutableGlobalsAndRebindsOnlyTheCalleeParameter(bool protectedRegion)
+    {
+        EnvironmentSchema environment = new EnvironmentBuilder()
+            .AddGlobal("global.value", "value", TypeSymbols.Int, isMutable: true)
+            .Build();
+        const string declarations = """
+                                    func update(input%: int): int {
+                                        input = input + 1;
+                                        value = input;
+                                        return input;
+                                    }
+                                    """;
+        string body = protectedRegion
+            ? "var input = 40; try { update(input); } finally { value = value + 1; } return input + value;"
+            : "var input = 40; update(input); value = value + 1; return input + value;";
+        Func<DotNetRuntimeContext, object?> compiled = CompileProgram(
+            declarations + body,
+            environment,
+            TypeSymbols.Int
+        );
+        IDictionary<string, object?> initial = new Dictionary<string, object?>
+        {
+            ["global.value"] = 0L,
+        };
+        DotNetRuntimeContext context = CreateContext(environment, initial);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(compiled(context), Is.EqualTo(82L));
+            Assert.That(initial["global.value"], Is.EqualTo(0L));
+        }
+    }
+
+    [TestCase(LanguageVersion.Version1, false)]
+    [TestCase(LanguageVersion.Version1, true)]
+    [TestCase(LanguageVersion.Version1_1, false)]
+    [TestCase(LanguageVersion.Version1_1, true)]
+    [TestCase(LanguageVersion.Version1_2, false)]
+    [TestCase(LanguageVersion.Version1_2, true)]
+    [TestCase(LanguageVersion.Version1_3, false)]
+    [TestCase(LanguageVersion.Version1_3, true)]
+    public void ValidatesUnusedInitialGlobalsBeforeCallingProviders(
+        LanguageVersion version,
+        bool missing
+    )
+    {
+        EnvironmentSchema environment = new EnvironmentBuilder()
+            .AddGlobal("global.unused", "unused", TypeSymbols.Int)
+            .AddFunction("function.touch", "touch", [ ], TypeSymbols.Int)
+            .Build(version);
+        Func<DotNetRuntimeContext, object?> compiled = CompileExpression("touch()", environment);
+        bool called = false;
+        DotNetRuntimeContext context = CreateContext(
+            environment,
+            missing ? [ ] : [ new KeyValuePair<string, object?>("global.unused", "wrong") ],
+            [
+                new KeyValuePair<string, DotNetProviderFunction>(
+                    "function.touch",
+                    (_, _) =>
+                    {
+                        called = true;
+                        return 42L;
+                    }
+                ),
+            ]
+        );
+        MuLangRuntimeException exception = RequireRuntimeException(() => compiled(context));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(
+                exception.Code,
+                Is.EqualTo(missing ? DotNetRuntimeErrorCodes.MissingGlobal : DotNetRuntimeErrorCodes.InvalidRuntimeValue)
+            );
+            Assert.That(called, Is.False);
+            Assert.That(
+                RequireRuntimeException(() => compiled(context)).Code,
+                Is.EqualTo(DotNetRuntimeErrorCodes.InvalidExecutionContext)
+            );
+        }
+    }
+
+    [TestCase("42")]
+    [TestCase("1 / value")]
+    public void RejectsContextReuseAfterSuccessfulOrFailedExecution(string source)
+    {
+        EnvironmentSchema environment = new EnvironmentBuilder()
+            .AddGlobal("global.value", "value", TypeSymbols.Int)
+            .Build();
+        Func<DotNetRuntimeContext, object?> compiled = CompileExpression(source, environment);
+        DotNetRuntimeContext context = CreateContext(
+            environment,
+            [ new KeyValuePair<string, object?>("global.value", 0L) ]
+        );
+
+        if (source == "42")
+        {
+            Assert.That(compiled(context), Is.EqualTo(42L));
+        }
+        else
+        {
+            Assert.That(
+                RequireRuntimeException(() => compiled(context)).Code,
+                Is.EqualTo(DotNetRuntimeErrorCodes.DivisionByZero)
+            );
+        }
+
+        Assert.That(
+            RequireRuntimeException(() => compiled(context)).Code,
+            Is.EqualTo(DotNetRuntimeErrorCodes.InvalidExecutionContext)
+        );
+    }
+
+    [Test]
+    public void ProviderReentrySharesGlobalStateWithoutReinitialization()
+    {
+        EnvironmentSchema environment = new EnvironmentBuilder()
+            .AddGlobal("global.value", "value", TypeSymbols.Int, isMutable: true)
+            .AddFunction("function.reenter", "reenter", [ ], TypeSymbols.Int)
+            .Build();
+        Func<DotNetRuntimeContext, object?> compiled = CompileProgram(
+            "value = value + 1; return value < 2 ? reenter() : value;",
+            environment,
+            TypeSymbols.Int
+        );
+        DotNetRuntimeContext? context = null;
+        context = CreateContext(
+            environment,
+            [ new KeyValuePair<string, object?>("global.value", 0L) ],
+            [
+                new KeyValuePair<string, DotNetProviderFunction>(
+                    "function.reenter",
+                    // ReSharper disable once AccessToModifiedClosure
+                    (_, _) => compiled(context ?? throw new AssertionException("Expected a context."))
+                ),
+            ]
+        );
+
+        Assert.That(compiled(context), Is.EqualTo(2L));
+    }
+
+    [Test]
+    public void RejectsCrossThreadEntryWhileProviderIsActive()
+    {
+        EnvironmentSchema environment = new EnvironmentBuilder()
+            .AddFunction("function.reenter", "reenter", [ ], TypeSymbols.Int)
+            .Build();
+        Func<DotNetRuntimeContext, object?> compiled = CompileExpression("reenter()", environment);
+        DotNetRuntimeContext? context = null;
+        context = CreateContext(
+            environment,
+            functions:
+            [
+                new KeyValuePair<string, DotNetProviderFunction>(
+                    "function.reenter",
+                    (_, _) => Task.Run(
+                        // ReSharper disable once AccessToModifiedClosure
+                        () => compiled(context ?? throw new AssertionException("Expected a context."))
+                    ).GetAwaiter().GetResult()
+                ),
+            ]
+        );
+        MuLangRuntimeException exception = RequireRuntimeException(() => compiled(context));
+
+        Assert.That(exception.Code, Is.EqualTo(DotNetRuntimeErrorCodes.InvalidExecutionContext));
+    }
+
+    [Test]
+    public void CreateSupportsCanonicalAndLegacyParameterOrders()
+    {
+        EnvironmentSchema environment = new EnvironmentBuilder().Build();
+        using CancellationTokenSource cancellation = new ();
+        DotNetRuntimeContext canonical = DotNetRuntimeContext.Create(
+            environment, [ ], [ ], 12, 34, 56, cancellation.Token
+        );
+#pragma warning disable CS0618
+        DotNetRuntimeContext legacy = DotNetRuntimeContext.Create(
+            environment, [ ], [ ], 12, 34, cancellation.Token, 56
+        );
+#pragma warning restore CS0618
+        DotNetRuntimeContext named = DotNetRuntimeContext.Create(
+            environment, [ ], [ ], cancellationToken: cancellation.Token, maximumUserFunctionCallDepth: 56
+        );
+        DotNetRuntimeContext abbreviated = DotNetRuntimeContext.Create(environment, [ ], [ ]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(canonical.CancellationToken, Is.EqualTo(cancellation.Token));
+            Assert.That(legacy.CancellationToken, Is.EqualTo(cancellation.Token));
+            Assert.That(named.CancellationToken, Is.EqualTo(cancellation.Token));
+            Assert.That(canonical.MaximumTraversalDepth, Is.EqualTo(34));
+            Assert.That(legacy.MaximumTraversalDepth, Is.EqualTo(34));
+            Assert.That(canonical.MaximumUserFunctionCallDepth, Is.EqualTo(56));
+            Assert.That(legacy.MaximumUserFunctionCallDepth, Is.EqualTo(56));
+            Assert.That(named.MaximumUserFunctionCallDepth, Is.EqualTo(56));
+            Assert.That(abbreviated.CancellationToken, Is.EqualTo(CancellationToken.None));
+        }
+    }
+
     [Test]
     public void ExecutesInterleavedVersionOneThreeDeclarations()
     {
@@ -518,8 +719,15 @@ public sealed class DotNetExporterTests
             Assert.That(concatenate(integerContext), Is.EqualTo("value: 42"));
             Assert.That(refine(stringContext), Is.EqualTo("text"));
             Assert.That(
-                () => refine(integerContext),
-                Throws.TypeOf<MuLangRuntimeException>()
+                RequireRuntimeException(
+                    () => refine(
+                        CreateContext(
+                            environment,
+                            [ new KeyValuePair<string, object?>("global.value", 42L) ]
+                        )
+                    )
+                ).Code,
+                Is.EqualTo(DotNetRuntimeErrorCodes.InvalidConversion)
             );
         }
     }
@@ -993,7 +1201,15 @@ public sealed class DotNetExporterTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(mutableTest(context), Is.False);
-            Assert.That(readOnlyTest(context), Is.True);
+            Assert.That(
+                readOnlyTest(
+                    CreateContext(
+                        environment,
+                        [ new KeyValuePair<string, object?>("global.values", values) ]
+                    )
+                ),
+                Is.True
+            );
         }
     }
 
@@ -2620,11 +2836,25 @@ public sealed class DotNetExporterTests
             Assert.That(toInt(integerContext), Is.EqualTo(2L));
             Assert.That(toFloat(floatContext), Is.EqualTo(2.0));
             Assert.That(
-                RequireRuntimeException(() => toFloat(integerContext)).Code,
+                RequireRuntimeException(
+                    () => toFloat(
+                        CreateContext(
+                            environment,
+                            [ new KeyValuePair<string, object?>("global.value", 2L) ]
+                        )
+                    )
+                ).Code,
                 Is.EqualTo(DotNetRuntimeErrorCodes.InvalidConversion)
             );
             Assert.That(
-                RequireRuntimeException(() => toInt(floatContext)).Code,
+                RequireRuntimeException(
+                    () => toInt(
+                        CreateContext(
+                            environment,
+                            [ new KeyValuePair<string, object?>("global.value", 2.0) ]
+                        )
+                    )
+                ).Code,
                 Is.EqualTo(DotNetRuntimeErrorCodes.InvalidConversion)
             );
         }
@@ -2661,7 +2891,15 @@ public sealed class DotNetExporterTests
         {
             Assert.That(intIsFloat(integerContext), Is.False);
             Assert.That(floatIsInt(floatContext), Is.False);
-            Assert.That(intIsNumber(integerContext), Is.True);
+            Assert.That(
+                intIsNumber(
+                    CreateContext(
+                        environment,
+                        [ new KeyValuePair<string, object?>("global.value", 1L) ]
+                    )
+                ),
+                Is.True
+            );
         }
     }
 
@@ -2711,54 +2949,69 @@ public sealed class DotNetExporterTests
             environment,
             TypeSymbols.Object
         );
-        DotNetRuntimeContext integerContext = CreateContext(
+
+        DotNetRuntimeContext IntegerContext() => CreateContext(
             environment,
             [ new KeyValuePair<string, object?>("global.value", 2L) ]
         );
-        DotNetRuntimeContext floatContext = CreateContext(
+
+        DotNetRuntimeContext FloatContext() => CreateContext(
             environment,
             [ new KeyValuePair<string, object?>("global.value", 2.0) ]
         );
-        DotNetRuntimeContext stringContext = CreateContext(
+
+        DotNetRuntimeContext StringContext() => CreateContext(
             environment,
             [ new KeyValuePair<string, object?>("global.value", "value") ]
         );
+
         MutableObjectValue objectValue = new (
             [ new KeyValuePair<string, object?>("value", 2L) ]
         );
-        DotNetRuntimeContext objectContext = CreateContext(
-            environment,
-            [ new KeyValuePair<string, object?>("global.value", objectValue) ]
-        );
-
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(isInt(integerContext), Is.True);
-            Assert.That(asInt(integerContext), Is.EqualTo(2L));
-            Assert.That(isFloat(integerContext), Is.False);
+            Assert.That(isInt(IntegerContext()), Is.True);
+            Assert.That(asInt(IntegerContext()), Is.EqualTo(2L));
+            Assert.That(isFloat(IntegerContext()), Is.False);
             Assert.That(
-                RequireRuntimeException(() => asFloat(integerContext)).Code,
+                RequireRuntimeException(() => asFloat(IntegerContext())).Code,
                 Is.EqualTo(DotNetRuntimeErrorCodes.InvalidConversion)
             );
-            Assert.That(isFloat(floatContext), Is.True);
-            Assert.That(asFloat(floatContext), Is.EqualTo(2.0));
-            Assert.That(isInt(floatContext), Is.False);
+            Assert.That(isFloat(FloatContext()), Is.True);
+            Assert.That(asFloat(FloatContext()), Is.EqualTo(2.0));
+            Assert.That(isInt(FloatContext()), Is.False);
             Assert.That(
-                RequireRuntimeException(() => asInt(floatContext)).Code,
+                RequireRuntimeException(() => asInt(FloatContext())).Code,
                 Is.EqualTo(DotNetRuntimeErrorCodes.InvalidConversion)
             );
-            Assert.That(isString(stringContext), Is.True);
-            Assert.That(asString(stringContext), Is.EqualTo("value"));
-            Assert.That(isString(integerContext), Is.False);
+            Assert.That(isString(StringContext()), Is.True);
+            Assert.That(asString(StringContext()), Is.EqualTo("value"));
+            Assert.That(isString(IntegerContext()), Is.False);
             Assert.That(
-                RequireRuntimeException(() => asString(integerContext)).Code,
+                RequireRuntimeException(() => asString(IntegerContext())).Code,
                 Is.EqualTo(DotNetRuntimeErrorCodes.InvalidConversion)
             );
-            Assert.That(isObject(objectContext), Is.True);
-            Assert.That(asObject(objectContext), Is.SameAs(objectValue));
-            Assert.That(isObject(stringContext), Is.False);
             Assert.That(
-                RequireRuntimeException(() => asObject(stringContext)).Code,
+                isObject(
+                    CreateContext(
+                        environment,
+                        [ new KeyValuePair<string, object?>("global.value", new MutableObjectValue([ ])) ]
+                    )
+                ),
+                Is.True
+            );
+            Assert.That(
+                asObject(
+                    CreateContext(
+                        environment,
+                        [ new KeyValuePair<string, object?>("global.value", objectValue) ]
+                    )
+                ),
+                Is.SameAs(objectValue)
+            );
+            Assert.That(isObject(StringContext()), Is.False);
+            Assert.That(
+                RequireRuntimeException(() => asObject(StringContext())).Code,
                 Is.EqualTo(DotNetRuntimeErrorCodes.InvalidConversion)
             );
         }
@@ -3784,8 +4037,8 @@ public sealed class DotNetExporterTests
             functions ?? [ ],
             executionBudget,
             maximumTraversalDepth,
-            cancellationToken,
-            maximumUserFunctionCallDepth
+            maximumUserFunctionCallDepth,
+            cancellationToken
         );
     }
 

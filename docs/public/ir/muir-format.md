@@ -39,11 +39,11 @@ Non-negative integers use invariant decimal notation without a sign. Signed inte
 
 ## 2. Document grammar
 
-The following grammar describes MuIR version 2. Repetition counts are declared immediately before the repeated production and MUST match the number of following declarations.
+The following grammar describes MuIR version 3. Repetition counts are declared immediately before the repeated production and MUST match the number of following declarations.
 
 ```text
 document ::=
-  "muir" "2"
+  "muir" "3"
   "mode" compilation-mode
   "environment" string
   "profile" string
@@ -130,8 +130,11 @@ The document MUST contain exactly one entry function. User-function, slot, block
 
 Lifetime-region and exception-region identifiers are independently contiguous
 and zero-based. Every function serializes lifetime root region `lr0`.
-Parameter slots MUST be `readonly`, belong to `lr0`, are implicitly defined at
-function entry, and cannot be instruction destinations. Temporary slots MUST
+Parameter slots belong to `lr0` and are implicitly defined at function entry.
+In format 3, they may be `mutable` or `readonly`; only mutable parameters can
+be instruction destinations. Semantic validation permits mutable parameters
+only for a MuLang 1.3 environment. Formats 1 and 2 reject mutable parameters.
+Temporary slots MUST
 be `mutable`. Read-only local validation is path-sensitive within each
 activation of its owning lifetime region.
 
@@ -182,7 +185,7 @@ Openness, property name, optionality, mutability, property type, and array
 capability remain identity-bearing. Property declaration order does not.
 
 Version 1 object properties omit the mutability token and are read as mutable.
-Version 2 writers always emit both independent capability tokens.
+The canonical writer always emits both independent capability tokens.
 
 Provider type IDs, language-facing object type names, and named-versus-anonymous origin are not represented. The environment fingerprint identifies the required provider schema, while IR validation compares the reconstructed object type structurally.
 
@@ -193,7 +196,7 @@ diagnostic alias does not change canonical executable type identity.
 
 ## 4. Well-known attributes
 
-MuIR 2 defines a closed catalog of optional diagnostic attributes:
+MuIR 3 retains the closed catalog of optional diagnostic attributes introduced in MuIR 2:
 
 | Attribute | Target | Payload | Cardinality |
 |---|---|---|---|
@@ -272,6 +275,7 @@ Every instruction starts with its opcode and source span. Operand order is fixed
 | `constant` | destination, type, constant |
 | `copy` | destination, source |
 | `load-global` | destination, global ID string |
+| `store-global` | global ID string, source |
 | `unary` | destination, unary operator, operand |
 | `binary` | destination, binary operator, left, right |
 | `convert` | destination, source, target type, conversion kind |
@@ -295,6 +299,13 @@ A slot list is `[` followed by comma-separated slot references and `]`.
 A property-value list is `[` followed by comma-separated pairs of a string, `:`, and a slot reference, then `]`.
 
 Boolean flags use `true` and `false`.
+
+`store-global` is available only in format 3. It reads its source slot and
+rebinds an existing host-declared mutable global in the execution. The
+environment determines the global's type and permission; these are not
+inferred from optional diagnostic attributes. Semantic validation requires
+MuLang 1.3, an existing mutable global, and an assignable source value.
+Formats 1 and 2 MUST reject this opcode.
 
 Unary operator tokens are:
 
@@ -341,6 +352,7 @@ Ordinary control-flow edges cannot enter handlers or cleanup components.
 
 The canonical writer MUST:
 
+- emit format version `3`, without a downlevel-output selector;
 - emit UTF-8 without a byte-order mark when writing a stream;
 - use LF line endings;
 - use two spaces per indentation level;
@@ -348,7 +360,7 @@ The canonical writer MUST:
 - emit no comments or trailing whitespace;
 - emit one final line feed;
 - preserve function, slot, block, instruction, element, and argument order;
-- emit the MuIR 2 `attributes` section even when empty;
+- emit the `attributes` section even when empty;
 - order targets as program, function, slot, then type;
 - order functions with entry first and users in document order;
 - order slots by function and slot ID and types by type-table ID;
@@ -364,7 +376,7 @@ The default writer options emit the complete canonical document. Writers MAY
 offer an explicit diagnostic-metadata projection that omits the
 `source-line-map` attribute or all diagnostic attributes. Such output remains
 canonical for the projected metadata set but is intentionally lossy: reading
-and rewriting it cannot restore omitted attributes. The MuIR 2 `attributes`
+and rewriting it cannot restore omitted attributes. The `attributes`
 section remains present even when all attributes are omitted.
 
 `MuIrWriterOptions.WriteAttributes` controls whether any diagnostic attributes
@@ -395,6 +407,13 @@ without returning a partial program.
 
 ## 10. Compatibility
 
+MuIR version 3 adds the required executable `store-global` instruction and
+mutable parameter semantics. The canonical writer emits only version 3,
+including for programs targeting earlier MuLang versions. There is no
+downlevel output or target-format setting. Readers retain formats 1, 2, and 3;
+formats 1 and 2 cannot encode global stores or mutable parameters and reject
+both rather than silently accepting version-3 semantics.
+
 MuIR version 2 adds the `primitive` intrinsic-type token, structured-object
 property mutability, lifetime and exception regions, and well-known
 attributes. The reader continues to accept version 1 documents, reads their
@@ -404,7 +423,7 @@ through an `IrSlot.Name` property.
 
 Earlier prerelease MuIR 2 layouts are not compatibility formats and MUST be
 rejected. A MuIR 2 document therefore always contains the `attributes` section
-and has no positional slot-name operand. The canonical writer emits version 2.
+and has no positional slot-name operand.
 
 MuIR compatibility is defined by the wire contract, not by .NET enum names,
 record names, or numeric enum values.
@@ -412,5 +431,9 @@ record names, or numeric enum values.
 Changing an existing token, operand order, required field, or semantic interpretation requires a new MuIR format version. Adding an instruction, terminator, type form, or other required executable construct also requires a new version.
 
 A reader MUST reject unknown required constructs and unsupported versions
-rather than guessing. Version 1 fixtures remain reader-compatibility artifacts;
-rewriting version 1 input with the current writer upgrades it to version 2.
+rather than guessing. Version 1 and 2 fixtures remain reader-compatibility
+artifacts; rewriting either with the current writer upgrades it to version 3.
+Reading does not update embedded profile or environment fingerprints.
+The uniform fingerprint changes in `0.5.0-alpha.3` require cache invalidation
+and recompilation/regeneration of affected persisted programs for every
+supported language target, independently of continued wire-format readability.

@@ -8,6 +8,66 @@ namespace MuLang.Compiler.Tests;
 
 public sealed class MuLangCompilerHoverTests
 {
+    [TestCase(DefaultLocalsMutability.Mutable, "var |value = 1;", "[variable] value: int")]
+    [TestCase(DefaultLocalsMutability.Mutable, "var value|% = 1;", "[variable] value: int")]
+    [TestCase(DefaultLocalsMutability.Mutable, "var value|$ = 1;", "[variable] value$: int")]
+    [TestCase(DefaultLocalsMutability.ReadOnly, "var |value = 1;", "[variable] value: int")]
+    [TestCase(DefaultLocalsMutability.ReadOnly, "var value|$ = 1;", "[variable] value: int")]
+    [TestCase(DefaultLocalsMutability.ReadOnly, "var value|% = 1;", "[variable] value%: int")]
+    [TestCase(DefaultLocalsMutability.ReadOnly, "var value% = 1; var copy = |value;", "[variable] value%: int")]
+    [TestCase(DefaultLocalsMutability.ReadOnly, "func run(value|$: int): void {}", "[parameter] value: int")]
+    [TestCase(DefaultLocalsMutability.ReadOnly, "func |run(value$: int): void {}", "[function] run(value: int): void")]
+    [TestCase(DefaultLocalsMutability.ReadOnly, "try {} catch (|failure) {}", "[variable] failure: error")]
+    public void DisplaysOnlyMutabilityDifferencesFromTheSymbolDefault(
+        DefaultLocalsMutability defaultMutability,
+        string markedSource,
+        string expected
+    )
+    {
+        (string source, int offset) = GetPosition(markedSource);
+        LanguageProfile profile = new LanguageProfileBuilder()
+            .WithDefaultLocalsMutability(defaultMutability)
+            .Build();
+        HoverInfo? hover = MuLangCompiler.GetHover(
+            source,
+            new EnvironmentBuilder().Build(),
+            CompilationMode.Program,
+            offset,
+            new MuLangCompilationOptions { Profile = profile }
+        );
+
+        Assert.That(hover, Is.Not.Null);
+        Assert.That(hover!.Content, Is.EqualTo(expected));
+    }
+
+    [TestCase(false, "[variable] value: int")]
+    [TestCase(true, "[variable] value%: int")]
+    public void DisplaysMutableGlobalsAsDeviationsFromReadOnlyDefaults(
+        bool isMutable,
+        string expected
+    )
+    {
+        EnvironmentSchema environment = new EnvironmentBuilder()
+            .AddGlobal("host.value", "value", TypeSymbols.Int, isMutable)
+            .Build();
+        HoverInfo? hover = MuLangCompiler.GetHover(
+            "value",
+            environment,
+            CompilationMode.Expression,
+            0
+        );
+
+        Assert.That(hover, Is.Not.Null);
+        Assert.That(hover!.Content, Is.EqualTo(expected));
+    }
+
+    [TestCase("var value|% = 1;", "[variable] value: int", "%")]
+    [TestCase("func run(value|%: int): int { value = 2; return value; }", "[parameter] value%: int", "%")]
+    [TestCase("func run(value|$: int): int { return value; }", "[parameter] value: int", "$")]
+    [TestCase("func |run(value$: int): int { return value; }", "[function] run(value: int): int", "run")]
+    [TestCase("func |run(value%: int): int { return value; }", "[function] run(value%: int): int", "run")]
+    [TestCase("type Item { value|%?: int }", "[property] value?: int", "%")]
+    [TestCase("var item = @{ \"value\"|%? = 1 };", "[property] value?: int", "%")]
     [TestCase("var |value = 1;", "[variable] value: int", "value")]
     [TestCase("var value$ = 1; |value;", "[variable] value$: int", "value")]
     [TestCase("var value|$ = 1;", "[variable] value$: int", "$")]
@@ -53,11 +113,11 @@ public sealed class MuLangCompilerHoverTests
     [TestCase("var value = 1; var result = true ? |value : 0;", "[variable] value: int", "value")]
     [TestCase("var value = 1; while (false) { |value; }", "[variable] value: int", "value")]
     [TestCase("var value = 1; for (var index = 0; index < 1; index = index + 1) { |value; }", "[variable] value: int", "value")]
-    [TestCase("try { } catch (|failure) { failure.message; }", "[variable] failure$: error", "failure")]
-    [TestCase("try { } catch (failure) { |failure.message; }", "[variable] failure$: error", "failure")]
+    [TestCase("try { } catch (|failure) { failure.message; }", "[variable] failure: error", "failure")]
+    [TestCase("try { } catch (failure) { |failure.message; }", "[variable] failure: error", "failure")]
     [TestCase("try { } catch (failure) { failure.|message; }", "[property] message$: string", "message")]
     [TestCase("var value = 1; try { } finally { |value; }", "[variable] value: int", "value")]
-    [TestCase("try { } catch (failure) { throw |failure; }", "[variable] failure$: error", "failure")]
+    [TestCase("try { } catch (failure) { throw |failure; }", "[variable] failure: error", "failure")]
     [TestCase("var value = 1; |value; missing;", "[variable] value: int", "value")]
     [TestCase("var value = 1; (|value);", "[variable] value: int", "value")]
     [TestCase("var |value = missing;", "[variable] value: ‹unresolved›", "value")]
@@ -137,7 +197,7 @@ public sealed class MuLangCompilerHoverTests
         }
     }
 
-    [TestCase("|customer", "[variable] customer$: Customer", "customer")]
+    [TestCase("|customer", "[variable] customer: Customer", "customer")]
     [TestCase("|load(customer)", "[function] load(value: Customer): Customer", "load")]
     [TestCase("customer.|name", "[property] name$?: string", "name")]
     [TestCase("customer is |Customer", "[type] Customer { name$?: string }", "Customer")]

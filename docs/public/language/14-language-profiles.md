@@ -18,6 +18,7 @@ A language profile selects:
 - whether source-level exception handling is enabled;
 - the object-literal property grammar;
 - the condition semantics;
+- the default binding mutability of locals;
 - the permitted forms of variable shadowing.
 
 Unknown settings and unsupported language versions MUST be rejected. A setting whose prerequisite is disabled remains dormant rather than making the profile invalid.
@@ -27,7 +28,7 @@ types, source-level exception handling, recursion, both loop kinds, calls to
 host-provided functions, open objects, every mutation kind, explicit
 loop-control levels, trailing commas, and compile-time constant evaluation.
 It selects the full object-literal property grammar, uses strict Boolean
-conditions, and prohibits variable shadowing.
+conditions, defaults unmodified locals to mutable, and prohibits variable shadowing.
 
 Declaration ordering and terminators, reserved keywords, literal forms, and
 the availability of intrinsic types are determined by the language version,
@@ -46,7 +47,7 @@ environment and profile versions.
 >
 > | Version | Differences from the current standard profile and language rules |
 > |---|---|
-> | 1.2 | Type declarations require `;` and precede every function declaration. |
+> | 1.2 | Type declarations require `;` and precede every function declaration. `%` declaration modifiers and both parameter modifiers are unavailable; locals default to mutable and parameters remain read-only. |
 > | 1.1 | Source-declared and inline object types and exception handling are unavailable; their settings are disabled. The object-literal grammar is `Legacy`, and `primitive` and `error` are unavailable. |
 > | 1 | The same restrictions as version 1.1, with no read-only syntax, prefixed integer literals, or `infty` and `nan` literals. |
 >
@@ -156,6 +157,10 @@ Property removal does not depend on object-property assignment.
 
 Mutation restrictions apply regardless of whether a value originated from a literal, global, parameter, property, array element, or function result.
 
+Binding rebinding is separate from these flags. Mutable locals, parameters, and
+host-declared globals do not require a mutation flag; content mutations remain
+subject to the appropriate flag and value capability.
+
 > When array-element assignment is disabled, this statement produces a compile-time error even though the array originated from a mutable literal:
 >
 > ```text
@@ -249,10 +254,12 @@ All standard language profiles enable compile-time constant evaluation.
 
 ## 14.10. Object literal syntax
 
-`ObjectLiteralSyntax.Full` selects the declaration grammar with `$`, `?`,
+`ObjectLiteralSyntax.Full` selects the declaration grammar with `%`, `$`, `?`,
 explicit types, and `=` initializers. The standard profile selects `Full`.
 `ObjectLiteralSyntax.Legacy` selects the initializer-only `:` and `?:` grammar
 as an optional migration mode.
+Legacy literal properties reject both capability modifiers even in 1.3;
+modifiers in source-declared and inline types remain available.
 
 The configured value contributes to the language-profile fingerprint even while
 dormant. Syntax from the unselected mode produces a targeted diagnostic.
@@ -326,3 +333,28 @@ including while dormant.
 ## 14.13. Feature diagnostics
 
 Use of syntax or behavior disabled by the selected profile is a compile-time error.
+
+## 14.14. Default local mutability
+
+`DefaultLocalsMutability` selects `Mutable` (the standard default) or `ReadOnly`
+for local declarations without an explicit binding modifier. The builder
+method is `WithDefaultLocalsMutability`; workspace JSON uses
+`defaultLocalsMutability` with `mutable` or `readOnly`.
+
+The setting applies to top-level, block, and `for` initializer locals.
+Explicit `%` and `$` always override it in 1.3, even when redundant. It does
+not affect parameters, catch variables, properties, array elements, or globals,
+and does not enable or disable explicit modifier syntax.
+Read-only locals retain the definite-assignment and single-assignment rules in
+[Section 6.1](06-variables-and-scope.md#61-local-variables).
+
+The configured value contributes to the profile fingerprint, including while
+dormant. Profile and environment fingerprints use the new uniform canonical
+representation for every supported language version; regenerate persisted
+compilation artifacts and invalidate caches produced by earlier packages even
+when explicitly targeting an older language version.
+
+> **Earlier versions**
+>
+> The setting is dormant in language versions 1, 1.1, and 1.2; unmodified locals
+> remain mutable and their accepted modifier syntax is unchanged.

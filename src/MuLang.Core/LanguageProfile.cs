@@ -19,6 +19,7 @@ public sealed record LanguageProfile
     /// <param name="objectLiteralSyntax">The object-literal property grammar.</param>
     /// <param name="conditionSemantics">The condition semantics.</param>
     /// <param name="shadowing">The shadowing policy.</param>
+    /// <param name="defaultLocalsMutability">The implicit local binding mutability.</param>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when a feature setting or flags value is not defined.</exception>
     /// <exception cref="ArgumentException">Thrown when <paramref name="languageVersion" /> is not supported.</exception>
     internal LanguageProfile(
@@ -36,7 +37,8 @@ public sealed record LanguageProfile
         ExceptionHandlingFeature exceptionHandling,
         ObjectLiteralSyntax objectLiteralSyntax,
         ConditionSemantics conditionSemantics,
-        ShadowingPolicy shadowing
+        ShadowingPolicy shadowing,
+        DefaultLocalsMutability defaultLocalsMutability
     )
     {
         ValidateLanguageVersion(languageVersion, nameof(languageVersion));
@@ -58,6 +60,7 @@ public sealed record LanguageProfile
         ValidateDefined(constantFolding, nameof(constantFolding));
         ValidateDefined(exceptionHandling, nameof(exceptionHandling));
         ValidateDefined(objectLiteralSyntax, nameof(objectLiteralSyntax));
+        ValidateDefined(defaultLocalsMutability, nameof(defaultLocalsMutability));
         ValidateConditionSemantics(conditionSemantics, nameof(conditionSemantics));
         ValidateFlags(
             shadowing,
@@ -80,6 +83,7 @@ public sealed record LanguageProfile
         ObjectLiteralSyntax = objectLiteralSyntax;
         ConditionSemantics = conditionSemantics;
         Shadowing = shadowing;
+        DefaultLocalsMutability = defaultLocalsMutability;
         Fingerprint = LanguageProfileFingerprintFactory.Create(this);
     }
 
@@ -127,6 +131,9 @@ public sealed record LanguageProfile
 
     /// <summary>Gets the shadowing policy.</summary>
     public ShadowingPolicy Shadowing { get; }
+
+    /// <summary>Gets the implicit local binding mutability.</summary>
+    public DefaultLocalsMutability DefaultLocalsMutability { get; }
 
     /// <summary>Gets the stable fingerprint of the profile.</summary>
     public LanguageProfileFingerprint Fingerprint { get; }

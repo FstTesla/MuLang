@@ -8,6 +8,116 @@ namespace MuLang.IR.Tests;
 public sealed class IrValidatorTests
 {
     [Test]
+    public void AcceptsMutableGlobalWritesAndSubsequentReads()
+    {
+        EnvironmentSchema environment = new EnvironmentBuilder()
+            .AddGlobal("global.value", "value", TypeSymbols.Int, true)
+            .Build();
+        IrProgram program = CreateProgram(
+            environment,
+            TypeSymbols.Int,
+            [ CreateTemporarySlot(0, TypeSymbols.Int) ],
+            [
+                new IrInstruction.Constant(default, 0, TypeSymbols.Int, 1L),
+                new IrInstruction.StoreGlobal(default, "global.value", 0),
+                new IrInstruction.LoadGlobal(default, 0, "global.value"),
+            ],
+            0
+        );
+
+        Assert.That(IrValidator.Validate(program, environment), Is.Empty);
+    }
+
+    [TestCase(false, "global.value", 0, IrDiagnosticCodes.InvalidStructure)]
+    [TestCase(true, "missing", 0, IrDiagnosticCodes.UndefinedProviderSymbol)]
+    [TestCase(true, "global.value", 1, IrDiagnosticCodes.InvalidSlot)]
+    public void RejectsUnauthorizedOrInvalidGlobalWrites(
+        bool isMutable,
+        string globalId,
+        int source,
+        string expectedCode
+    )
+    {
+        EnvironmentSchema environment = new EnvironmentBuilder()
+            .AddGlobal("global.value", "value", TypeSymbols.Int, isMutable)
+            .Build();
+        IrProgram program = CreateProgram(
+            environment,
+            TypeSymbols.Int,
+            [ CreateTemporarySlot(0, TypeSymbols.Int) ],
+            [
+                new IrInstruction.Constant(default, 0, TypeSymbols.Int, 1L),
+                new IrInstruction.StoreGlobal(default, globalId, source),
+            ],
+            0
+        );
+
+        Assert.That(
+            IrValidator.Validate(program, environment)
+                .Select(static diagnostic => diagnostic.Code),
+            Does.Contain(expectedCode)
+        );
+    }
+
+    [Test]
+    public void RejectsUndefinedGlobalWriteSource()
+    {
+        EnvironmentSchema environment = new EnvironmentBuilder()
+            .AddGlobal("global.value", "value", TypeSymbols.Int, true)
+            .Build();
+        IrProgram program = CreateProgram(
+            environment,
+            TypeSymbols.Int,
+            [ CreateTemporarySlot(0, TypeSymbols.Int) ],
+            [
+                new IrInstruction.StoreGlobal(default, "global.value", 0),
+                new IrInstruction.Constant(default, 0, TypeSymbols.Int, 1L),
+            ],
+            0
+        );
+
+        Assert.That(
+            IrValidator.Validate(program, environment)
+                .Select(static diagnostic => diagnostic.Code),
+            Does.Contain(IrDiagnosticCodes.UseBeforeDefinition)
+        );
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void RejectsGlobalWriteTypeAndCapabilityMismatches(bool useReadOnlyArray)
+    {
+        TypeSymbol globalType = useReadOnlyArray
+            ? TypeSymbols.Array(TypeSymbols.Int)
+            : TypeSymbols.String;
+        TypeSymbol sourceType = useReadOnlyArray
+            ? TypeSymbols.ReadOnlyArray(TypeSymbols.Int)
+            : TypeSymbols.Int;
+        IrInstruction definition = useReadOnlyArray
+            ? new IrInstruction.CreateArray(default, 0, (ArrayTypeSymbol)sourceType, [ ])
+            : new IrInstruction.Constant(default, 0, sourceType, 1L);
+        EnvironmentSchema environment = new EnvironmentBuilder()
+            .AddGlobal("global.value", "value", globalType, true)
+            .Build();
+        IrProgram program = CreateProgram(
+            environment,
+            sourceType,
+            [ CreateTemporarySlot(0, sourceType) ],
+            [
+                definition,
+                new IrInstruction.StoreGlobal(default, "global.value", 0),
+            ],
+            0
+        );
+
+        Assert.That(
+            IrValidator.Validate(program, environment)
+                .Select(static diagnostic => diagnostic.Code),
+            Does.Contain(IrDiagnosticCodes.TypeMismatch)
+        );
+    }
+
+    [Test]
     public void RejectsUnexpectedCompilationMetadata()
     {
         EnvironmentSchema environment = new EnvironmentBuilder().Build();

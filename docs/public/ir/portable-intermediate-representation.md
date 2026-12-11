@@ -19,7 +19,7 @@ The portable IR compilation unit SHOULD contain:
 - local slots;
 - basic blocks;
 - typed load and store instructions;
-- global reads;
+- global reads and explicit global stores;
 - property and array operations;
 - intrinsic array-length reads;
 - property removal;
@@ -43,12 +43,24 @@ one owning lifetime region. Entering a non-root region through its entry block
 creates a new semantic instance of every slot owned by that region. A slot is
 visible only in blocks owned by its region or descendants.
 
-Every slot records mutable or read-only capability. Parameter slots are
-read-only, belong to lifetime root region `0`, and are implicitly defined at
-function entry; no instruction may define them. Temporary slots are mutable.
+Every slot records mutable or read-only capability. Parameter slots belong to
+lifetime root region `0` and are implicitly defined at function entry.
+Parameters are read-only by default; mutable parameters are permitted for a
+1.3 environment and may subsequently be instruction destinations.
+Read-only parameters cannot be instruction destinations. Temporary slots are mutable.
 A read-only local may have no definition or mutually exclusive definitions,
 but no path within one lifetime-region activation may define it twice. Leaving
 and re-entering the owning region resets its definition state.
+
+`StoreGlobal(Span, GlobalId, Source)` consumes a definitely assigned source slot
+and rebinds the global identified by its stable provider ID. Validation MUST
+require an existing mutable global, an assignable source type, and a language
+target of at least 1.3. No mutation feature flag authorizes or disables this
+binding write. An environment containing any mutable global is invalid before
+1.3, including at compile, IR validation, and runtime boundaries. Exporters
+MUST update the existing execution-local binding rather than creating a
+missing one. Global loads MUST observe writes from all functions in the same
+execution and cannot treat mutable bindings as immutable constants.
 
 Exporters MAY reuse one physical storage location for every activation of a
 scoped slot. They MUST NOT clear storage on region entry or use a value retained
@@ -89,7 +101,7 @@ aliases.
 
 Compiler-produced declaration spans cover the complete function declaration,
 the complete function-parameter declaration, or the explicit catch parameter.
-A local-variable declaration span ends after its name, read-only modifier, or
+A local-variable declaration span ends after its name, binding modifier, or
 type annotation and excludes any initializer assignment and expression. The
 compiler does not currently emit a source-document attribute.
 
@@ -131,4 +143,6 @@ innermost applicable handler; uncatchable errors bypass handlers and cleanup.
 
 Portable IR MAY be persisted and exchanged as a MuIR document with the `.muir` extension. MuIR is versioned independently from the MuLang language and profile versions. A host that reads MuIR MUST validate the reconstructed program against its selected environment through the ordinary IR validator before export or execution.
 
-The normative MuIR version 2 format is defined in the [MuIR serialization format](muir-format.md). Version 1 remains readable for compatibility.
+The normative MuIR version 3 format is defined in the [MuIR serialization format](muir-format.md).
+The writer emits only version 3; versions 1 and 2 remain readable for
+compatibility but reject global stores and mutable parameter semantics.

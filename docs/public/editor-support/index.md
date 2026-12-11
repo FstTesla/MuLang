@@ -4,11 +4,12 @@ MuLang provides editor support for `.mu` and `.mulang` source files through a
 Visual Studio extension, with syntax highlighting, hover information,
 diagnostics, navigation, document symbols, and structural folding.
 The same extension supports consulting `.muir`
-documents in MuIR formats 1 and 2, without configuring a host environment.
+documents in MuIR formats 1, 2, and 3, without configuring a host environment.
 
 ## Release availability
 
-These pages describe the `0.4.0` tooling release under development. Some
+These pages describe the `0.5.0-alpha.3` source tree, including MuLang 1.3
+binding modifiers, workspace mutability settings, and MuIR 3 consultation. Some
 features require a prerelease or a build from the current source tree.
 Consult the
 [stable changelog](https://github.com/FstTesla/MuLang/blob/main/CHANGELOG.md)

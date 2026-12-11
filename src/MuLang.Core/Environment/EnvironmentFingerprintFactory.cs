@@ -48,6 +48,7 @@ internal static class EnvironmentFingerprintFactory
             AppendValue(canonical, "global");
             AppendValue(canonical, global.Id);
             AppendValue(canonical, global.Name);
+            AppendValue(canonical, global.IsMutable ? "mutable" : "readonly");
             AppendType(canonical, global.Type);
         }
 

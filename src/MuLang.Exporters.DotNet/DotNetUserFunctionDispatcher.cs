@@ -87,20 +87,7 @@ internal sealed class DotNetUserFunctionDispatcher
             }
         }
 
-        int nextDepth = execution.CallDepth + 1;
-
-        if (nextDepth > context.MaximumUserFunctionCallDepth)
-        {
-            throw DotNetRuntimeErrorFactory.Create(
-                DotNetRuntimeErrorCodes.CallDepthExceeded,
-                "The maximum user-function call depth was exceeded.",
-                RuntimeErrorCategory.Resource,
-                false,
-                span
-            );
-        }
-
-        execution.CallDepth = nextDepth;
+        context.EnterUserFunction(span);
 
         try
         {
@@ -146,7 +133,7 @@ internal sealed class DotNetUserFunctionDispatcher
         }
         finally
         {
-            execution.CallDepth = nextDepth - 1;
+            context.ExitUserFunction();
         }
     }
 }

@@ -12,6 +12,13 @@ An identifier that becomes a reserved keyword in a later supported language vers
 
 Syntax or capabilities disabled by the selected language profile produce compile-time errors as defined in [Section 14.13](14-language-profiles.md#1413-feature-diagnostics).
 
+Repeated, conflicting, misplaced, or unavailable binding modifiers are
+compile-time errors. Catch variables reject both modifiers; Legacy literal
+properties do likewise. Assignments to read-only parameters or globals are
+invalid, and read-only locals retain path-sensitive single-assignment checks.
+A mutable global in an environment targeting a version before 1.3 is invalid
+even when unused; editor configuration reports this as `MULCFG002`.
+
 No executable result may be produced when an error diagnostic is present.
 
 When compile-time constant evaluation is enabled, failure while evaluating a required constant expression is a compile-time error as defined in [Section 8.11](08-expressions.md#811-compile-time-constant-evaluation).
@@ -78,7 +85,13 @@ Runtime errors include:
 - exhausted execution budget;
 - cancellation;
 - failure of a host-provided function;
-- exhausted user-function call depth.
+- exhausted user-function call depth;
+- a missing or incompatible initial global, including one never read;
+- reuse of a completed execution context or unsupported concurrent/reentrant
+  entry (`MUL6019`, uncatchable `RuntimeContract`).
+
+All declared initial globals are validated before source execution, so an
+initialization failure cannot be caught by a source-level handler.
 
 When compile-time constant evaluation is enabled and an applicable operation is evaluated as a required constant expression, the corresponding failure is reported during compilation instead.
 

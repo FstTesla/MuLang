@@ -8,6 +8,20 @@ namespace MuLang.StandardLibrary.Tests;
 public sealed class ComposerTests
 {
     [Test]
+    public void PreservesMutableHostGlobalCapability()
+    {
+        EnvironmentSchema host = new EnvironmentBuilder()
+            .AddGlobal("host.value", "hostValue", TypeSymbols.Int, isMutable: true)
+            .Build();
+        EnvironmentSchema composed = StandardLibraryComposer.Compose(
+            host,
+            StandardLibrarySelection.Create([ StandardLibraryCatalog.Functions.Abs ])
+        );
+
+        Assert.That(composed.Globals.Single().IsMutable, Is.True);
+    }
+
+    [Test]
     public void ComposesSingleSymbolsAndModulesWithoutImplicitImports()
     {
         StandardLibrarySelection selection = StandardLibrarySelection.Create(

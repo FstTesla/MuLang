@@ -56,12 +56,13 @@ public sealed class EnvironmentBuilder
     /// <param name="id">The provider identifier.</param>
     /// <param name="name">The language name.</param>
     /// <param name="type">The type.</param>
+    /// <param name="isMutable">A value indicating whether the global binding permits reassignment.</param>
     /// <returns>The same <see cref="EnvironmentBuilder" /> instance, for chaining.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="type" /> is <c>null</c>.</exception>
     /// <exception cref="ArgumentException">Thrown when a symbol value is invalid or its name or identifier is already registered.</exception>
-    public EnvironmentBuilder AddGlobal(string id, string name, TypeSymbol type)
+    public EnvironmentBuilder AddGlobal(string id, string name, TypeSymbol type, bool isMutable = false)
     {
-        GlobalSymbol global = new (id, name, type);
+        GlobalSymbol global = new (id, name, type, isMutable);
         EnsureUnique(globalsByName, global.Name, "global name");
         EnsureUnique(globalsById, global.Id, "global identifier");
         globalsByName.Add(global.Name, global);
@@ -112,6 +113,11 @@ public sealed class EnvironmentBuilder
             [ .. globalsByName.Values.OrderBy(static global => global.Name, StringComparer.Ordinal) ];
         IReadOnlyCollection<FunctionSymbol> functions =
             [ .. functionsByName.Values.OrderBy(static function => function.Name, StringComparer.Ordinal) ];
+        if (languageVersion < LanguageVersion.Version1_3 && globals.Any(static global => global.IsMutable))
+        {
+            throw new InvalidOperationException("Mutable globals require MuLang 1.3 or later.");
+        }
+
         ValidateLanguageVersionNames(languageVersion, types, globals, functions);
         ValidateReferencedTypes(languageVersion, types, globals, functions);
         EnvironmentFingerprint fingerprint = EnvironmentFingerprintFactory.Create(

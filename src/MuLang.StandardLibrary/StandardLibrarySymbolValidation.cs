@@ -45,7 +45,7 @@ internal static class StandardLibrarySymbolValidation
 
         IStandardLibrarySymbol[] copy = [ .. dependencies ];
 
-        if (copy.Any(static dependency => dependency is null))
+        if (((IStandardLibrarySymbol?[])copy).Any(static dependency => dependency is null))
         {
             throw new ArgumentException(
                 "Symbol dependencies cannot contain null values.",

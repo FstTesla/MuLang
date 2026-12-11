@@ -1,4 +1,4 @@
-var total = 0;
+var total% = 0;
 var enabled = true;
 
 if (enabled) {
@@ -15,7 +15,7 @@ while (enabled) {
     }
 }
 
-for (var index = 0; index < 4; index = index + 1) {
+for (var index% = 0; index < 4; index = index + 1) {
     if (index == 1) {
         continue;
     }

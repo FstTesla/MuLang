@@ -9,12 +9,16 @@ internal sealed class UserParameterSymbol : BoundVariableSymbol
         string name,
         TypeSymbol type,
         int slot,
-        TextSpan declarationSpan
+        TextSpan declarationSpan,
+        bool isMutable
     )
         : base(name, type, slot)
     {
         DeclarationSpan = declarationSpan;
+        IsMutable = isMutable;
     }
 
     public TextSpan DeclarationSpan { get; }
+
+    public bool IsMutable { get; }
 }

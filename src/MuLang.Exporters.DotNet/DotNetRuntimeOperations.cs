@@ -54,6 +54,16 @@ internal static class DotNetRuntimeOperations
         return context.Invoke(id, arguments, returnType, span);
     }
 
+    public static void SetGlobal(
+        DotNetRuntimeContext context,
+        string id,
+        object? value,
+        TextSpan span
+    )
+    {
+        context.SetGlobal(id, value, span);
+    }
+
     public static bool RequireBoolean(object? value, TextSpan span)
     {
         return value is bool boolean

@@ -408,7 +408,8 @@ internal sealed class Binder
                         parameterName,
                         parameterType,
                         index,
-                        parameter.Span
+                        parameter.Span,
+                        parameter.PercentToken is not null
                     )
                 );
             }
@@ -591,13 +592,19 @@ internal sealed class Binder
             : BindExpression(syntax.Initializer, declaredType);
         TypeSymbol localType = declaredType ?? InferLocalType(syntax, initializer);
         string name = GetText(syntax.IdentifierToken);
+        bool isReadOnlyByDefault = profile is
+        {
+            LanguageVersion: >= LanguageVersion.Version1_3,
+            DefaultLocalsMutability: DefaultLocalsMutability.ReadOnly,
+        };
         LocalSymbol local = new (
             name,
             localType,
             nextLocalSlot++,
-            syntax.IsReadOnly,
+            syntax.IsReadOnly || (syntax.PercentToken is null && isReadOnlyByDefault),
             loopDepth,
-            syntax.DeclarationSpan
+            syntax.DeclarationSpan,
+            isReadOnlyByDefault
         );
         bool hasCurrentLocal = scope.ContainsVariable(name);
         bool hasVisibleLocal = scope.TryLookup(name, out _);
@@ -1409,7 +1416,8 @@ internal sealed class Binder
                 nextLocalSlot++,
                 true,
                 loopDepth,
-                handlerSyntax.ParameterSpan
+                handlerSyntax.ParameterSpan,
+                true
             );
             handlerState.Assigned.Add(errorLocal);
             handlerState.PossiblyAssigned.Add(errorLocal);
@@ -3331,11 +3339,14 @@ internal sealed class Binder
             {
                 if (variable is UserParameterSymbol parameter)
                 {
-                    Report(
-                        DiagnosticCodes.CannotAssignParameter,
-                        syntax.Span,
-                        $"Parameter '{name}' cannot be assigned."
-                    );
+                    if (!parameter.IsMutable)
+                    {
+                        Report(
+                            DiagnosticCodes.CannotAssignParameter,
+                            syntax.Span,
+                            $"Parameter '{name}' cannot be assigned."
+                        );
+                    }
 
                     return new BoundExpression.Parameter(nameSyntax, parameter);
                 }
@@ -3348,11 +3359,14 @@ internal sealed class Binder
 
             if (environment.TryGetGlobal(name, out GlobalSymbol? global))
             {
-                Report(
-                    DiagnosticCodes.CannotAssignGlobal,
-                    syntax.Span,
-                    $"Global variable '{name}' cannot be assigned."
-                );
+                if (!global.IsMutable)
+                {
+                    Report(
+                        DiagnosticCodes.CannotAssignGlobal,
+                        syntax.Span,
+                        $"Global variable '{name}' cannot be assigned."
+                    );
+                }
                 return new BoundExpression.Global(nameSyntax, global);
             }
 

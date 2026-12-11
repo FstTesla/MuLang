@@ -10,26 +10,49 @@ internal static class SymbolDisplay
 {
     public static IReadOnlyList<SemanticHoverPart> Variable(LocalSymbol symbol)
     {
-        return Variable(symbol.Name, symbol.Type, symbol.IsReadOnly);
+        return Variable(symbol.Name, symbol.Type, symbol.IsReadOnly, symbol.IsReadOnlyByDefault);
     }
 
     public static IReadOnlyList<SemanticHoverPart> Variable(GlobalSymbol symbol)
     {
-        return Variable(symbol.Name, symbol.Type, true);
+        return Variable(symbol.Name, symbol.Type, !symbol.IsMutable, true);
     }
 
     public static IReadOnlyList<SemanticHoverPart> Parameter(UserParameterSymbol symbol)
     {
-        return Parameter(symbol.Name, symbol.Type);
+        Builder builder = new ();
+        builder.Add(SemanticHoverPartKind.Parameter, symbol.Name);
+        if (symbol.IsMutable)
+        {
+            builder.Add(SemanticHoverPartKind.Operator, "%");
+        }
+        builder.AppendResult(symbol.Type, 0);
+        return builder.Build();
     }
 
     public static IReadOnlyList<SemanticHoverPart> Function(UserFunctionSymbol symbol)
     {
-        return Function(
-            symbol.Name,
-            [ .. symbol.Parameters.Select(static parameter => (parameter.Name, parameter.Type)) ],
-            symbol.ReturnType
+        Builder builder = new ();
+        builder.Add(SemanticHoverPartKind.Function, symbol.Name);
+        builder.AppendList(
+            "(",
+            ")",
+            symbol.Parameters,
+            0,
+            (parameter, depth) =>
+            {
+                builder.Add(SemanticHoverPartKind.Parameter, parameter.Name);
+
+                if (parameter.IsMutable)
+                {
+                    builder.Add(SemanticHoverPartKind.Operator, "%");
+                }
+
+                builder.AppendResult(parameter.Type, depth);
+            }
         );
+        builder.AppendResult(symbol.ReturnType, 0);
+        return builder.Build();
     }
 
     public static IReadOnlyList<SemanticHoverPart> Function(FunctionSymbol symbol)
@@ -44,15 +67,16 @@ internal static class SymbolDisplay
     public static IReadOnlyList<SemanticHoverPart> Variable(
         string name,
         TypeSymbol type,
-        bool isReadOnly
+        bool isReadOnly,
+        bool isReadOnlyByDefault
     )
     {
         Builder builder = new ();
         builder.Add(SemanticHoverPartKind.Variable, name);
 
-        if (isReadOnly)
+        if (isReadOnly != isReadOnlyByDefault)
         {
-            builder.Add(SemanticHoverPartKind.Operator, "$");
+            builder.Add(SemanticHoverPartKind.Operator, isReadOnly ? "$" : "%");
         }
 
         builder.AppendResult(type, 0);

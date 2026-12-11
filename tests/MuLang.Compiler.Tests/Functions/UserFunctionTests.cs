@@ -16,6 +16,35 @@ namespace MuLang.Compiler.Tests.Functions;
 
 public sealed class UserFunctionTests
 {
+    [TestCase(false)]
+    [TestCase(true)]
+    public void MutableParametersUseCalleeSlotsAndGlobalsShareUpdates(bool protectedRegion)
+    {
+        const string statements = """
+                                  var input$ = 10;
+                                  var updated = update(input);
+                                  current = current + 1;
+                                  return input * 100 + updated * 10 + current;
+                                  """;
+        string source = """
+                        func update(value%: int): int {
+                            value = value + 1;
+                            current = value;
+                            return value;
+                        }
+                        """ + (protectedRegion ? "try {" + statements + "} finally {}" : statements);
+        EnvironmentSchema environment = new EnvironmentBuilder()
+            .AddGlobal("host.current", "current", TypeSymbols.Int, isMutable: true)
+            .Build();
+        Func<DotNetRuntimeContext, object?> compiled = CompileProgram(source, environment, TypeSymbols.Int);
+        DotNetRuntimeContext context = CreateContext(
+            environment,
+            globals: [ new KeyValuePair<string, object?>("host.current", 0L) ]
+        );
+
+        Assert.That(compiled(context), Is.EqualTo(1122L));
+    }
+
     [Test]
     public void ParsesFunctionDeclaration()
     {
@@ -444,7 +473,7 @@ public sealed class UserFunctionTests
     }
 
     [Test]
-    public void CallDepthIsIndependentForReentrantExecutions()
+    public void CallDepthIsSharedByReentrantExecution()
     {
         const string source = """
                               func value(): int { return reenter(); }
@@ -483,10 +512,12 @@ public sealed class UserFunctionTests
             maximumUserFunctionCallDepth: 1
         );
 
+        MuLangRuntimeException exception = RequireRuntimeException(() => compiled(context));
+
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(compiled(context), Is.EqualTo(42L));
-            Assert.That(invocationCount, Is.EqualTo(2));
+            Assert.That(exception.Code, Is.EqualTo("MUL6017"));
+            Assert.That(invocationCount, Is.EqualTo(1));
         }
     }
 
@@ -593,8 +624,8 @@ public sealed class UserFunctionTests
             functions ?? [ ],
             executionBudget,
             maximumTraversalDepth,
-            CancellationToken.None,
-            maximumUserFunctionCallDepth
+            maximumUserFunctionCallDepth,
+            CancellationToken.None
         );
     }
 

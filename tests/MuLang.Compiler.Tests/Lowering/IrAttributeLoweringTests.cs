@@ -11,6 +11,46 @@ namespace MuLang.Compiler.Tests.Lowering;
 public sealed class IrAttributeLoweringTests
 {
     [Test]
+    public void LowersMutableParameterAndGlobalAssignmentsWithSourceIdentity()
+    {
+        const string source = """
+                              func update(value%: int): int {
+                                  value = value + 1;
+                                  current = value;
+                                  return current;
+                              }
+                              return update(1);
+                              """;
+        EnvironmentSchema environment = new EnvironmentBuilder()
+            .AddGlobal("host.current", "current", TypeSymbols.Int, isMutable: true)
+            .Build();
+        CompilationResult result = MuLangCompiler.Compile(
+            source,
+            environment,
+            CompilationMode.Program,
+            new MuLangCompilationOptions { ExpectedResultType = TypeSymbols.Int }
+        );
+        IrProgram program = result.Program ?? throw new AssertionException("Expected an IR program.");
+        IrFunction function = program.UserFunctions.Single();
+        IrInstruction.StoreGlobal store = function.Blocks
+            .SelectMany(static block => block.Instructions)
+            .OfType<IrInstruction.StoreGlobal>()
+            .Single();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Diagnostics.HasErrors, Is.False);
+            Assert.That(function.Slots.Single(static slot => slot.Kind == IrSlotKind.Parameter).Mutability, Is.EqualTo(IrSlotMutability.Mutable));
+            Assert.That(store.GlobalId, Is.EqualTo("host.current"));
+            Assert.That(SourceText.From(source).GetText(store.Span), Is.EqualTo("current = value;"));
+            Assert.That(
+                SourceText.From(source).GetText(program.Attributes.Slots[new IrSlotAttributeTarget(function.Id, 0)].DeclarationSpan!.Value),
+                Is.EqualTo("value%: int")
+            );
+        }
+    }
+
+    [Test]
     public void EmitsNamesWithoutChangingExecutableIdentity()
     {
         EnvironmentSchema environment = new EnvironmentBuilder()

@@ -126,7 +126,7 @@ internal sealed class MuIrEditorDocument : EditorDocument
         int index = 0;
 
         foreach (MuIrOccurrence block in document.Occurrences
-            .Where(static occurrence => occurrence.Kind == MuIrSymbolKind.Block && occurrence.Role == MuIrOccurrenceRole.Declaration)
+            .Where(static occurrence => occurrence is { Kind: MuIrSymbolKind.Block, Role: MuIrOccurrenceRole.Declaration })
             .OrderBy(static occurrence => occurrence.Range.Offset))
         {
             while (index < tokens.Count && tokens[index].Range.Offset < block.Range.Offset)
@@ -328,7 +328,7 @@ internal sealed class MuIrEditorDocument : EditorDocument
 
                     IrSlot parameter = parameters[index];
                     parts.Add(new EditorHoverPart(SemanticHoverPartKind.Parameter, SlotName(function, parameter)));
-                    AddSlotDetails(parameter);
+                    AddSlotDetails(function, parameter);
                 }
 
                 parts.Add(new EditorHoverPart(SemanticHoverPartKind.Punctuation, ")"));
@@ -339,7 +339,7 @@ internal sealed class MuIrEditorDocument : EditorDocument
 
             case MuIrSymbolKind.Slot when slot is not null && function is not null:
             {
-                AddSlotDetails(slot);
+                AddSlotDetails(function, slot);
                 break;
             }
         }
@@ -353,11 +353,16 @@ internal sealed class MuIrEditorDocument : EditorDocument
                 : $"%{value.Id}";
         }
 
-        void AddSlotDetails(IrSlot value)
+        void AddSlotDetails(IrFunction owner, IrSlot value)
         {
-            if (value.Mutability == IrSlotMutability.ReadOnly)
+            bool isReadOnly = value.Mutability == IrSlotMutability.ReadOnly;
+            bool isReadOnlyByDefault =
+                value.Kind == IrSlotKind.Parameter ||
+                owner.ExceptionRegions.Any(region => region.Handler?.ErrorSlot == value.Id);
+
+            if (isReadOnly != isReadOnlyByDefault)
             {
-                parts.Add(new EditorHoverPart(SemanticHoverPartKind.Operator, "$"));
+                parts.Add(new EditorHoverPart(SemanticHoverPartKind.Operator, isReadOnly ? "$" : "%"));
             }
 
             AddType(value.Type);

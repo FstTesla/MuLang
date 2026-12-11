@@ -14,6 +14,16 @@ internal static class StandardLibraryTestRuntime
         BindingFlags.Instance | BindingFlags.NonPublic
     )!;
 
+    private static readonly MethodInfo BeginExecutionMethod = typeof(DotNetRuntimeContext).GetMethod(
+        "BeginExecution",
+        BindingFlags.Instance | BindingFlags.NonPublic
+    )!;
+
+    private static readonly MethodInfo EndExecutionMethod = typeof(DotNetRuntimeContext).GetMethod(
+        "EndExecution",
+        BindingFlags.Instance | BindingFlags.NonPublic
+    )!;
+
     public static object? Invoke(
         StandardLibraryModule module,
         string name,
@@ -36,8 +46,12 @@ internal static class StandardLibraryTestRuntime
             cancellationToken: cancellationToken
         );
 
+        bool entered = false;
+
         try
         {
+            BeginExecutionMethod.Invoke(context, [ environment.Fingerprint, new TextSpan(0, 0) ]);
+            entered = true;
             return InvokeMethod.Invoke(
                 context,
                 [ function.Id, arguments, function.Declaration.ReturnType, new TextSpan(0, 0) ]
@@ -47,6 +61,13 @@ internal static class StandardLibraryTestRuntime
         {
             ExceptionDispatchInfo.Capture(exception.InnerException).Throw();
             throw;
+        }
+        finally
+        {
+            if (entered)
+            {
+                EndExecutionMethod.Invoke(context, null);
+            }
         }
     }
 

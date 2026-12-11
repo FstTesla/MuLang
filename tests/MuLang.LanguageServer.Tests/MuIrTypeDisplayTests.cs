@@ -1,10 +1,43 @@
 using MuLang.Compiler;
+using MuLang.Core;
+using MuLang.Core.Environment;
 using MuLang.Core.Text;
+using MuLang.IR.Serialization;
 
 namespace MuLang.LanguageServer.Tests;
 
 public sealed class MuIrTypeDisplayTests
 {
+    [Test]
+    public void DistinguishesReadOnlyLocalSlotsFromDefaultReadOnlyCatchSlots()
+    {
+        CompilationResult compilation = MuLangCompiler.Compile(
+            """
+            var value$ = 1;
+            try {
+                throw { code = "failure", message = "Failure." };
+            } catch (failure) {
+                var copy = value;
+            }
+            """,
+            new EnvironmentBuilder().Build(),
+            CompilationMode.Program
+        );
+        Assert.That(compilation.IsSuccessful, Is.True);
+        string source = MuIrWriter.WriteToString(compilation.Program!);
+        MuIrEditorDocument document = new (source, SourceText.From(source));
+        IEnumerable<string> signatures = document.Occurrences
+            .SelectMany(static occurrence => occurrence.HoverItems)
+            .Select(static item => item.Content);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(signatures, Does.Contain("value$: int"));
+            Assert.That(signatures, Does.Contain("failure: error"));
+            Assert.That(signatures, Does.Not.Contain("failure$: error"));
+        }
+    }
+
     [TestCase("type t0 intrinsic int", 0, "", "int", "int")]
     [TestCase("type t0 intrinsic int\ntype t1 nullable t0", 1, "", "int?", "int?")]
     [TestCase("type t0 intrinsic int\ntype t1 array readonly t0", 1, "", "int[]$", "int[]$")]
@@ -71,8 +104,8 @@ public sealed class MuIrTypeDisplayTests
             Assert.That(Hover($"type t{typeId} ", "type ").Content, Is.EqualTo(declaration));
             Assert.That(Hover($"entry \"$entry\" t{typeId}", "entry \"$entry\" ").Content, Is.EqualTo(usage));
             Assert.That(Hover("slot %0 local", "slot ").Content, Is.EqualTo($"%0: {usage}"));
-            Assert.That(Hover("slot %0 parameter", "slot ").Content, Is.EqualTo($"%0$: {usage}"));
-            Assert.That(Hover("user \"read\"", "user ").Content, Is.EqualTo($"\"read\"(%0$: {usage}): {usage}"));
+            Assert.That(Hover("slot %0 parameter", "slot ").Content, Is.EqualTo($"%0: {usage}"));
+            Assert.That(Hover("user \"read\"", "user ").Content, Is.EqualTo($"\"read\"(%0: {usage}): {usage}"));
             Assert.That(
                 Hover($"type t{typeId} ", "type ")
                     .Parts

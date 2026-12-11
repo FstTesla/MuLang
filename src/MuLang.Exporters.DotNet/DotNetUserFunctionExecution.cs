@@ -20,8 +20,6 @@ internal sealed class DotNetUserFunctionExecution
         lineMap = programAttributes?.LineMap;
     }
 
-    public int CallDepth { get; set; }
-
     public object? Invoke(
         DotNetRuntimeContext context,
         string functionId,

@@ -171,7 +171,7 @@ public static class MuIrWriter
 
         public void Write()
         {
-            Line("muir 2");
+            Line("muir 3");
             Line($"mode {GetCompilationMode(program.CompilationMode)}");
             Line($"environment {Quote(program.EnvironmentFingerprint.Value)}");
             Line($"profile {Quote(program.LanguageProfileFingerprint.Value)}");
@@ -666,6 +666,8 @@ public static class MuIrWriter
                     $"copy {span} {Slot(value.Destination)} {Slot(value.Source)}",
                 IrInstruction.LoadGlobal value =>
                     $"load-global {span} {Slot(value.Destination)} {Quote(value.GlobalId)}",
+                IrInstruction.StoreGlobal value =>
+                    $"store-global {span} {Quote(value.GlobalId)} {Slot(value.Source)}",
                 IrInstruction.Unary value =>
                     $"unary {span} {Slot(value.Destination)} {GetUnaryOperator(value.Operator)} " +
                     Slot(value.Operand),

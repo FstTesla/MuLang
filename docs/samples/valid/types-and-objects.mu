@@ -2,7 +2,7 @@ type Node @{
     name$: string,
     next?: Node,
     payload: {
-        count: int,
+        count%: int,
         tags: string[]$,
     },
 }
@@ -22,7 +22,7 @@ var root: Node = @{
     name$: string = "root",
     next?: Node,
     payload: { count: int, tags: string[]$ } = {
-        count = mutableValues[0],
+        count% = mutableValues[0],
         tags = $["types", "objects",],
     },
 };

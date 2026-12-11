@@ -30,7 +30,6 @@ MuLang does not provide:
 - tuples;
 - heterogeneous arrays;
 - general union types;
-- exception handling in source code;
 - reflection or implicit access to host members;
 - a privileged or implicitly imported standard library;
 - comments;
@@ -57,11 +56,15 @@ Statements, including `return`, are not valid in expression mode.
 
 ### 1.3.2. Program mode
 
-Program mode accepts zero or more top-level type declarations, zero or more
-function declarations, zero or more executable statements, and the end of the
-source text, in that order. A type declaration MUST NOT follow a function or
-executable statement. A function declaration MUST NOT follow an executable
-top-level statement.
+Program mode accepts a freely interleaved section of top-level type and
+function declarations, followed by executable statements and the end of the
+source text. No type or function declaration may follow an executable
+top-level statement or appear inside a function or statement block.
+
+> **Earlier versions**
+>
+> Version 1.2 requires types before functions, and both before statements.
+> Versions 1 and 1.1 do not support source type declarations.
 
 User-defined object types are specified in
 [Section 4.5](04-types.md#45-structured-object-types). User-defined functions

@@ -30,6 +30,13 @@ internal static class MuIrCommandQuickInfo
                     Argument("globalId", "string", "Provider identifier of the global."),
                 ]
             ),
+            "store-global" => (
+                "Rebinds a host-declared mutable global in the current execution.",
+                [
+                    Argument("globalId", "string", "Provider identifier of the mutable global."),
+                    Argument("source", "slot", "Slot containing the value to assign."),
+                ]
+            ),
             "unary" => (
                 "Applies a unary operation.",
                 [

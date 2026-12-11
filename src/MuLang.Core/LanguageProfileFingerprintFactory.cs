@@ -24,6 +24,7 @@ internal static class LanguageProfileFingerprintFactory
         Append(canonical, "ObjectLiteralSyntax", profile.ObjectLiteralSyntax);
         Append(canonical, "ConditionSemantics", profile.ConditionSemantics);
         Append(canonical, "Shadowing", profile.Shadowing);
+        Append(canonical, "DefaultLocalsMutability", profile.DefaultLocalsMutability);
         byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(canonical.ToString()));
 
         return new LanguageProfileFingerprint(Convert.ToHexStringLower(hash));

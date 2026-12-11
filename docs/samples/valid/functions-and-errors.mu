@@ -3,7 +3,7 @@ type DivisionResult {
     remainder: int,
 }
 
-func divide(dividend: int, divisor: int): DivisionResult {
+func divide(dividend$: int, divisor: int): DivisionResult {
     if (divisor == 0) {
         throw {
             code = "division-by-zero",
@@ -40,7 +40,8 @@ func observe(failure: error): void {
     return;
 }
 
-func calculate(value: int): int {
+func calculate(value%: int): int {
+    value = value + 2;
     var result = 0;
 
     try {

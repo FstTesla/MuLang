@@ -159,10 +159,11 @@ Install and interact manually as described above; do not automate VSIX dialogs.
 ### MuIR checks
 
 Use the existing files under
-`tests\MuLang.IR.Tests\Serialization\Fixtures`, starting with `complete.muir`
-(version 1), `diagnostic-attributes-v2.muir`, `object-properties-v2.muir`,
-`recursive-types-v2.muir`, and `exception-regions-v2.muir`. Edit copies when
-checking invalid input; do not overwrite the fixtures.
+`tests\MuLang.IR.Tests\Serialization\Fixtures`, organized into `v1`, `v2`, and
+`v3` subfolders. Start with `v1\complete.muir`, `v2\diagnostic-attributes.muir`,
+`v2\object-properties.muir`, `v2\recursive-types.muir`, and
+`v2\exception-regions.muir`, then repeat with their newer-version counterparts.
+Edit copies when checking invalid input; do not overwrite the fixtures.
 
 1. Open a `.muir` directly with **File > Open > File**, then through **File >
    Open > Folder**. Repeat in Solution View with a project-included file and

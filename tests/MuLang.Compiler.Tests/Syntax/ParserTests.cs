@@ -7,6 +7,86 @@ namespace MuLang.Compiler.Tests.Syntax;
 
 public sealed class ParserTests
 {
+    [TestCase("var value% = 5 % 2;")]
+    [TestCase("var value$ = 1;")]
+    [TestCase("func run(value%: int, other$: int): int { return value; }")]
+    [TestCase("type Item { \"value\"%?: int } var item = { \"value\"%?: int = 1 };")]
+    [TestCase("var item = @{ \"value\"% = 1 };")]
+    public void AcceptsVersionOneThreeBindingModifiers(string source)
+    {
+        SyntaxTree tree = Parser.Parse(
+            SourceText.From(source),
+            CompilationMode.Program,
+            LanguageProfiles.Version1_3
+        );
+
+        Assert.That(tree.Diagnostics.HasErrors, Is.False, string.Join(", ", tree.Diagnostics));
+    }
+
+    [TestCase("var value%% = 1;")]
+    [TestCase("var value%$ = 1;")]
+    [TestCase("func run(value$$: int): void {}")]
+    [TestCase("var item = { value?%: int = 1 };")]
+    [TestCase("try {} catch (error%) {}")]
+    [TestCase("try {} catch (error$) {}")]
+    public void RejectsInvalidBindingModifiers(string source)
+    {
+        SyntaxTree tree = Parser.Parse(
+            SourceText.From(source),
+            CompilationMode.Program,
+            LanguageProfiles.Version1_3
+        );
+
+        Assert.That(tree.Diagnostics.HasErrors, Is.True);
+    }
+
+    [TestCase("var value% = 1;")]
+    [TestCase("func run(value%: int): void {}")]
+    [TestCase("func run(value$: int): void {}")]
+    [TestCase("type Item { value%: int };")]
+    [TestCase("var item = { value% = 1 };")]
+    public void RejectsNewBindingModifiersBeforeVersionOneThree(string source)
+    {
+        SyntaxTree tree = Parser.Parse(
+            SourceText.From(source),
+            CompilationMode.Program,
+            LanguageProfiles.Version1_2
+        );
+
+        Assert.That(tree.Diagnostics.HasErrors, Is.True);
+    }
+
+    [TestCase("%")]
+    [TestCase("$")]
+    public void LegacyObjectLiteralsRejectBothModifiers(string modifier)
+    {
+        SyntaxTree tree = Parser.Parse(
+            SourceText.From($"var item = {{ value{modifier}: 1 }};"),
+            CompilationMode.Program,
+            new LanguageProfileBuilder()
+                .WithObjectLiteralSyntax(ObjectLiteralSyntax.Legacy)
+                .Build()
+        );
+
+        Assert.That(tree.Diagnostics.HasErrors, Is.True);
+    }
+
+    [Test]
+    public void RetainsExplicitModifierSpans()
+    {
+        const string source = "func run(arg%: int): void {} var value% = 1;";
+        SyntaxTree tree = Parser.Parse(SourceText.From(source), CompilationMode.Program);
+        ProgramRootSyntax root = (ProgramRootSyntax)tree.Root;
+        VariableDeclarationStatementSyntax local = (VariableDeclarationStatementSyntax)root.Statements.Single();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(root.Functions.Single().Parameters.Single().PercentToken!.Span.Start, Is.EqualTo(source.IndexOf('%')));
+            Assert.That(local.PercentToken!.Span.Start, Is.EqualTo(source.LastIndexOf('%')));
+            Assert.That(local.DeclarationSpan.End, Is.EqualTo(source.LastIndexOf('%') + 1));
+        }
+    }
+
     [TestCase(LanguageVersion.Version1_2, "type Item { value: int };", true, 0)]
     [TestCase(LanguageVersion.Version1_2, "type Item { value: int }", false, 0)]
     [TestCase(LanguageVersion.Version1_3, "type Item { value: int }", true, 0)]

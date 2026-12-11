@@ -1,1 +1,11 @@
 #nullable enable
+MuLang.Core.DefaultLocalsMutability
+MuLang.Core.DefaultLocalsMutability.Mutable = 0 -> MuLang.Core.DefaultLocalsMutability
+MuLang.Core.DefaultLocalsMutability.ReadOnly = 1 -> MuLang.Core.DefaultLocalsMutability
+MuLang.Core.LanguageProfile.DefaultLocalsMutability.get -> MuLang.Core.DefaultLocalsMutability
+MuLang.Core.LanguageProfileBuilder.WithDefaultLocalsMutability(MuLang.Core.DefaultLocalsMutability defaultLocalsMutability) -> MuLang.Core.LanguageProfileBuilder!
+*REMOVED*MuLang.Core.Environment.EnvironmentBuilder.AddGlobal(string! id, string! name, MuLang.Core.Types.TypeSymbol! type) -> MuLang.Core.Environment.EnvironmentBuilder!
+MuLang.Core.Environment.EnvironmentBuilder.AddGlobal(string! id, string! name, MuLang.Core.Types.TypeSymbol! type, bool isMutable = false) -> MuLang.Core.Environment.EnvironmentBuilder!
+*REMOVED*MuLang.Core.Symbols.GlobalSymbol.GlobalSymbol(string! id, string! name, MuLang.Core.Types.TypeSymbol! type) -> void
+MuLang.Core.Symbols.GlobalSymbol.GlobalSymbol(string! id, string! name, MuLang.Core.Types.TypeSymbol! type, bool isMutable = false) -> void
+MuLang.Core.Symbols.GlobalSymbol.IsMutable.get -> bool

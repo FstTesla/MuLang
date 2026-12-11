@@ -43,6 +43,9 @@ also affect older language targets.
 | 1.2 | First available in `0.3.0-alpha.1`; stable since `0.3.0` |
 | 1.3 | First available in `0.5.0-alpha.2`; not yet included in a stable package |
 
+The 1.3 binding modifiers, local-default setting, and mutable globals first
+appear in `0.5.0-alpha.3`.
+
 ## 1.3
 
 Changes from language version 1.2.
@@ -62,6 +65,20 @@ Changes from language version 1.2.
   before statements. Function signatures may reference types declared later
   in that section. Declarations after statements and nested declarations
   remain invalid.
+- [Binding modifiers](06-variables-and-scope.md#61-local-variables) use `%` for
+  explicit mutable and `$` for explicit read-only locals, parameters, and
+  source/inline type or Full literal properties. Redundant forms are valid;
+  repeated and conflicting forms are not. Catch variables reject both;
+  Legacy literal properties retain their modifier-free grammar.
+- [`DefaultLocalsMutability`](14-language-profiles.md#1414-default-local-mutability)
+  optionally defaults unmodified locals to read-only while standard profiles
+  retain mutable locals. Explicit modifiers override it. Parameter defaults
+  remain read-only, and catch, property, array, and global capabilities are
+  unaffected.
+- [Host-declared mutable globals](06-variables-and-scope.md#63-global-variables)
+  permit typed rebinding shared by all functions in an execution. Read-only
+  remains the host default. Earlier targets reject any environment containing
+  a mutable global, even when unused.
 
 ## 1.2
 

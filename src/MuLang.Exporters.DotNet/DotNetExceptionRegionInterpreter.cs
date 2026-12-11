@@ -273,6 +273,17 @@ internal sealed class DotNetExceptionRegionInterpreter
                 break;
             }
 
+            case IrInstruction.StoreGlobal global:
+            {
+                DotNetRuntimeOperations.SetGlobal(
+                    context,
+                    global.GlobalId,
+                    slots[global.Source],
+                    global.Span
+                );
+                break;
+            }
+
             case IrInstruction.Unary unary:
             {
                 slots[unary.Destination] = DotNetRuntimeOperations.Unary(

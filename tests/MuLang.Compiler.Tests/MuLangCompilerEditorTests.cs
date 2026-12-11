@@ -434,7 +434,18 @@ public sealed class MuLangCompilerEditorTests
                     (
                         "input",
                         SemanticClassificationKind.Parameter,
-                        SemanticClassificationModifiers.Declaration
+                        SemanticClassificationModifiers.Declaration |
+                        SemanticClassificationModifiers.ReadOnly
+                    )
+                )
+            );
+            Assert.That(
+                classifications,
+                Does.Contain(
+                    (
+                        "input",
+                        SemanticClassificationKind.Parameter,
+                        SemanticClassificationModifiers.ReadOnly
                     )
                 )
             );

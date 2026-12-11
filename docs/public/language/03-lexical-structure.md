@@ -181,11 +181,16 @@ String values are sequences of Unicode scalar values and are compared ordinally.
 > "first\nsecond \U0001F680"
 > ```
 
-## 3.10. Read-only tokens
+## 3.10. Binding and capability tokens
 
-`$` is the read-only local-declaration modifier, the read-only object-property
-modifier, and a postfix type-capability token. `$[` is the single opening token
-of a read-only array literal.
+`%` explicitly selects a mutable local, parameter, or object-property binding.
+It remains the binary remainder operator in expressions.
+
+`$` explicitly selects a read-only local, parameter, or object-property binding
+and is a postfix array type-capability token. `$[` is the single opening token
+of a read-only array literal. Catch variables accept neither binding modifier.
+At a declaration name, one modifier may appear before any optional-property
+marker or type annotation; repetition and combinations are invalid.
 
 `$[` is one token and MUST NOT be split into `$` followed by `[`.
 
@@ -204,3 +209,5 @@ initializer marker or an optional modifier followed by a type annotation.
 > Language version 1 rejects `$` and `$[` as unavailable
 > syntax. Version 1.1 supports read-only locals and array syntax, but not the
 > read-only object-property modifier.
+> Versions 1, 1.1, and 1.2 reject `%` declaration modifiers and `$` parameter
+> modifiers while retaining `%` as the remainder operator.

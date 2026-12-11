@@ -56,4 +56,7 @@ public static class DotNetRuntimeErrorCodes
 
     /// <summary>Gets the code for a missing user function.</summary>
     public const string MissingUserFunction = "MUL6018";
+
+    /// <summary>Gets the code for a completed or improperly reentered execution context.</summary>
+    public const string InvalidExecutionContext = "MUL6019";
 }

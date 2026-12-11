@@ -10,7 +10,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Update="Serialization\Fixtures\*.muir" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Serialization\Fixtures\**\*.muir" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

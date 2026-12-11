@@ -205,18 +205,16 @@ public sealed class TruthinessTests
             environment,
             TypeSymbols.Bool
         );
-        DotNetRuntimeContext context = CreateContext(
-            environment,
-            [
-                new KeyValuePair<string, object?>("global.dynamic", "value"),
-                new KeyValuePair<string, object?>("global.optional", null),
-            ]
-        );
+        IReadOnlyList<KeyValuePair<string, object?>> globals =
+        [
+            new ("global.dynamic", "value"),
+            new ("global.optional", null),
+        ];
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(dynamicCondition(context), Is.True);
-            Assert.That(optionalCondition(context), Is.False);
+            Assert.That(dynamicCondition(CreateContext(environment, globals)), Is.True);
+            Assert.That(optionalCondition(CreateContext(environment, globals)), Is.False);
         }
     }
 

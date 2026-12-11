@@ -103,12 +103,16 @@ The availability of trailing commas depends on the language profile as defined i
 Under the standard profile, each property declaration has:
 
 - an identifier or string-literal name;
-- an optional `$` read-only modifier;
+- an optional `%` mutable or `$` read-only modifier;
 - an optional `?` presence modifier;
 - an optional `:` followed by an explicit type;
 - an optional `=` followed by an initializer.
 
-The canonical order is `$`, `?`, explicit type, then initializer. Required
+The canonical order is the capability modifier, `?`, explicit type, then
+initializer. Unmodified properties are mutable; `%` is redundant and valid.
+Repeated or combined capability modifiers are invalid. These rules also apply
+to open literals and quoted property names. The local-default setting has no
+effect on properties. Required
 properties require an initializer. An optional property may omit its initializer
 only when it has an explicit type; omission creates no runtime property.
 Optionality describes presence and remains independent from nullability.
@@ -149,8 +153,11 @@ literal remains the constructed value and is checked structurally.
 
 The `ObjectLiteralSyntax.Legacy` profile setting selects an alternative grammar,
 where `:` introduces a required initializer and `?` followed by `:` introduces
-an optional initializer. Legacy syntax cannot declare read-only properties or
-explicit property types; contextual types continue supplying capabilities.
+an optional initializer. Legacy syntax rejects both `%` and `$` property
+modifiers, including in a custom 1.3 profile, and cannot declare explicit
+property types; contextual types continue supplying capabilities.
+This exception does not affect modifiers in type declarations, inline types,
+local declarations, or parameter declarations.
 
 Computed property names and property spread are not supported.
 
@@ -183,6 +190,7 @@ known property.
 > **Earlier versions**
 >
 > Language versions 1 and 1.1 always use the legacy grammar.
+> Version 1.2 supports `$` in Full literals but rejects `%`.
 
 ## 8.5. Property access
 

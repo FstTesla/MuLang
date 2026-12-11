@@ -21,7 +21,7 @@ public sealed class MuLangCompilerSemanticDocumentTests
         SemanticDocumentResult result = Analyze(source);
         SemanticDocumentSymbol type = result.DocumentSymbols[1];
         SemanticOccurrence reference = result.Occurrences.Single(
-            occurrence =>
+            static occurrence =>
                 occurrence.Kind == SemanticClassificationKind.Type &&
                 occurrence.Span.Start == source.IndexOf("Item", StringComparison.Ordinal)
         );
@@ -274,8 +274,13 @@ public sealed class MuLangCompilerSemanticDocumentTests
     }
 
     [TestCase("var value$ = 1; value;", "value")]
+    [TestCase("var value% = 1; value;", "value")]
+    [TestCase("func run(value%: int): int { value = 2; return value; }", "value")]
+    [TestCase("func run(value$: int): int { return value; }", "value")]
     [TestCase("type Node { next$?: Node }", "next")]
+    [TestCase("type Node { next%?: Node }", "next")]
     [TestCase("var obj = { count$? = 1 }; obj.count;", "count")]
+    [TestCase("var obj = { count%? = 1 }; obj.count;", "count")]
     public void KeepsModifierHoverSeparateFromSemanticOccurrences(
         string source,
         string name
@@ -290,7 +295,7 @@ public sealed class MuLangCompilerSemanticDocumentTests
         foreach (
             int offset in Enumerable.Range(0, sourceText.Length)
                 .Where(
-                    offset => sourceText.GetText(new TextSpan(offset, 1)) is "$" or "?"
+                    offset => sourceText.GetText(new TextSpan(offset, 1)) is "$" or "%" or "?"
                 )
         )
         {
@@ -319,6 +324,44 @@ public sealed class MuLangCompilerSemanticDocumentTests
                 ),
             Is.All.EqualTo(name)
         );
+    }
+
+    [Test]
+    public void TracksMutableParameterAndGlobalWritesWithoutReadOnlyClassification()
+    {
+        const string source = "func run(value%: int): int { value = 2; current = value; return current; }";
+        EnvironmentSchema environment = new EnvironmentBuilder()
+            .AddGlobal("host.current", "current", TypeSymbols.Int, isMutable: true)
+            .Build();
+        SemanticDocumentResult result = Analyze(source, environment);
+        SourceText text = SourceText.From(source);
+        IReadOnlyList<SemanticOccurrence> parameters =
+            [ .. result.Occurrences.Where(occurrence => text.GetText(occurrence.Span) == "value") ];
+        IReadOnlyList<SemanticOccurrence> globals =
+            [ .. result.Occurrences.Where(occurrence => text.GetText(occurrence.Span) == "current") ];
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Diagnostics.HasErrors, Is.False);
+            Assert.That(
+                parameters.Select(static occurrence => occurrence.Role),
+                Is.EqualTo(
+                    [
+                        SemanticOccurrenceRole.Declaration,
+                        SemanticOccurrenceRole.Write,
+                        SemanticOccurrenceRole.Read,
+                    ]
+                )
+            );
+            Assert.That(
+                globals.Select(static occurrence => occurrence.Role),
+                Is.EqualTo([ SemanticOccurrenceRole.Write, SemanticOccurrenceRole.Read ])
+            );
+            Assert.That(
+                parameters.Concat(globals).Select(static occurrence => occurrence.Modifiers.HasFlag(SemanticClassificationModifiers.ReadOnly)),
+                Is.All.False
+            );
+        }
     }
 
     [Test]

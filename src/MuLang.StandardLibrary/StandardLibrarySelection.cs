@@ -98,7 +98,7 @@ public sealed class StandardLibrarySelection
         IStandardLibrarySymbol[] explicitSymbols = [ .. symbols ];
         StandardLibraryModule[] selectedModules = [ .. modules ];
 
-        if (explicitSymbols.Any(static symbol => symbol is null))
+        if (((IStandardLibrarySymbol?[])explicitSymbols).Any(static symbol => symbol is null))
         {
             throw new ArgumentException(
                 "Selected symbols cannot contain null values.",
@@ -106,7 +106,7 @@ public sealed class StandardLibrarySelection
             );
         }
 
-        if (selectedModules.Any(static module => module is null))
+        if (((StandardLibraryModule?[])selectedModules).Any(static module => module is null))
         {
             throw new ArgumentException(
                 "Selected modules cannot contain null values.",

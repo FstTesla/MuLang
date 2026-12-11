@@ -55,7 +55,10 @@ public sealed class MuIrSerializationTests
             Assert.That(originalExport.Diagnostics.HasErrors, Is.False);
             Assert.That(deserializedExport.Diagnostics.HasErrors, Is.False);
             Assert.That(originalExport.Delegate!(context), Is.EqualTo(42L));
-            Assert.That(deserializedExport.Delegate!(context), Is.EqualTo(42L));
+            Assert.That(
+                deserializedExport.Delegate!(DotNetRuntimeContext.Create(environment, [ ], [ ])),
+                Is.EqualTo(42L)
+            );
         }
     }
 

@@ -116,8 +116,10 @@ public sealed class IrSlotMutabilityTests
         );
     }
 
-    [Test]
-    public void RejectsMutableParameter()
+    [TestCase(LanguageVersion.Version1)]
+    [TestCase(LanguageVersion.Version1_1)]
+    [TestCase(LanguageVersion.Version1_2)]
+    public void RejectsMutableParameterBeforeVersionOnePointThree(LanguageVersion version)
     {
         IrSlot parameter = CreateSlot(
             0,
@@ -127,9 +129,37 @@ public sealed class IrSlotMutabilityTests
         );
 
         Assert.That(
-            Validate(CreateProgramWithUserParameter(parameter, [ ]))
+            IrValidator.Validate(
+                    CreateProgramWithUserParameter(parameter, [ ], version),
+                    new EnvironmentBuilder().Build(version)
+                )
                 .Select(static diagnostic => diagnostic.Code),
             Does.Contain(IrDiagnosticCodes.InvalidSlot)
+        );
+    }
+
+    [Test]
+    public void AcceptsMutableParameterReadsAndRepeatedWrites()
+    {
+        IrSlot parameter = CreateSlot(
+            0,
+            IrSlotKind.Parameter,
+            TypeSymbols.Int,
+            IrSlotMutability.Mutable
+        );
+
+        Assert.That(
+            Validate(
+                CreateProgramWithUserParameter(
+                    parameter,
+                    [
+                        new IrInstruction.Copy(default, 0, 0),
+                        new IrInstruction.Constant(default, 0, TypeSymbols.Int, 1L),
+                        new IrInstruction.Constant(default, 0, TypeSymbols.Int, 2L),
+                    ]
+                )
+            ),
+            Is.Empty
         );
     }
 
@@ -344,10 +374,11 @@ public sealed class IrSlotMutabilityTests
 
     private static IrProgram CreateProgramWithUserParameter(
         IrSlot parameter,
-        IReadOnlyList<IrInstruction> instructions
+        IReadOnlyList<IrInstruction> instructions,
+        LanguageVersion version = LanguageVersion.Version1_3
     )
     {
-        EnvironmentSchema environment = new EnvironmentBuilder().Build();
+        EnvironmentSchema environment = new EnvironmentBuilder().Build(version);
         return new IrProgram(
             environment.Fingerprint,
             CompilationMode.Program,

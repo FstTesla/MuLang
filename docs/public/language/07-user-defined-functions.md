@@ -82,6 +82,11 @@ A function declaration contains:
 
 Every parameter has a unique name within the declaration and an explicit non-void type.
 
+An optional `%` or `$` immediately follows the parameter name and precedes its
+type annotation. `%` makes the binding mutable; `$` explicitly selects the
+read-only default. Redundant modifiers are valid, but repetition and
+combinations are invalid.
+
 The return type is an explicit value type or `void`.
 
 Function overloading, optional parameters, variadic parameters, default arguments, generic parameters, and nested functions are not supported.
@@ -112,8 +117,18 @@ Function parameters establish the root variable scope of the function body.
 Parameters:
 
 - are definitely assigned when the function is entered;
-- are immutable;
-- cannot be assignment targets.
+- are read-only unless explicitly modified with `%`;
+- may be reassigned inside the callee only when mutable.
+
+Parameter defaults do not depend on `DefaultLocalsMutability`. Rebinding a
+mutable parameter does not reassign the caller's binding: there is no
+`ref`/`out` parameter passing. Object and array aliases and their permitted
+content mutations are preserved; read-only parameters are not deeply immutable.
+
+> **Earlier versions**
+>
+> Language versions 1, 1.1, and 1.2 keep parameters read-only and reject both
+> `%` and `$` parameter modifiers.
 
 Whether a parameter may shadow a global or be shadowed in a nested scope depends on the selected language profile.
 

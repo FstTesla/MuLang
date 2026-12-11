@@ -65,7 +65,7 @@ for immediate lexical fallback and editing behavior.
 
 ## MuIR documents
 
-Use language ID `muir` for MuIR 1 and 2 documents. `.muir` URI recognition is
+Use language ID `muir` for MuIR 1, 2, and 3 documents. `.muir` URI recognition is
 also supported, including the existing Visual Studio integration. Use the same
 server process, full synchronization, and UTF-16 positions.
 
@@ -79,9 +79,15 @@ remain unchanged; the appended
 `label` classification covers blocks and regions (`label name` in Visual Studio).
 Classified Quick Info uses the same label classification for these identifiers.
 Slot signatures use the source name when available, otherwise the MuIR `%`
-identifier, followed by the colon and type. Read-only slots append `$` directly
-to the displayed name, classified as an operator. This format also applies to
-parameters within function signatures. Function signatures prefer the simple
+identifier, followed by the colon and type. Modifiers describe deviations from
+the slot category's default: read-only locals append `$`, mutable parameters
+append `%`, and read-only parameters and catch slots need neither. Modifiers
+are classified as operators and the same rule applies within function
+signatures. MuIR consultation uses IR slot-category defaults; a source profile's
+local-default setting cannot be recovered from its opaque fingerprint.
+MuIR 3 `store-global` exposes opcode documentation and records its source slot
+as a read without inventing a navigable declaration for the provider ID.
+Function signatures prefer the simple
 source name, then the qualified source name, then the quoted MuIR identifier.
 
 Type Quick Info uses MuLang syntax without wire IDs for intrinsic and composite
@@ -110,7 +116,7 @@ and embedded code tokens use a code font. These hovers apply to grammatical
 command and operator tokens, not matching words in strings, comments, or
 unknown attribute payloads.
 
-The eight known MuIR 2 attribute names provide the same documentation layout
+The eight known MuIR attribute names provide the same documentation layout
 with category `attribute`. Their argument lists describe only the payload
 inside braces, starting at `#1`; the target selector is not included.
 Declaration spans use the same `#1A #1B` label. Lists of source aliases use

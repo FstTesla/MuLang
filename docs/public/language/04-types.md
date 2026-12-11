@@ -167,8 +167,12 @@ type Person {
 
 The declaration body is closed when enclosed in `{` and `}` and open when
 enclosed in `@{` and `}`. Property names may be identifiers or string literals.
-The property modifier order is `$` for read-only capability, then `?` for
-optional presence, followed by `:` and an explicit type. Empty bodies and one
+The property modifier order is an optional `%` for mutable or `$` for read-only
+capability, then `?` for optional presence, followed by `:` and an explicit
+type. Unmodified properties are mutable, so `%` is redundant and valid.
+Repeated or combined capability modifiers are invalid. These rules also apply
+to inline, open, and quoted-name property declarations and are independent of
+`DefaultLocalsMutability`. Empty bodies and one
 profile-controlled trailing comma are valid.
 
 A type declaration ends at its closing brace. Type and function declarations
@@ -212,6 +216,7 @@ structural shapes, not nominal identities.
 > end with `;` and all type declarations to precede function declarations and
 > statements. Language versions 1 and 1.1 do not support source type declarations
 > or inline object types.
+> Version 1.2 permits `$` property modifiers but rejects `%`.
 >
 > In language version 1.2, the semicolon is required and belongs to the
 > declaration:

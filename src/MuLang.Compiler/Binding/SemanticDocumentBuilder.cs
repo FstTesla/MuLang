@@ -210,20 +210,17 @@ internal static class SemanticDocumentBuilder
         }
 
         static IReadOnlyList<TextSpan> ModifierSpans(
-            SyntaxToken? dollar,
-            SyntaxToken? question = null
+            params SyntaxToken?[] tokens
         )
         {
             IList<TextSpan> spans = new List<TextSpan>();
 
-            if (dollar is not null)
+            foreach (SyntaxToken? token in tokens)
             {
-                spans.Add(dollar.Span);
-            }
-
-            if (question is not null)
-            {
-                spans.Add(question.Span);
+                if (token is not null)
+                {
+                    spans.Add(token.Span);
+                }
             }
 
             return [ .. spans ];
@@ -364,6 +361,7 @@ internal static class SemanticDocumentBuilder
                     SemanticClassificationModifiers.None,
                     ModifierSpans(
                         propertySyntax.DollarToken,
+                        propertySyntax.PercentToken,
                         propertySyntax.QuestionToken
                     )
                 );
@@ -438,7 +436,7 @@ internal static class SemanticDocumentBuilder
                         declaration.Local.IsReadOnly
                             ? SemanticClassificationModifiers.ReadOnly
                             : SemanticClassificationModifiers.None,
-                        ModifierSpans(syntax.DollarToken)
+                        ModifierSpans(syntax.DollarToken, syntax.PercentToken)
                     );
                     VisitType(syntax.Type);
 
@@ -951,7 +949,10 @@ internal static class SemanticDocumentBuilder
                         SemanticClassificationKind.Parameter,
                         role,
                         parameter.Span,
-                        SymbolDisplay.Parameter(parameter.Symbol)
+                        SymbolDisplay.Parameter(parameter.Symbol),
+                        parameter.Symbol.IsMutable
+                            ? SemanticClassificationModifiers.None
+                            : SemanticClassificationModifiers.ReadOnly
                     );
                     break;
                 }
@@ -968,8 +969,10 @@ internal static class SemanticDocumentBuilder
                         role,
                         global.Span,
                         SymbolDisplay.Variable(global.Symbol),
-                        SemanticClassificationModifiers.ReadOnly |
-                        SemanticClassificationModifiers.DefaultLibrary
+                        SemanticClassificationModifiers.DefaultLibrary |
+                        (global.Symbol.IsMutable
+                            ? SemanticClassificationModifiers.None
+                            : SemanticClassificationModifiers.ReadOnly)
                     );
                     break;
                 }
@@ -1030,6 +1033,7 @@ internal static class SemanticDocumentBuilder
                                 SemanticClassificationModifiers.None,
                                 ModifierSpans(
                                     propertySyntax.DollarToken,
+                                    propertySyntax.PercentToken,
                                     propertySyntax.QuestionToken
                                 )
                             );
@@ -1045,6 +1049,7 @@ internal static class SemanticDocumentBuilder
                                 SemanticClassificationModifiers.Declaration,
                                 additionalHoverSpans: ModifierSpans(
                                     propertySyntax.DollarToken,
+                                    propertySyntax.PercentToken,
                                     propertySyntax.QuestionToken
                                 )
                             );
@@ -1485,7 +1490,10 @@ internal static class SemanticDocumentBuilder
                             SemanticClassificationKind.Parameter,
                             parameter.IdentifierToken.Span,
                             SymbolDisplay.Parameter(parameterSymbol),
-                            SemanticClassificationModifiers.None
+                            parameterSymbol.IsMutable
+                                ? SemanticClassificationModifiers.None
+                                : SemanticClassificationModifiers.ReadOnly,
+                            ModifierSpans(parameter.DollarToken, parameter.PercentToken)
                         );
                         VisitType(parameter.Type);
                     }

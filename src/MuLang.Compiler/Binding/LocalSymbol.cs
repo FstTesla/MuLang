@@ -11,16 +11,20 @@ internal sealed class LocalSymbol : BoundVariableSymbol
         int slot,
         bool isReadOnly,
         int declarationLoopDepth,
-        TextSpan? declarationSpan
+        TextSpan? declarationSpan,
+        bool isReadOnlyByDefault
     )
         : base(name, type, slot)
     {
         IsReadOnly = isReadOnly;
         DeclarationLoopDepth = declarationLoopDepth;
         DeclarationSpan = declarationSpan;
+        IsReadOnlyByDefault = isReadOnlyByDefault;
     }
 
     public bool IsReadOnly { get; }
+
+    public bool IsReadOnlyByDefault { get; }
 
     public int DeclarationLoopDepth { get; }
 

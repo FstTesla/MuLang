@@ -1,0 +1,93 @@
+muir 3
+mode program
+environment "env"
+profile "profile"
+types 13
+type t0 intrinsic int
+type t1 intrinsic bool
+type t2 nullable t0
+type t3 intrinsic float
+type t4 intrinsic string
+type t5 array mutable t0
+type t6 object open 2 ["label" t4 optional mutable, "value" t0 required mutable]
+type t7 intrinsic number
+type t8 array readonly t7
+type t9 object closed 1 ["items" t8 required mutable]
+type t10 intrinsic unknown
+type t11 intrinsic object
+type t12 intrinsic void
+
+entry "$entry" t0 bb0 slots 12 blocks 4 lifetime-regions 1 exception-regions 0 {
+  lifetime-region lr0 parent none entry bb0
+  slot %0 local t0 mutable region lr0
+  slot %1 local t1 mutable region lr0
+  slot %2 temporary t2 mutable region lr0
+  slot %3 temporary t3 mutable region lr0
+  slot %4 temporary t4 mutable region lr0
+  slot %5 temporary t5 mutable region lr0
+  slot %6 temporary t6 mutable region lr0
+  slot %7 temporary t9 mutable region lr0
+  slot %8 temporary t10 mutable region lr0
+  slot %9 temporary t7 mutable region lr0
+  slot %10 temporary t11 mutable region lr0
+  slot %11 local t0 readonly region lr0
+  block bb0 region lr0 instructions 28 {
+    ins constant 0 1 %1 t1 bool true
+    ins constant 1 1 %0 t0 int 42
+    ins constant 2 1 %2 t2 null
+    ins constant 3 1 %3 t3 float negative-zero
+    ins constant 4 1 %3 t3 float nan
+    ins constant 5 1 %3 t3 float positive-infinity
+    ins constant 6 1 %3 t3 float negative-infinity
+    ins constant 7 1 %3 t3 float 1.2345678901234567
+    ins constant 8 1 %4 t4 string "a\n\"b\"\u{1}"
+    ins copy 8 1 %9 %0
+    ins load-global 9 1 %0 "global.value"
+    ins unary 10 1 %9 negate %0
+    ins binary 11 1 %9 add %0 %0
+    ins convert 12 1 %9 %0 t7 value
+    ins truthiness 13 1 %1 %8
+    ins type-test 14 1 %1 %8 t6
+    ins is-null 15 1 %1 %2
+    ins has-property 16 1 %1 %6 %4
+    ins create-array 17 1 %5 t5 [%0]
+    ins create-object 18 1 %6 t6 ["value": %0]
+    ins get-property 19 1 %0 %6 "value" false false
+    ins set-property 20 1 %6 "value" %0
+    ins remove-property 21 1 %6 "value"
+    ins get-element 22 1 %0 %5 %0 false true
+    ins set-element 23 1 %5 %0 %0 false
+    ins remove-element-property 24 1 %6 %4
+    ins provider-call 25 1 %0 "provider.call" t0 [%0]
+    ins user-call 26 1 none "user.call" t12 [%0]
+    term branch 27 1 %1 bb1 bb2
+  }
+  block bb1 region lr0 instructions 1 {
+    ins constant 28 1 %11 t0 int 1
+    term jump 29 1 bb3
+  }
+  block bb2 region lr0 instructions 1 {
+    ins constant 30 1 %11 t0 int 2
+    term jump 31 1 bb3
+  }
+  block bb3 region lr0 instructions 0 {
+    term return 32 1 %11
+  }
+}
+users 1
+
+user "user.call" t12 bb0 slots 1 blocks 1 lifetime-regions 1 exception-regions 0 {
+  lifetime-region lr0 parent none entry bb0
+  slot %0 parameter t0 readonly region lr0
+  block bb0 region lr0 instructions 0 {
+    term return 33 0 none
+  }
+}
+
+attributes 4 {
+  attribute slot entry %0 source-name { "input" }
+  attribute slot entry %1 source-name { "flag" }
+  attribute slot entry %11 source-name { "result" }
+  attribute slot user "user.call" %0 source-name { "value" }
+}
+end

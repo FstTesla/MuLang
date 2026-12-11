@@ -39,6 +39,16 @@ public abstract record IrInstruction(TextSpan Span)
         string GlobalId
     ) : IrInstruction(Span);
 
+    /// <summary>Writes a provider global binding.</summary>
+    /// <param name="Span">The source span.</param>
+    /// <param name="GlobalId">The provider global identifier.</param>
+    /// <param name="Source">The source slot.</param>
+    public sealed record StoreGlobal(
+        TextSpan Span,
+        string GlobalId,
+        int Source
+    ) : IrInstruction(Span);
+
     /// <summary>Applies a unary operation.</summary>
     /// <param name="Span">The source span.</param>
     /// <param name="Destination">The destination slot.</param>

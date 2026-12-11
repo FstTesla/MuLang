@@ -254,11 +254,14 @@ internal sealed class Parser
         {
             int start = position;
             SyntaxToken parameterName = Match(TokenKind.Identifier);
+            (SyntaxToken? dollarToken, SyntaxToken? percentToken) = ParseBindingModifier(true);
             SyntaxToken parameterColonToken = Match(TokenKind.Colon);
             TypeSyntax parameterType = ParseType(allowVoid: true);
             parameters.Add(
                 new ParameterSyntax(
                     parameterName,
+                    dollarToken,
+                    percentToken,
                     parameterColonToken,
                     parameterType
                 )
@@ -410,30 +413,11 @@ internal sealed class Parser
     {
         SyntaxToken varKeyword = Match(TokenKind.VarKeyword);
         SyntaxToken identifierToken = Match(TokenKind.Identifier);
-        SyntaxToken? dollarToken;
+        (SyntaxToken? dollarToken, SyntaxToken? percentToken) = ParseBindingModifier(false);
         SyntaxToken? colonToken;
         TypeSyntax? type;
         SyntaxToken? equalToken;
         ExpressionSyntax? initializer;
-
-        if (Current.Kind == TokenKind.Dollar)
-        {
-            dollarToken = ParseToken();
-
-            while (Current.Kind == TokenKind.Dollar)
-            {
-                SyntaxToken repeatedDollar = ParseToken();
-                Report(
-                    DiagnosticCodes.RepeatedReadOnlyModifier,
-                    repeatedDollar.Span,
-                    "The read-only modifier cannot be repeated."
-                );
-            }
-        }
-        else
-        {
-            dollarToken = null;
-        }
 
         if (Current.Kind == TokenKind.Colon)
         {
@@ -470,12 +454,45 @@ internal sealed class Parser
             varKeyword,
             identifierToken,
             dollarToken,
+            percentToken,
             colonToken,
             type,
             equalToken,
             initializer,
             semicolonToken
         );
+    }
+
+    private (SyntaxToken? DollarToken, SyntaxToken? PercentToken) ParseBindingModifier(bool parameter)
+    {
+        if (Current.Kind is not (TokenKind.Dollar or TokenKind.Percent))
+            return (null, null);
+
+        SyntaxToken modifier = ParseToken();
+
+        if (
+            profile.LanguageVersion < LanguageVersion.Version1_3 &&
+            (parameter || modifier.Kind == TokenKind.Percent)
+        )
+        {
+            Report(
+                DiagnosticCodes.UnsupportedLanguageVersionFeature,
+                modifier.Span,
+                "This binding modifier requires MuLang 1.3 or later."
+            );
+        }
+
+        while (Current.Kind is TokenKind.Dollar or TokenKind.Percent)
+        {
+            SyntaxToken repeatedModifier = ParseToken();
+            Report(
+                DiagnosticCodes.RepeatedReadOnlyModifier,
+                repeatedModifier.Span,
+                "A binding can have only one mutability modifier."
+            );
+        }
+
+        return modifier.Kind == TokenKind.Dollar ? (modifier, null) : (null, modifier);
     }
 
     private StatementSyntax ParseSimpleStatement(bool includeSemicolon)
@@ -1076,7 +1093,7 @@ internal sealed class Parser
         SyntaxToken nameToken
     )
     {
-        if (Current.Kind is TokenKind.Dollar or TokenKind.Equal)
+        if (Current.Kind is TokenKind.Dollar or TokenKind.Percent or TokenKind.Equal)
         {
             ReportObjectLiteralSyntaxMismatch(
                 Current,
@@ -1101,6 +1118,7 @@ internal sealed class Parser
             return new ObjectPropertyInitializerSyntax(
                 nameToken,
                 null,
+                null,
                 questionToken,
                 colonToken,
                 null,
@@ -1113,6 +1131,7 @@ internal sealed class Parser
         ExpressionSyntax value = ParseExpression();
         return new ObjectPropertyInitializerSyntax(
             nameToken,
+            null,
             null,
             questionToken,
             colonToken,
@@ -1127,14 +1146,12 @@ internal sealed class Parser
         SyntaxToken nameToken
     )
     {
-        SyntaxToken? dollarToken = Current.Kind == TokenKind.Dollar
-            ? ParseToken()
-            : null;
+        (SyntaxToken? dollarToken, SyntaxToken? percentToken) = ParseBindingModifier(false);
         SyntaxToken? questionToken = Current.Kind == TokenKind.Question
             ? ParseToken()
             : null;
 
-        while (Current.Kind is TokenKind.Dollar or TokenKind.Question)
+        while (Current.Kind is TokenKind.Dollar or TokenKind.Percent or TokenKind.Question)
         {
             SyntaxToken modifierToken = ParseToken();
             Report(
@@ -1174,7 +1191,7 @@ internal sealed class Parser
             recoveredValue = null;
         }
 
-        while (Current.Kind is TokenKind.Dollar or TokenKind.Question)
+        while (Current.Kind is TokenKind.Dollar or TokenKind.Percent or TokenKind.Question)
         {
             SyntaxToken modifierToken = ParseToken();
             Report(
@@ -1191,7 +1208,7 @@ internal sealed class Parser
         {
             equalToken = ParseToken();
 
-            if (Current.Kind == TokenKind.Dollar)
+            if (Current.Kind is TokenKind.Dollar or TokenKind.Percent)
             {
                 Report(
                     DiagnosticCodes.InvalidObjectPropertyModifier,
@@ -1211,6 +1228,7 @@ internal sealed class Parser
         return new ObjectPropertyInitializerSyntax(
             nameToken,
             dollarToken,
+            percentToken,
             questionToken,
             colonToken,
             type,
@@ -1412,14 +1430,12 @@ internal sealed class Parser
                 TokenKind.StringLiteral
                 ? ParseToken()
                 : Match(TokenKind.Identifier);
-            SyntaxToken? dollarToken = Current.Kind == TokenKind.Dollar
-                ? ParseToken()
-                : null;
+            (SyntaxToken? dollarToken, SyntaxToken? percentToken) = ParseBindingModifier(false);
             SyntaxToken? questionToken = Current.Kind == TokenKind.Question
                 ? ParseToken()
                 : null;
 
-            while (Current.Kind is TokenKind.Dollar or TokenKind.Question)
+            while (Current.Kind is TokenKind.Dollar or TokenKind.Percent or TokenKind.Question)
             {
                 SyntaxToken modifierToken = ParseToken();
                 Report(
@@ -1435,6 +1451,7 @@ internal sealed class Parser
                 new ObjectTypePropertySyntax(
                     nameToken,
                     dollarToken,
+                    percentToken,
                     questionToken,
                     colonToken,
                     type

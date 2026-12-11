@@ -43,6 +43,14 @@ public static class DotNetExporter
         typeof(TextSpan)
     );
 
+    private static readonly MethodInfo setGlobalMethod = GetMethod(
+        nameof(DotNetRuntimeOperations.SetGlobal),
+        typeof(DotNetRuntimeContext),
+        typeof(string),
+        typeof(object),
+        typeof(TextSpan)
+    );
+
     private static readonly MethodInfo requireBooleanMethod = GetMethod(
         nameof(DotNetRuntimeOperations.RequireBoolean),
         typeof(object),
@@ -255,9 +263,12 @@ public static class DotNetExporter
         return context =>
         {
             DotNetUserFunctionExecution execution = dispatcher.CreateExecution();
+            bool entered = false;
 
             try
             {
+                context.BeginExecution(program.EnvironmentFingerprint, entrySpan);
+                entered = true;
                 return ExecutionResult.Success(
                     entryFunction(
                         context,
@@ -286,6 +297,13 @@ public static class DotNetExporter
                     exception.InnerException,
                     exception
                 );
+            }
+            finally
+            {
+                if (entered)
+                {
+                    context.EndExecution();
+                }
             }
         };
     }
@@ -438,6 +456,13 @@ public static class DotNetExporter
                     Expression.Constant(slotMetadata[global.Destination].Type),
                     Expression.Constant(global.Span)
                 )
+            ),
+            IrInstruction.StoreGlobal global => Expression.Call(
+                setGlobalMethod,
+                context,
+                Expression.Constant(global.GlobalId),
+                slots[global.Source],
+                Expression.Constant(global.Span)
             ),
             IrInstruction.Unary unary => Assign(
                 slots,
