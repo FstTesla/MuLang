@@ -306,6 +306,14 @@ MuLang.IR.IrInstruction.SetProperty.Value.get -> int
 MuLang.IR.IrInstruction.SetProperty.Value.init -> void
 MuLang.IR.IrInstruction.Span.get -> MuLang.Core.Text.TextSpan
 MuLang.IR.IrInstruction.Span.init -> void
+MuLang.IR.IrInstruction.StoreGlobal
+MuLang.IR.IrInstruction.StoreGlobal.Deconstruct(out MuLang.Core.Text.TextSpan Span, out string! GlobalId, out int Source) -> void
+MuLang.IR.IrInstruction.StoreGlobal.Equals(MuLang.IR.IrInstruction.StoreGlobal? other) -> bool
+MuLang.IR.IrInstruction.StoreGlobal.GlobalId.get -> string!
+MuLang.IR.IrInstruction.StoreGlobal.GlobalId.init -> void
+MuLang.IR.IrInstruction.StoreGlobal.Source.get -> int
+MuLang.IR.IrInstruction.StoreGlobal.Source.init -> void
+MuLang.IR.IrInstruction.StoreGlobal.StoreGlobal(MuLang.Core.Text.TextSpan Span, string! GlobalId, int Source) -> void
 MuLang.IR.IrInstruction.Truthiness
 MuLang.IR.IrInstruction.Truthiness.Deconstruct(out MuLang.Core.Text.TextSpan Span, out int Destination, out int Source) -> void
 MuLang.IR.IrInstruction.Truthiness.Destination.get -> int
@@ -724,6 +732,10 @@ override MuLang.IR.IrInstruction.SetProperty.<Clone>$() -> MuLang.IR.IrInstructi
 override MuLang.IR.IrInstruction.SetProperty.Equals(object? obj) -> bool
 override MuLang.IR.IrInstruction.SetProperty.GetHashCode() -> int
 override MuLang.IR.IrInstruction.SetProperty.ToString() -> string!
+override MuLang.IR.IrInstruction.StoreGlobal.<Clone>$() -> MuLang.IR.IrInstruction.StoreGlobal!
+override MuLang.IR.IrInstruction.StoreGlobal.Equals(object? obj) -> bool
+override MuLang.IR.IrInstruction.StoreGlobal.GetHashCode() -> int
+override MuLang.IR.IrInstruction.StoreGlobal.ToString() -> string!
 override MuLang.IR.IrInstruction.ToString() -> string!
 override MuLang.IR.IrInstruction.Truthiness.<Clone>$() -> MuLang.IR.IrInstruction.Truthiness!
 override MuLang.IR.IrInstruction.Truthiness.Equals(object? obj) -> bool
@@ -809,6 +821,7 @@ override sealed MuLang.IR.IrInstruction.RemoveElementProperty.Equals(MuLang.IR.I
 override sealed MuLang.IR.IrInstruction.RemoveProperty.Equals(MuLang.IR.IrInstruction? other) -> bool
 override sealed MuLang.IR.IrInstruction.SetElement.Equals(MuLang.IR.IrInstruction? other) -> bool
 override sealed MuLang.IR.IrInstruction.SetProperty.Equals(MuLang.IR.IrInstruction? other) -> bool
+override sealed MuLang.IR.IrInstruction.StoreGlobal.Equals(MuLang.IR.IrInstruction? other) -> bool
 override sealed MuLang.IR.IrInstruction.Truthiness.Equals(MuLang.IR.IrInstruction? other) -> bool
 override sealed MuLang.IR.IrInstruction.TypeTest.Equals(MuLang.IR.IrInstruction? other) -> bool
 override sealed MuLang.IR.IrInstruction.Unary.Equals(MuLang.IR.IrInstruction? other) -> bool
@@ -872,6 +885,8 @@ static MuLang.IR.IrInstruction.SetElement.operator !=(MuLang.IR.IrInstruction.Se
 static MuLang.IR.IrInstruction.SetElement.operator ==(MuLang.IR.IrInstruction.SetElement? left, MuLang.IR.IrInstruction.SetElement? right) -> bool
 static MuLang.IR.IrInstruction.SetProperty.operator !=(MuLang.IR.IrInstruction.SetProperty? left, MuLang.IR.IrInstruction.SetProperty? right) -> bool
 static MuLang.IR.IrInstruction.SetProperty.operator ==(MuLang.IR.IrInstruction.SetProperty? left, MuLang.IR.IrInstruction.SetProperty? right) -> bool
+static MuLang.IR.IrInstruction.StoreGlobal.operator !=(MuLang.IR.IrInstruction.StoreGlobal? left, MuLang.IR.IrInstruction.StoreGlobal? right) -> bool
+static MuLang.IR.IrInstruction.StoreGlobal.operator ==(MuLang.IR.IrInstruction.StoreGlobal? left, MuLang.IR.IrInstruction.StoreGlobal? right) -> bool
 static MuLang.IR.IrInstruction.Truthiness.operator !=(MuLang.IR.IrInstruction.Truthiness? left, MuLang.IR.IrInstruction.Truthiness? right) -> bool
 static MuLang.IR.IrInstruction.Truthiness.operator ==(MuLang.IR.IrInstruction.Truthiness? left, MuLang.IR.IrInstruction.Truthiness? right) -> bool
 static MuLang.IR.IrInstruction.TypeTest.operator !=(MuLang.IR.IrInstruction.TypeTest? left, MuLang.IR.IrInstruction.TypeTest? right) -> bool

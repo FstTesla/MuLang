@@ -8,6 +8,9 @@ MuLang.Core.ConditionSemantics.Truthiness = 1 -> MuLang.Core.ConditionSemantics
 MuLang.Core.ConstantFoldingFeature
 MuLang.Core.ConstantFoldingFeature.Disabled = 0 -> MuLang.Core.ConstantFoldingFeature
 MuLang.Core.ConstantFoldingFeature.Enabled = 1 -> MuLang.Core.ConstantFoldingFeature
+MuLang.Core.DefaultLocalsMutability
+MuLang.Core.DefaultLocalsMutability.Mutable = 0 -> MuLang.Core.DefaultLocalsMutability
+MuLang.Core.DefaultLocalsMutability.ReadOnly = 1 -> MuLang.Core.DefaultLocalsMutability
 MuLang.Core.Diagnostics.Diagnostic
 MuLang.Core.Diagnostics.Diagnostic.<Clone>$() -> MuLang.Core.Diagnostics.Diagnostic!
 MuLang.Core.Diagnostics.Diagnostic.Category.get -> MuLang.Core.Diagnostics.DiagnosticCategory
@@ -35,7 +38,7 @@ MuLang.Core.Diagnostics.DiagnosticSeverity.Information = 0 -> MuLang.Core.Diagno
 MuLang.Core.Diagnostics.DiagnosticSeverity.Warning = 1 -> MuLang.Core.Diagnostics.DiagnosticSeverity
 MuLang.Core.Environment.EnvironmentBuilder
 MuLang.Core.Environment.EnvironmentBuilder.AddFunction(string! id, string! name, System.Collections.Generic.IEnumerable<MuLang.Core.Symbols.ParameterSymbol!>! parameters, MuLang.Core.Types.TypeSymbol! returnType) -> MuLang.Core.Environment.EnvironmentBuilder!
-MuLang.Core.Environment.EnvironmentBuilder.AddGlobal(string! id, string! name, MuLang.Core.Types.TypeSymbol! type) -> MuLang.Core.Environment.EnvironmentBuilder!
+MuLang.Core.Environment.EnvironmentBuilder.AddGlobal(string! id, string! name, MuLang.Core.Types.TypeSymbol! type, bool isMutable = false) -> MuLang.Core.Environment.EnvironmentBuilder!
 MuLang.Core.Environment.EnvironmentBuilder.AddType(MuLang.Core.Types.ObjectTypeSymbol! type) -> MuLang.Core.Environment.EnvironmentBuilder!
 MuLang.Core.Environment.EnvironmentBuilder.Build(MuLang.Core.LanguageVersion languageVersion = MuLang.Core.LanguageVersion.Version1_3) -> MuLang.Core.Environment.EnvironmentSchema!
 MuLang.Core.Environment.EnvironmentBuilder.EnvironmentBuilder() -> void
@@ -62,6 +65,7 @@ MuLang.Core.LanguageProfile
 MuLang.Core.LanguageProfile.<Clone>$() -> MuLang.Core.LanguageProfile!
 MuLang.Core.LanguageProfile.ConditionSemantics.get -> MuLang.Core.ConditionSemantics
 MuLang.Core.LanguageProfile.ConstantFolding.get -> MuLang.Core.ConstantFoldingFeature
+MuLang.Core.LanguageProfile.DefaultLocalsMutability.get -> MuLang.Core.DefaultLocalsMutability
 MuLang.Core.LanguageProfile.Equals(MuLang.Core.LanguageProfile? other) -> bool
 MuLang.Core.LanguageProfile.ExceptionHandling.get -> MuLang.Core.ExceptionHandlingFeature
 MuLang.Core.LanguageProfile.Fingerprint.get -> MuLang.Core.LanguageProfileFingerprint!
@@ -89,6 +93,7 @@ MuLang.Core.LanguageProfileBuilder.LanguageProfileBuilder() -> void
 MuLang.Core.LanguageProfileBuilder.LanguageProfileBuilder(MuLang.Core.LanguageProfile! profile) -> void
 MuLang.Core.LanguageProfileBuilder.WithConditionSemantics(MuLang.Core.ConditionSemantics conditionSemantics) -> MuLang.Core.LanguageProfileBuilder!
 MuLang.Core.LanguageProfileBuilder.WithConstantFolding(MuLang.Core.ConstantFoldingFeature constantFolding) -> MuLang.Core.LanguageProfileBuilder!
+MuLang.Core.LanguageProfileBuilder.WithDefaultLocalsMutability(MuLang.Core.DefaultLocalsMutability defaultLocalsMutability) -> MuLang.Core.LanguageProfileBuilder!
 MuLang.Core.LanguageProfileBuilder.WithExceptionHandling(MuLang.Core.ExceptionHandlingFeature exceptionHandling) -> MuLang.Core.LanguageProfileBuilder!
 MuLang.Core.LanguageProfileBuilder.WithLanguageVersion(MuLang.Core.LanguageVersion languageVersion) -> MuLang.Core.LanguageProfileBuilder!
 MuLang.Core.LanguageProfileBuilder.WithLoops(MuLang.Core.LoopFeatures loops) -> MuLang.Core.LanguageProfileBuilder!
@@ -199,8 +204,9 @@ MuLang.Core.Symbols.FunctionSymbol.Name.get -> string!
 MuLang.Core.Symbols.FunctionSymbol.Parameters.get -> System.Collections.Generic.IReadOnlyList<MuLang.Core.Symbols.ParameterSymbol!>!
 MuLang.Core.Symbols.FunctionSymbol.ReturnType.get -> MuLang.Core.Types.TypeSymbol!
 MuLang.Core.Symbols.GlobalSymbol
-MuLang.Core.Symbols.GlobalSymbol.GlobalSymbol(string! id, string! name, MuLang.Core.Types.TypeSymbol! type) -> void
+MuLang.Core.Symbols.GlobalSymbol.GlobalSymbol(string! id, string! name, MuLang.Core.Types.TypeSymbol! type, bool isMutable = false) -> void
 MuLang.Core.Symbols.GlobalSymbol.Id.get -> string!
+MuLang.Core.Symbols.GlobalSymbol.IsMutable.get -> bool
 MuLang.Core.Symbols.GlobalSymbol.Name.get -> string!
 MuLang.Core.Symbols.GlobalSymbol.Type.get -> MuLang.Core.Types.TypeSymbol!
 MuLang.Core.Symbols.ParameterSymbol
