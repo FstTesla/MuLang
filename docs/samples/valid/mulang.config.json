@@ -1,0 +1,9 @@
+{
+  "$schema": "https://fsttesla.github.io/MuLang/schemas/mulang.config.schema.json",
+  "configuration": {
+    "profile": {
+      "base": "latest",
+      "defaultLocalsMutability": "readOnly"
+    }
+  }
+}

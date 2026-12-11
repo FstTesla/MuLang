@@ -42,7 +42,7 @@ func observe(failure: error): void {
 
 func calculate(value%: int): int {
     value = value + 2;
-    var result = 0;
+    var result% = 0;
 
     try {
         var division = divide(value, 2);

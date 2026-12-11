@@ -23,9 +23,9 @@ for (var index% = 0; index < 4; index = index + 1) {
     total = total + index;
 }
 
-var outer = 0;
+var outer% = 0;
 while (outer < 2) {
-    var inner = 0;
+    var inner% = 0;
 
     while (inner < 2) {
         inner = inner + 1;
