@@ -28,4 +28,4 @@ Text outside each code block identifies any required host declarations, expected
 12. [Errors and diagnostics](12-errors-and-diagnostics.md)
 13. [Execution controls](13-execution-controls.md)
 14. [Language profiles](14-language-profiles.md)
-15. [Grammar summary](15-grammar-summary.md)
+15. [Grammar](15-grammar.md)
