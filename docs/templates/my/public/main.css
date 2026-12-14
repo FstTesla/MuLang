@@ -38,20 +38,45 @@ img#logo {
 
 code.lang-mulang-invalid {
     background-color: #fdecea;
-    box-shadow: inset 3px 0 0 #d1242f;
 }
 
 [data-bs-theme=dark] code.lang-mulang-invalid {
     background-color: #3b1f1f;
-    box-shadow: inset 3px 0 0 #f85149;
 }
 
 code.lang-mulang-runtime-error {
     background-color: #fff4e0;
-    box-shadow: inset 3px 0 0 #bc4c00;
 }
 
 [data-bs-theme=dark] code.lang-mulang-runtime-error {
     background-color: #3a2a14;
-    box-shadow: inset 3px 0 0 #db6d28;
+}
+
+pre:has(> code.lang-mulang-invalid)::after,
+pre:has(> code.lang-mulang-runtime-error)::after {
+    position: absolute;
+    right: .6rem;
+    bottom: .4rem;
+    font-family: bootstrap-icons;
+    line-height: 1;
+    opacity: .75;
+    pointer-events: none;
+}
+
+pre:has(> code.lang-mulang-invalid)::after {
+    content: "\f623";
+    color: #d1242f;
+}
+
+[data-bs-theme=dark] pre:has(> code.lang-mulang-invalid)::after {
+    color: #f85149;
+}
+
+pre:has(> code.lang-mulang-runtime-error)::after {
+    content: "\f33b";
+    color: #bc4c00;
+}
+
+[data-bs-theme=dark] pre:has(> code.lang-mulang-runtime-error)::after {
+    color: #db6d28;
 }
