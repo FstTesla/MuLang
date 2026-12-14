@@ -32,7 +32,7 @@ execution with fresh accounting; the host must construct a new one.
 > [!EXAMPLE]
 > For example, this program is valid source but eventually produces a call-depth runtime error unless execution is cancelled or its resource budget is exhausted first:
 >
-> ```mulang
+> ```mulang-runtime-error
 > func recurse(): int {
 >     return recurse();
 > }
@@ -41,7 +41,7 @@ execution with fresh accounting; the host must construct a new one.
 >
 > Similarly, this loop can be interrupted by cancellation or budget exhaustion:
 >
-> ```mulang
+> ```mulang-runtime-error
 > while (true) {
 > }
 > ```

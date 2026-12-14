@@ -57,7 +57,7 @@ environment and profile versions.
 > For example, this expression is valid in the standard profile but rejected
 > as unavailable syntax in language version 1:
 >
-> ```mulang
+> ```mulang-invalid
 > $[1, 2]
 > ```
 
@@ -74,7 +74,7 @@ Calls to host-provided functions do not create recursion among user-defined func
 > [!EXAMPLE]
 > When recursion is disabled, this declaration produces a compile-time error:
 >
-> ```mulang
+> ```mulang-invalid
 > func recurse(): int {
 >     return recurse();
 > }
@@ -93,7 +93,7 @@ The multi-level loop-control setting is dormant when both loop forms are disable
 > [!EXAMPLE]
 > When explicit multi-level loop control is disabled, `break;` remains valid but the explicit level in this loop produces a compile-time error:
 >
-> ```mulang
+> ```mulang-invalid
 > while (true) {
 >     break 1;
 > }
@@ -108,7 +108,7 @@ Host-provided function declarations remain valid in the static environment and n
 > [!EXAMPLE]
 > Given a host function `log(int): void`, this statement is rejected when host-provided calls are disabled:
 >
-> ```mulang
+> ```mulang-invalid
 > log(1);
 > ```
 
@@ -144,7 +144,7 @@ Closed structured types and their statically known properties remain available u
 >
 > The corresponding value read remains unavailable:
 >
-> ```mulang
+> ```mulang-invalid
 > item["name"]
 > ```
 
@@ -167,7 +167,7 @@ subject to the appropriate flag and value capability.
 > [!EXAMPLE]
 > When array-element assignment is disabled, this statement produces a compile-time error even though the array originated from a mutable literal:
 >
-> ```mulang
+> ```mulang-invalid
 > var values = [1];
 > values[0] = 2;
 > ```
@@ -232,7 +232,7 @@ All standard language profiles use strict Boolean semantics.
 > [!EXAMPLE]
 > Under strict Boolean semantics, this condition is invalid:
 >
-> ```mulang
+> ```mulang-invalid
 > if (1) {
 >     return 1;
 > }

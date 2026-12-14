@@ -2,7 +2,7 @@ export default {
     configureHljs: hljs => {
         hljs.registerLanguage('mulang', () => ({
             name: 'MuLang',
-            aliases: ['mu'],
+            aliases: ['mu', 'mulang-invalid', 'mulang-runtime-error'],
             keywords: {
                 keyword: 'as break catch continue else finally for func has if is return throw try type var while',
                 type: 'bool error float int number object primitive string unknown void',

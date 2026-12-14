@@ -35,3 +35,23 @@ img#logo {
 .alert-example > h5 {
     display: none;
 }
+
+code.lang-mulang-invalid {
+    background-color: #fdecea;
+    box-shadow: inset 3px 0 0 #d1242f;
+}
+
+[data-bs-theme=dark] code.lang-mulang-invalid {
+    background-color: #3b1f1f;
+    box-shadow: inset 3px 0 0 #f85149;
+}
+
+code.lang-mulang-runtime-error {
+    background-color: #fff4e0;
+    box-shadow: inset 3px 0 0 #bc4c00;
+}
+
+[data-bs-theme=dark] code.lang-mulang-runtime-error {
+    background-color: #3a2a14;
+    box-shadow: inset 3px 0 0 #db6d28;
+}

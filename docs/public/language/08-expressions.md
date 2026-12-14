@@ -81,7 +81,7 @@ A read-only literal cannot be contextually converted to a mutable array. A norma
 >
 > This declaration is invalid because a read-only literal cannot initialize a mutable array:
 >
-> ```mulang
+> ```mulang-invalid
 > var values: int[] = $[1, 2];
 > ```
 
@@ -149,7 +149,7 @@ literal remains the constructed value and is checked structurally.
 > [!EXAMPLE]
 > This literal is invalid because the required `name` property is absent:
 >
-> ```mulang
+> ```mulang-invalid
 > type Item { name: string }
 > var item: Item = { };
 > ```
@@ -284,7 +284,7 @@ Every array element read validates the retrieved value against the statically ex
 >
 > This expression produces an invalid-index runtime error:
 >
-> ```mulang
+> ```mulang-runtime-error
 > [1, 2][2]
 > ```
 
@@ -383,7 +383,7 @@ When compile-time constant evaluation is disabled, these expressions are evaluat
 > [!EXAMPLE]
 > With constant evaluation enabled, this expression produces a compile-time division-by-zero error:
 >
-> ```mulang
+> ```mulang-invalid
 > 1 / 0
 > ```
 >

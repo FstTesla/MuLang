@@ -26,11 +26,11 @@ When compile-time constant evaluation is enabled, failure while evaluating a req
 > [!EXAMPLE]
 > For example, each of these sources produces a compile-time error:
 >
-> ```mulang
+> ```mulang-invalid
 > var value: int = "text";
 > ```
 >
-> ```mulang
+> ```mulang-invalid
 > 1 / 0
 > ```
 >
@@ -110,13 +110,13 @@ block.
 > [!EXAMPLE]
 > Given `value: unknown`, this expression compiles but produces a failed-cast runtime error when the runtime value is not an `int`:
 >
-> ```mulang
+> ```mulang-runtime-error
 > value as int
 > ```
 >
 > Given `values: int[]`, this expression produces an invalid-index runtime error when the array is empty:
 >
-> ```mulang
+> ```mulang-runtime-error
 > values[0]
 > ```
 

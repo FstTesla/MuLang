@@ -50,7 +50,7 @@ When `+` or `-` immediately precedes a numeric token or non-finite float keyword
 >
 > The following comparison is invalid because relational operators are non-associative:
 >
-> ```mulang
+> ```mulang-invalid
 > 1 < 2 < 3
 > ```
 

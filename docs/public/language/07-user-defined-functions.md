@@ -47,7 +47,7 @@ When the feature is disabled, a function declaration or a call to a user-defined
 > This program is invalid because the semicolon after the type
 > body is a statement, so the function declaration follows a statement:
 >
-> ```mulang
+> ```mulang-invalid
 > type Item { value: int };
 > func read(item: Item): int {
 >     return item.value;
@@ -57,7 +57,7 @@ When the feature is disabled, a function declaration or a call to a user-defined
 > [!EXAMPLE]
 > Removing that semicolon does not permit declarations after other statements:
 >
-> ```mulang
+> ```mulang-invalid
 > type Item { value: int }
 > var item: Item = { value = 42 };
 > func read(item: Item): int {
@@ -169,7 +169,7 @@ User-defined functions are not values: they cannot be stored in variables, passe
 > [!EXAMPLE]
 > This is therefore invalid:
 >
-> ```mulang
+> ```mulang-invalid
 > func value(): int {
 >     return 1;
 > }
@@ -191,7 +191,7 @@ Definite-assignment analysis is performed independently for each function.
 > [!EXAMPLE]
 > This function is invalid because the `false` path reaches the end without returning an `int`:
 >
-> ```mulang
+> ```mulang-invalid
 > func choose(flag: bool): int {
 >     if (flag) {
 >         return 1;

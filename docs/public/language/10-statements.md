@@ -168,7 +168,7 @@ Property removal has no value and cannot occur inside an expression.
 > [!EXAMPLE]
 > A property declared as required by the literal cannot be removed:
 >
-> ```mulang
+> ```mulang-invalid
 > var item = @{ value = 1 };
 > item.value~;
 > ```
@@ -390,7 +390,7 @@ declared within the same `finally`, but MUST NOT target a loop outside it.
 > because its return would replace the pending completion through ordinary
 > control flow:
 >
-> ```mulang
+> ```mulang-invalid
 > try {
 >     update();
 > } finally {
@@ -403,7 +403,7 @@ declared within the same `finally`, but MUST NOT target a loop outside it.
 > following transfer is also invalid because it leaves a loop declared outside
 > the cleanup:
 >
-> ```mulang
+> ```mulang-invalid
 > while (condition) {
 >     try {
 >         update();
@@ -457,7 +457,7 @@ preserves the identity and mutability of a present `data` value. The resulting
 > [!EXAMPLE]
 > This prototype is invalid because `message` is missing:
 >
-> ```mulang
+> ```mulang-invalid
 > throw {
 >     code = "invalid-value",
 > };

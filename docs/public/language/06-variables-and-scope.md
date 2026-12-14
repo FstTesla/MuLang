@@ -78,7 +78,7 @@ shallow: permitted mutations of a referenced object or array remain available.
 > [!EXAMPLE]
 > This program is invalid because the initializer is the first assignment and the following statement attempts a second assignment:
 >
-> ```mulang
+> ```mulang-invalid
 > var value$ = 1;
 > value = 2;
 > ```
@@ -88,7 +88,7 @@ shallow: permitted mutations of a referenced object or array remain available.
 > [!EXAMPLE]
 > Given a host global `condition: bool`, this program is invalid even though `value` is not definitely assigned after the `if`:
 >
-> ```mulang
+> ```mulang-invalid
 > var value$: int;
 > if (condition) {
 >     value = 1;
@@ -101,7 +101,7 @@ shallow: permitted mutations of a referenced object or array remain available.
 > [!EXAMPLE]
 > Given a host global `condition: bool`, this program is invalid because a read-only local declared outside a loop cannot be assigned by the loop:
 >
-> ```mulang
+> ```mulang-invalid
 > var value$: int;
 > while (condition) {
 >     value = 1;
@@ -140,7 +140,7 @@ shallow: permitted mutations of a referenced object or array remain available.
 > This program is invalid because the same read-only instance is assigned twice
 > before its loop-body activation exits:
 >
-> ```mulang
+> ```mulang-invalid
 > while (condition) {
 >     var value$: int;
 >     value = 1;
@@ -155,7 +155,7 @@ shallow: permitted mutations of a referenced object or array remain available.
 > [!EXAMPLE]
 > Given a host global `condition: bool`, this program is invalid because `result` is not definitely assigned on every path:
 >
-> ```mulang
+> ```mulang-invalid
 > var result: int;
 > if (condition) {
 >     result = 1;
@@ -187,7 +187,7 @@ Function bodies cannot access locals declared by top-level executable statements
 > [!EXAMPLE]
 > For example, `inside` is not visible after its block:
 >
-> ```mulang
+> ```mulang-invalid
 > {
 >     var inside = 1;
 > }
@@ -221,7 +221,7 @@ The availability of those mutation operations depends on the language profile as
 > [!EXAMPLE]
 > Given a default read-only host global `values` of type `int[]`, this program may mutate an element but cannot assign a new array to the global binding:
 >
-> ```mulang
+> ```mulang-invalid
 > values[0] = 1;
 > values = [2];
 > ```

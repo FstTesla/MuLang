@@ -13,7 +13,7 @@ Comments are not supported. Character sequences commonly used to introduce comme
 > [!EXAMPLE]
 > Consequently, this source does not contain a comment and produces a lexical or syntax error:
 >
-> ```mulang
+> ```mulang-invalid
 > var value = 1; // not a comment
 > ```
 
@@ -121,7 +121,7 @@ The complete signed value MUST be representable as a signed 64-bit integer. A va
 >
 > This literal produces a compile-time error because it is outside the `int` range:
 >
-> ```mulang
+> ```mulang-invalid
 > 0x8000000000000000
 > ```
 

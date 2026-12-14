@@ -62,7 +62,7 @@ primitive values.
 >
 > The abstract type does not enable dynamic arithmetic:
 >
-> ```mulang
+> ```mulang-invalid
 > var value: primitive = 1;
 > return value + 1;
 > ```
@@ -96,7 +96,7 @@ Equality, identity comparison, assignment to another compatible location, argume
 >
 > This declaration is invalid because `unknown` is not implicitly assignable to `int`:
 >
-> ```mulang
+> ```mulang-invalid
 > var value: unknown = 42;
 > var result: int = value;
 > ```
@@ -211,7 +211,7 @@ structural shapes, not nominal identities.
 > This declaration is invalid because `Person` is already a host type in the
 > selected environment:
 >
-> ```mulang
+> ```mulang-invalid
 > type Person { name: string }
 > ```
 
@@ -225,7 +225,7 @@ structural shapes, not nominal identities.
 > In language version 1.2, the semicolon is required and belongs to the
 > declaration:
 >
-> ```mulang
+> ```mulang-invalid
 > type First { value: int };
 > type Second { value: int };
 > ```
@@ -260,14 +260,14 @@ not introduce a constructor.
 > [!EXAMPLE]
 > This is invalid because a declaration body cannot contain an initializer:
 >
-> ```mulang
+> ```mulang-invalid
 > type Invalid { value: int = 1 }
 > ```
 
 > [!EXAMPLE]
 > This is also invalid because arbitrary aliases are not supported:
 >
-> ```mulang
+> ```mulang-invalid
 > type Count int;
 > ```
 
@@ -312,7 +312,7 @@ Mutable arrays and their read-only views preserve the same logical identity and 
 >
 > This assignment is invalid because a read-only array is not an assignment target:
 >
-> ```mulang
+> ```mulang-invalid
 > var values: int[]$ = $[1];
 > values[0] = 2;
 > ```
@@ -373,7 +373,7 @@ read-only shape. An arbitrary object is not implicitly assignable to `error`.
 > [!EXAMPLE]
 > This assignment is invalid because error properties are read-only:
 >
-> ```mulang
+> ```mulang-invalid
 > failure.message = "replacement";
 > ```
 

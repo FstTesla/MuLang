@@ -125,7 +125,7 @@ Objects and arrays have no intrinsic string conversion.
 >
 > This expression is invalid because arrays have no intrinsic string conversion:
 >
-> ```mulang
+> ```mulang-invalid
 > "values=" + [1, 2]
 > ```
 
@@ -166,7 +166,7 @@ Structural compatibility depends only on the MuLang type shapes described above.
 > This assignment is invalid because the mutable property types are not
 > equivalent:
 >
-> ```mulang
+> ```mulang-invalid
 > type IntegerValue { value: int }
 > var source: IntegerValue = { value: int = 1 };
 > var target: { value: number } = source;
@@ -196,7 +196,7 @@ Common array types preserve a mutable type only for equivalent mutable arrays. C
 >
 > This widening is invalid because mutable arrays are invariant:
 >
-> ```mulang
+> ```mulang-invalid
 > var mutable: int[] = [1, 2];
 > var widened: number[] = mutable;
 > ```
@@ -241,6 +241,6 @@ Array checked casts are shape-based. A cast to `T[]` requires write capability a
 >
 > This expression produces a failed-cast runtime error because the read-only literal does not provide write capability:
 >
-> ```mulang
+> ```mulang-runtime-error
 > $[1, 2] as int[]
 > ```

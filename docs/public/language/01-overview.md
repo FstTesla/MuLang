@@ -85,7 +85,7 @@ A non-void program MUST return a value on every reachable path. A void program M
 >
 > The following is invalid because the pure expression is not a statement:
 >
-> ```mulang
+> ```mulang-invalid
 > 1 + 2;
 > return 3;
 > ```
