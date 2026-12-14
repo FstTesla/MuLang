@@ -10,9 +10,10 @@ Whitespace consists of spaces, horizontal tabs, carriage returns, and line feeds
 
 Comments are not supported. Character sequences commonly used to introduce comments MUST be tokenized according to the normal operator and punctuation rules or reported as invalid tokens.
 
+> [!EXAMPLE]
 > Consequently, this source does not contain a comment and produces a lexical or syntax error:
 >
-> ```text
+> ```mulang
 > var value = 1; // not a comment
 > ```
 
@@ -24,6 +25,7 @@ Identifiers are case-sensitive.
 
 An identifier that exactly matches a reserved keyword cannot be used as an identifier.
 
+> [!EXAMPLE]
 > For example, `value`, `Value`, and `valüe2` are distinct identifiers, while `return` cannot be used as an identifier.
 
 ## 3.4. Reserved keywords
@@ -66,8 +68,7 @@ The reserved keywords are:
 Host-defined function, global, type, and parameter names MUST NOT use reserved
 keywords in the language version targeted by the environment.
 
-> **Earlier versions**
->
+> [!EARLIER]
 > Language versions 1 and 1.1 treat `catch`, `error`,
 > `finally`, `primitive`, `throw`, `try`, and `type` as identifiers. Version 1
 > also treats `infty` and `nan` as identifiers. Each source identifier occurrence
@@ -105,9 +106,10 @@ Whitespace between the sign and numeric token has no semantic meaning.
 
 The complete signed value MUST be representable as a signed 64-bit integer. A value outside that range is a compile-time error.
 
+> [!EXAMPLE]
 > These expressions are valid integer literals:
 >
-> ```text
+> ```mulang
 > 0
 > 0b101010
 > 0o52
@@ -119,12 +121,11 @@ The complete signed value MUST be representable as a signed 64-bit integer. A va
 >
 > This literal produces a compile-time error because it is outside the `int` range:
 >
-> ```text
+> ```mulang
 > 0x8000000000000000
 > ```
 
-> **Earlier versions**
->
+> [!EARLIER]
 > Language version 1 accepts only decimal integer literals
 > and reports a complete prefixed token as unavailable syntax.
 
@@ -140,17 +141,17 @@ The keyword literals `infty` and `nan` denote positive infinity and NaN. An imme
 
 Float values and operations use IEEE 754 binary64 semantics.
 
+> [!EXAMPLE]
 > These are `float` literals:
 >
-> ```text
+> ```mulang
 > 1.0
 > 6.022e23
 > -infty
 > nan
 > ```
 
-> **Earlier versions**
->
+> [!EARLIER]
 > Language version 1 treats `infty` and `nan` as
 > identifiers, not floating-point literals.
 
@@ -175,9 +176,10 @@ An invalid escape sequence or unterminated string is a lexical error.
 
 String values are sequences of Unicode scalar values and are compared ordinally.
 
+> [!EXAMPLE]
 > For example, this literal contains a line feed and the Unicode scalar value U+1F680:
 >
-> ```text
+> ```mulang
 > "first\nsecond \U0001F680"
 > ```
 
@@ -198,14 +200,14 @@ marker or type annotation; repetition and combinations are invalid.
 object-literal grammar determines whether that sequence is an optional legacy
 initializer marker or an optional modifier followed by a type annotation.
 
+> [!EXAMPLE]
 > For example, this declaration uses a read-only array type and literal:
 >
-> ```text
+> ```mulang
 > var values: int[]$ = $[1, 2, 3];
 > ```
 
-> **Earlier versions**
->
+> [!EARLIER]
 > Language version 1 rejects `$` and `$[` as unavailable
 > syntax. Version 1.1 supports read-only locals and array syntax, but not the
 > read-only object-property modifier.

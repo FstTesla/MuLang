@@ -48,9 +48,10 @@ The expression value is the result of execution. A void-returning function call 
 
 Statements, including `return`, are not valid in expression mode.
 
+> [!EXAMPLE]
 > For example, this expression produces the `int` value `7`:
 >
-> ```text
+> ```mulang
 > 1 + 2 * 3
 > ```
 
@@ -61,8 +62,7 @@ function declarations, followed by executable statements and the end of the
 source text. No type or function declaration may follow an executable
 top-level statement or appear inside a function or statement block.
 
-> **Earlier versions**
->
+> [!EARLIER]
 > Version 1.2 requires types before functions, and both before statements.
 > Versions 1 and 1.1 do not support source type declarations.
 
@@ -75,16 +75,17 @@ A pure expression is not a statement. A function call is the only expression per
 
 A non-void program MUST return a value on every reachable path. A void program MAY complete without an explicit `return`.
 
+> [!EXAMPLE]
 > For example, this non-void program produces the `int` value `7`:
 >
-> ```text
+> ```mulang
 > var value = 1 + 2 * 3;
 > return value;
 > ```
 >
 > The following is invalid because the pure expression is not a statement:
 >
-> ```text
+> ```mulang
 > 1 + 2;
 > return 3;
 > ```

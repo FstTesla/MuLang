@@ -40,8 +40,7 @@ builder, standalone standard-library composition, and editor defaults select
 version 1.3. Hosts targeting an earlier version MUST select matching explicit
 environment and profile versions.
 
-> **Earlier versions**
->
+> [!EARLIER]
 > Earlier standard profiles differ as follows; settings
 > not listed retain the standard values described above.
 >
@@ -58,7 +57,7 @@ environment and profile versions.
 > For example, this expression is valid in the standard profile but rejected
 > as unavailable syntax in language version 1:
 >
-> ```text
+> ```mulang
 > $[1, 2]
 > ```
 
@@ -72,9 +71,10 @@ When recursion is disabled, no user-defined function may call itself directly or
 
 Calls to host-provided functions do not create recursion among user-defined functions. The recursion setting is dormant when user-defined functions are disabled.
 
+> [!EXAMPLE]
 > When recursion is disabled, this declaration produces a compile-time error:
 >
-> ```text
+> ```mulang
 > func recurse(): int {
 >     return recurse();
 > }
@@ -90,9 +90,10 @@ When explicit multi-level loop control is disabled, a numeric level written on `
 
 The multi-level loop-control setting is dormant when both loop forms are disabled.
 
+> [!EXAMPLE]
 > When explicit multi-level loop control is disabled, `break;` remains valid but the explicit level in this loop produces a compile-time error:
 >
-> ```text
+> ```mulang
 > while (true) {
 >     break 1;
 > }
@@ -104,9 +105,10 @@ When calls to host-provided functions are disabled, a call resolved to such a fu
 
 Host-provided function declarations remain valid in the static environment and need not be used by the source program.
 
+> [!EXAMPLE]
 > Given a host function `log(int): void`, this statement is rejected when host-provided calls are disabled:
 >
-> ```text
+> ```mulang
 > log(1);
 > ```
 
@@ -133,15 +135,16 @@ In every setting, `object` remains valid for assignment, argument passing, retur
 
 Closed structured types and their statically known properties remain available under every setting.
 
+> [!EXAMPLE]
 > Under the property-existence setting, this expression may be valid for `item: object`:
 >
-> ```text
+> ```mulang
 > item has "name"
 > ```
 >
 > The corresponding value read remains unavailable:
 >
-> ```text
+> ```mulang
 > item["name"]
 > ```
 
@@ -161,9 +164,10 @@ Binding rebinding is separate from these flags. Mutable locals, parameters, and
 host-declared globals do not require a mutation flag; content mutations remain
 subject to the appropriate flag and value capability.
 
+> [!EXAMPLE]
 > When array-element assignment is disabled, this statement produces a compile-time error even though the array originated from a mutable literal:
 >
-> ```text
+> ```mulang
 > var values = [1];
 > values[0] = 2;
 > ```
@@ -174,9 +178,10 @@ When trailing commas are disabled, a trailing comma is a compile-time error in a
 
 Trailing commas in argument and parameter lists are always invalid.
 
+> [!EXAMPLE]
 > When trailing commas are enabled, this literal is valid:
 >
-> ```text
+> ```mulang
 > [1, 2,]
 > ```
 >
@@ -192,9 +197,10 @@ Global shadowing permits locals and function parameters to shadow globals. It do
 
 The two permissions MAY be combined. When neither is selected, both forms of shadowing are prohibited.
 
+> [!EXAMPLE]
 > When nested-scope shadowing is enabled, this program is valid:
 >
-> ```text
+> ```mulang
 > var value = 1;
 > {
 >     var value = 2;
@@ -223,9 +229,10 @@ Truthiness is contextual. It does not add an implicit conversion to `bool`, a so
 
 All standard language profiles use strict Boolean semantics.
 
+> [!EXAMPLE]
 > Under strict Boolean semantics, this condition is invalid:
 >
-> ```text
+> ```mulang
 > if (1) {
 >     return 1;
 > }
@@ -234,7 +241,7 @@ All standard language profiles use strict Boolean semantics.
 >
 > Under truthiness semantics, it is valid and returns `1`. Empty arrays are also truthy when their element type is established by context:
 >
-> ```text
+> ```mulang
 > var values: int[] = [];
 > if (values) {
 >     return 1;
@@ -250,6 +257,7 @@ When disabled, the same expressions retain their ordinary execution-time behavio
 
 All standard language profiles enable compile-time constant evaluation.
 
+> [!EXAMPLE]
 > With constant evaluation enabled, `1 / 0` is a compile-time error. With it disabled, the same expression compiles and produces a runtime error when executed.
 
 ## 14.10. Object literal syntax
@@ -264,8 +272,7 @@ modifiers in source-declared and inline types remain available.
 The configured value contributes to the language-profile fingerprint even while
 dormant. Syntax from the unselected mode produces a targeted diagnostic.
 
-> **Earlier versions**
->
+> [!EARLIER]
 > Language versions 1 and 1.1 always use the legacy grammar;
 > the setting is dormant and their standard profiles select `Legacy`.
 
@@ -278,10 +285,11 @@ The standard profile enables exception handling. A customized
 profile may disable it while retaining the built-in `error` type,
 which remains available for host values and portable IR contracts.
 
+> [!EXAMPLE]
 > Given host functions `update(): void` and `recover(): void`, this statement is
 > valid when exception handling is enabled:
 >
-> ```text
+> ```mulang
 > try {
 >     update();
 > } catch {
@@ -289,17 +297,17 @@ which remains available for host values and portable IR contracts.
 > }
 > ```
 
+> [!EXAMPLE]
 > The same statement produces an unavailable-feature diagnostic when exception
 > handling is disabled. The following declaration remains valid in that
 > profile because the `error` type is independently available. Given a host
 > global `currentFailure: error`:
 >
-> ```text
+> ```mulang
 > var failure: error = currentFailure;
 > ```
 
-> **Earlier versions**
->
+> [!EARLIER]
 > Language versions 1 and 1.1 do not define exception-handling
 > syntax or the `error` type. The setting is dormant and their standard profiles
 > disable it.
@@ -317,15 +325,15 @@ Open source and inline types additionally require the open-objects setting.
 The configured value contributes to the language-profile fingerprint,
 including while dormant.
 
+> [!EXAMPLE]
 > With the feature enabled, this declaration and inline annotation are valid:
 >
-> ```text
+> ```mulang
 > type Named { value: int }
 > var value: { value: int } = { value: int = 1 };
 > ```
 
-> **Earlier versions**
->
+> [!EARLIER]
 > Language versions 1 and 1.1 do not define source object
 > types or inline object type bodies; `type` remains an identifier. The setting
 > is dormant and their standard profiles disable it.
@@ -354,7 +362,6 @@ representation for every supported language version; regenerate persisted
 compilation artifacts and invalidate caches produced by earlier packages even
 when explicitly targeting an older language version.
 
-> **Earlier versions**
->
+> [!EARLIER]
 > The setting is dormant in language versions 1, 1.1, and 1.2; unmodified locals
 > remain mutable and their accepted modifier syntax is unchanged.

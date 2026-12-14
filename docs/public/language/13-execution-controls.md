@@ -29,9 +29,10 @@ Active user-function frames remain counted across synchronous provider reentry;
 reentry does not reset depth. A completed context cannot begin another
 execution with fresh accounting; the host must construct a new one.
 
+> [!EXAMPLE]
 > For example, this program is valid source but eventually produces a call-depth runtime error unless execution is cancelled or its resource budget is exhausted first:
 >
-> ```text
+> ```mulang
 > func recurse(): int {
 >     return recurse();
 > }
@@ -40,7 +41,7 @@ execution with fresh accounting; the host must construct a new one.
 >
 > Similarly, this loop can be interrupted by cancellation or budget exhaustion:
 >
-> ```text
+> ```mulang
 > while (true) {
 > }
 > ```

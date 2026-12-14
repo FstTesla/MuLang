@@ -23,13 +23,14 @@ No executable result may be produced when an error diagnostic is present.
 
 When compile-time constant evaluation is enabled, failure while evaluating a required constant expression is a compile-time error as defined in [Section 8.11](08-expressions.md#811-compile-time-constant-evaluation).
 
+> [!EXAMPLE]
 > For example, each of these sources produces a compile-time error:
 >
-> ```text
+> ```mulang
 > var value: int = "text";
 > ```
 >
-> ```text
+> ```mulang
 > 1 / 0
 > ```
 >
@@ -106,24 +107,26 @@ statements catch only errors whose explicit catchability is `Catchable`.
 Uncatchable errors abort execution without entering a MuLang handler or cleanup
 block.
 
+> [!EXAMPLE]
 > Given `value: unknown`, this expression compiles but produces a failed-cast runtime error when the runtime value is not an `int`:
 >
-> ```text
+> ```mulang
 > value as int
 > ```
 >
 > Given `values: int[]`, this expression produces an invalid-index runtime error when the array is empty:
 >
-> ```text
+> ```mulang
 > values[0]
 > ```
 
+> [!EXAMPLE]
 > Given a host global `value: unknown` and host functions
 > `consume(int): void` and `report(string, string): void`, this protected
 > statement handles the failed cast when the resulting runtime error is
 > catchable:
 >
-> ```text
+> ```mulang
 > try {
 >     var integer = value as int;
 >     consume(integer);
@@ -132,11 +135,12 @@ block.
 > }
 > ```
 
+> [!EXAMPLE]
 > Given host functions `faultyProvider(): void` and `report(string): void`, an
 > unexpected provider implementation failure is uncatchable, so this handler
 > and cleanup are both bypassed:
 >
-> ```text
+> ```mulang
 > try {
 >     faultyProvider();
 > } catch {
@@ -154,9 +158,10 @@ A semantic checked-cast failure is preventable by testing the same unchanged val
 
 Host failures, environment incompatibility, cancellation, budget exhaustion, and call-depth exhaustion are controlled outside the source program and are not semantic check gaps.
 
+> [!EXAMPLE]
 > For example, this source may compile successfully even if the host later rejects the mutation:
 >
-> ```text
+> ```mulang
 > item.value = 1;
 > ```
 >

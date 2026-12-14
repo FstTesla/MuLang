@@ -26,9 +26,10 @@ program-wide type namespace with host declarations for conflict detection, but
 the environment fingerprint remains independent from source declarations.
 Source and host types may be structurally compatible.
 
+> [!EXAMPLE]
 > For example, this expression is valid only if the static environment declares globals named `price` and `taxRate` with compatible numeric types:
 >
-> ```text
+> ```mulang
 > price * taxRate
 > ```
 
@@ -51,9 +52,10 @@ observes only the resulting structural shape and capabilities.
 
 The host is trusted. A MuLang type restricts operations available to MuLang source but does not restrict operations that the host itself may perform on a value.
 
+> [!EXAMPLE]
 > If the static environment declares `next(int): int`, source may call only that declared operation:
 >
-> ```text
+> ```mulang
 > next(41)
 > ```
 >
@@ -169,6 +171,7 @@ semantics. Hosts MUST invalidate affected caches and regenerate persisted
 compilation artifacts produced by earlier packages. Reading an old MuIR file
 does not migrate its embedded fingerprints.
 
+> [!EXAMPLE]
 > For example, an executable compiled against a global `values: int[]` cannot be executed with an environment that redeclares the global as `values: int[]$`.
 
 ## 11.4. Boundary values
@@ -228,21 +231,23 @@ attributes. Runtime stack frames keep their portable function identifier and
 may additionally display the source function name. Removing those attributes
 does not change dispatch, execution, type compatibility, or catchability.
 
+> [!EXAMPLE]
 > A failure raised inside source function `calculate` may be displayed as
 > `calculate` while its stack frame still exposes portable ID `user:0`.
 >
 > A host MUST NOT dispatch by the diagnostic name:
 >
-> ```text
+> ```mulang
 > calculate
 > ```
 >
 > The executable call continues targeting `user:0`; source names are not
 > reflection or callable values.
 
+> [!EXAMPLE]
 > Given a host global `item: object`, this expression tests only whether the property is present:
 >
-> ```text
+> ```mulang
 > item has "value"
 > ```
 >

@@ -10,9 +10,10 @@ Nullable annotation is explicit. A type without `?` does not accept `null`.
 
 Repeated nullable annotation is invalid.
 
+> [!EXAMPLE]
 > This program distinguishes a nullable element type from a nullable array type:
 >
-> ```text
+> ```mulang
 > var nullableElements: int?[] = [1, null];
 > var nullableArray: int[]? = null;
 > ```
@@ -45,22 +46,23 @@ stored as `primitive` retains its concrete `bool`, `int`, `float`, or `string`
 representation. It is narrower than `unknown`: objects and arrays are not
 primitive values.
 
+> [!EXAMPLE]
 > For example, the initializer of `total` converts the `int` operand to `float`, while the value stored in `count` retains its concrete `int` representation:
 >
-> ```text
+> ```mulang
 > var total: float = 1 + 2.5;
 > var count: number = 3;
 > ```
 >
 > A mixed primitive array can infer `primitive[]`:
 >
-> ```text
+> ```mulang
 > var values = [true, 1, 2.5, "text"];
 > ```
 >
 > The abstract type does not enable dynamic arithmetic:
 >
-> ```text
+> ```mulang
 > var value: primitive = 1;
 > return value + 1;
 > ```
@@ -68,8 +70,7 @@ primitive values.
 > The preceding program is invalid because arithmetic requires a statically
 > numeric operand.
 
-> **Earlier versions**
->
+> [!EARLIER]
 > Language versions 1 and 1.1 do not define `primitive`.
 
 ## 4.3. The `unknown` type
@@ -84,9 +85,10 @@ A value whose static type is `unknown` cannot be used by an operation requiring 
 
 Equality, identity comparison, assignment to another compatible location, argument passing to an `unknown` parameter, and return as `unknown` remain valid.
 
+> [!EXAMPLE]
 > For example, refinement from `unknown` requires a checked cast:
 >
-> ```text
+> ```mulang
 > var value: unknown = 42;
 > var result: int = value as int;
 > return result;
@@ -94,7 +96,7 @@ Equality, identity comparison, assignment to another compatible location, argume
 >
 > This declaration is invalid because `unknown` is not implicitly assignable to `int`:
 >
-> ```text
+> ```mulang
 > var value: unknown = 42;
 > var result: int = value;
 > ```
@@ -111,9 +113,10 @@ Arrays and primitive values are not objects.
 
 `object?` additionally accepts `null`.
 
+> [!EXAMPLE]
 > For example, an open object literal is assignable to `object`:
 >
-> ```text
+> ```mulang
 > var item: object = @{ name = "MuLang" };
 > return item has "name";
 > ```
@@ -158,7 +161,7 @@ shallow and does not make a referenced object or array deeply immutable.
 
 A top-level source declaration associates a type name with an object body:
 
-```text
+```mulang
 type Person {
     name$: string,
     manager?: Person,
@@ -194,24 +197,25 @@ namespace from values and functions. Duplicate source names and conflicts with
 host type names are invalid. Names are descriptive compile-time aliases for
 structural shapes, not nominal identities.
 
+> [!EXAMPLE]
 > These distinct names remain structurally equivalent:
 >
-> ```text
+> ```mulang
 > type First { value: int }
 > type Second { value: int }
 > var first: First = { value: int = 1 };
 > var second: Second = first;
 > ```
 
+> [!EXAMPLE]
 > This declaration is invalid because `Person` is already a host type in the
 > selected environment:
 >
-> ```text
+> ```mulang
 > type Person { name: string }
 > ```
 
-> **Earlier versions**
->
+> [!EARLIER]
 > Language version 1.2 requires every type declaration to
 > end with `;` and all type declarations to precede function declarations and
 > statements. Language versions 1 and 1.1 do not support source type declarations
@@ -221,7 +225,7 @@ structural shapes, not nominal identities.
 > In language version 1.2, the semicolon is required and belongs to the
 > declaration:
 >
-> ```text
+> ```mulang
 > type First { value: int };
 > type Second { value: int };
 > ```
@@ -234,7 +238,7 @@ structural shapes, not nominal identities.
 A closed or open object body is also a primary type and may appear in every
 ordinary type position:
 
-```text
+```mulang
 var item: { name$: string, score?: number } = {
     name$ = "MuLang",
     score? = 1,
@@ -246,22 +250,24 @@ names. Each occurrence is anonymous, but structural equivalence ignores that
 symbol identity. The ordinary nullable and array suffixes apply to the complete
 body:
 
-```text
+```mulang
 var rows: @{ value: int }?[]$ = $[null, @{ value = 1 }];
 ```
 
 Object literals remain the only source construction syntax. A type name does
 not introduce a constructor.
 
+> [!EXAMPLE]
 > This is invalid because a declaration body cannot contain an initializer:
 >
-> ```text
+> ```mulang
 > type Invalid { value: int = 1 }
 > ```
 
+> [!EXAMPLE]
 > This is also invalid because arbitrary aliases are not supported:
 >
-> ```text
+> ```mulang
 > type Count int;
 > ```
 
@@ -294,9 +300,10 @@ Every array type implicitly defines a read-only intrinsic property named `length
 
 Mutable arrays and their read-only views preserve the same logical identity and storage. A read-only view observes mutations performed through another mutable alias.
 
+> [!EXAMPLE]
 > For example, mutation through the mutable alias is visible through the read-only view:
 >
-> ```text
+> ```mulang
 > var mutable = [1, 2];
 > var view: number[]$ = mutable;
 > mutable[0] = 3;
@@ -305,13 +312,12 @@ Mutable arrays and their read-only views preserve the same logical identity and 
 >
 > This assignment is invalid because a read-only array is not an assignment target:
 >
-> ```text
+> ```mulang
 > var values: int[]$ = $[1];
 > values[0] = 2;
 > ```
 
-> **Earlier versions**
->
+> [!EARLIER]
 > Language version 1 does not support read-only array
 > syntax. Language versions 1 and 1.1 do not define `primitive` and therefore do
 > not support widening to that element type.
@@ -326,9 +332,10 @@ Mutable arrays and their read-only views preserve the same logical identity and 
 
 `void` is not a value type, cannot be nullable, and cannot be used for variables, properties, array elements, or function parameters.
 
+> [!EXAMPLE]
 > For example, `void` is valid as the return type of this function:
 >
-> ```text
+> ```mulang
 > func doNothing(): void {
 >     return;
 > }
@@ -355,16 +362,18 @@ An `error` value exposes exactly these read-only properties:
 object types whose required capabilities can be satisfied by this closed
 read-only shape. An arbitrary object is not implicitly assignable to `error`.
 
+> [!EXAMPLE]
 > Given a host global `failure: error`, this expression reads stable diagnostic
 > information:
 >
-> ```text
+> ```mulang
 > return failure.code + ": " + failure.message;
 > ```
 
+> [!EXAMPLE]
 > This assignment is invalid because error properties are read-only:
 >
-> ```text
+> ```mulang
 > failure.message = "replacement";
 > ```
 
@@ -372,6 +381,5 @@ The source statements that create, catch, and rethrow errors require the
 exception-handling feature. The type itself is available independently so
 hosts and portable IR can describe error values even when that syntax is disabled.
 
-> **Earlier versions**
->
+> [!EARLIER]
 > Language versions 1 and 1.1 do not define `error`.

@@ -37,9 +37,10 @@ Property and element assignment evaluate:
 
 Each operand MUST be evaluated exactly once.
 
+> [!EXAMPLE]
 > Given numeric host functions `first()` and `second()`, this expression calls `first` before `second`:
 >
-> ```text
+> ```mulang
 > first() + second()
 > ```
 
@@ -65,26 +66,26 @@ Normal array literals create mutable arrays. Read-only array literals create val
 
 A read-only literal cannot be contextually converted to a mutable array. A normal literal may be contextually converted to a compatible read-only view without copying.
 
+> [!EXAMPLE]
 > This mutable literal has element type `float` because `1` is converted to `float`:
 >
-> ```text
+> ```mulang
 > [1, 2.5]
 > ```
 >
 > An empty literal obtains its element type from the declaration:
 >
-> ```text
+> ```mulang
 > var values: int[] = [];
 > ```
 >
 > This declaration is invalid because a read-only literal cannot initialize a mutable array:
 >
-> ```text
+> ```mulang
 > var values: int[] = $[1, 2];
 > ```
 
-> **Earlier versions**
->
+> [!EARLIER]
 > Language version 1 does not support read-only array
 > literals.
 
@@ -137,16 +138,18 @@ The contextual type may be host-declared, source-declared, or inline. Source
 type names do not add construction syntax or nominal conversion; the object
 literal remains the constructed value and is checked structurally.
 
+> [!EXAMPLE]
 > A source declaration may provide the expected type:
 >
-> ```text
+> ```mulang
 > type Item { name$: string, score?: int }
 > var item: Item = { name$ = "MuLang", score?: int };
 > ```
 
+> [!EXAMPLE]
 > This literal is invalid because the required `name` property is absent:
 >
-> ```text
+> ```mulang
 > type Item { name: string }
 > var item: Item = { };
 > ```
@@ -174,21 +177,21 @@ An open object literal has an open inferred type and permits additional properti
 Object literals preserve the mutable or read-only capability declared for each
 known property.
 
+> [!EXAMPLE]
 > This closed literal has required property `name` and optional property `score`:
 >
-> ```text
+> ```mulang
 > var item = { name = "MuLang", score? = 1 };
 > ```
 >
 > This open literal permits an additional property to be introduced:
 >
-> ```text
+> ```mulang
 > var item = @{ name = "MuLang" };
 > item.version = 1;
 > ```
 
-> **Earlier versions**
->
+> [!EARLIER]
 > Language versions 1 and 1.1 always use the legacy grammar.
 > Version 1.2 supports `$` in Full literals but rejects `%`.
 
@@ -212,9 +215,10 @@ Access to an absent optional or dynamic property produces a runtime error unless
 
 Access to a member through a nullable value is statically permitted but produces a runtime error when the target is `null`, unless optional access is used.
 
+> [!EXAMPLE]
 > Given a host global `item` with a known `name: string` property, dot and element access select the same property:
 >
-> ```text
+> ```mulang
 > item.name == item["name"]
 > ```
 
@@ -238,15 +242,16 @@ Optional access to a known required property only affects a nullable target; it 
 
 Optional access to a required property or array operation produces a warning when the target is statically known never to be `null`. It is not considered redundant when it can still handle an absent optional or dynamic property. Optional access produces a warning when its target is statically known always to be `null`.
 
+> [!EXAMPLE]
 > Given `item` of a nullable structured type with a `name: string` property, this expression has type `string?` and produces `null` when `item` is `null`:
 >
-> ```text
+> ```mulang
 > item?.name
 > ```
 >
 > For an open object, optional access also handles an absent dynamic property:
 >
-> ```text
+> ```mulang
 > var item = @{ };
 > return item?.["missing"] ?? "fallback";
 > ```
@@ -269,16 +274,17 @@ The intrinsic `length` property is not considered an object property and is not 
 
 Every array element read validates the retrieved value against the statically expected element type. A mutation through another alias that invalidates the current shape therefore causes a runtime type error on the later read.
 
+> [!EXAMPLE]
 > For example, this program produces `3`:
 >
-> ```text
+> ```mulang
 > var values = [1, 2];
 > return values[0] + values.length;
 > ```
 >
 > This expression produces an invalid-index runtime error:
 >
-> ```text
+> ```mulang
 > [1, 2][2]
 > ```
 
@@ -306,9 +312,10 @@ A non-void call MAY be used as an expression or discarded as a call statement.
 
 Every function call is potentially effectful. Its evaluation MUST NOT be omitted, duplicated, or reordered relative to other observable operations.
 
+> [!EXAMPLE]
 > Given a host function `parse(string): int`, this is a non-void call expression:
 >
-> ```text
+> ```mulang
 > parse("42") + 1
 > ```
 
@@ -324,9 +331,10 @@ Comparisons explicitly defined for `null` do not require non-null operands.
 
 Null coalescing is explicitly defined for nullable operands in [Section 9.8](09-operators.md#98-null-coalescing-operator).
 
+> [!EXAMPLE]
 > For example, the type test does not narrow `value`; the checked cast remains required:
 >
-> ```text
+> ```mulang
 > var value: unknown = 1;
 > if (value is int) {
 >     return value as int;
@@ -344,9 +352,10 @@ Its branches MUST have a common type according to the language conversion rules.
 
 Only the selected branch is evaluated.
 
+> [!EXAMPLE]
 > This expression produces `1` without evaluating the division by zero:
 >
-> ```text
+> ```mulang
 > true ? 1 : 1 / 0
 > ```
 
@@ -371,14 +380,15 @@ If evaluating a required constant subexpression produces integer overflow, integ
 
 When compile-time constant evaluation is disabled, these expressions are evaluated only during execution. A statically determined evaluation failure produces a compile-time warning and remains a runtime error if execution reaches the expression.
 
+> [!EXAMPLE]
 > With constant evaluation enabled, this expression produces a compile-time division-by-zero error:
 >
-> ```text
+> ```mulang
 > 1 / 0
 > ```
 >
 > The short-circuited expression remains valid because its right operand is not required:
 >
-> ```text
+> ```mulang
 > false && 1 / 0 == 0
 > ```

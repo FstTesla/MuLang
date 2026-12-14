@@ -34,23 +34,24 @@ A read-only local declared inside a loop denotes a new variable instance for eac
 Neither modifier is part of the variable name. Read-only binding capability is
 shallow: permitted mutations of a referenced object or array remain available.
 
-> **Earlier versions**
->
+> [!EARLIER]
 > Language versions 1, 1.1, and 1.2 always default locals to mutable;
 > `DefaultLocalsMutability` is dormant. They reject `%` declaration modifiers.
 > Version 1 also rejects `$`; versions 1.1 and 1.2 retain read-only `$` locals.
 
+> [!EXAMPLE]
 > The first variable has an explicit type, while the second infers `int`:
 >
-> ```text
+> ```mulang
 > var total: number = 1;
 > var count = 2;
 > count = count + 1;
 > ```
 
+> [!EXAMPLE]
 > Both read-only declarations are valid. `immediate` is initialized by its declaration, while `delayed` is assigned later and therefore requires an explicit type:
 >
-> ```text
+> ```mulang
 > var immediate$ = 1;
 > var delayed$: int;
 > delayed = 2;
@@ -59,9 +60,10 @@ shallow: permitted mutations of a referenced object or array remain available.
 >
 > The program returns `3`.
 
+> [!EXAMPLE]
 > Given a host global `condition: bool`, mutually exclusive branches may assign the same read-only local:
 >
-> ```text
+> ```mulang
 > var result$: int;
 > if (condition) {
 >     result = 1;
@@ -73,18 +75,20 @@ shallow: permitted mutations of a referenced object or array remain available.
 >
 > This program is valid because every path assigns `result` exactly once before it is read.
 
+> [!EXAMPLE]
 > This program is invalid because the initializer is the first assignment and the following statement attempts a second assignment:
 >
-> ```text
+> ```mulang
 > var value$ = 1;
 > value = 2;
 > ```
 >
 > The second assignment produces a compile-time error.
 
+> [!EXAMPLE]
 > Given a host global `condition: bool`, this program is invalid even though `value` is not definitely assigned after the `if`:
 >
-> ```text
+> ```mulang
 > var value$: int;
 > if (condition) {
 >     value = 1;
@@ -94,9 +98,10 @@ shallow: permitted mutations of a referenced object or array remain available.
 >
 > The final assignment produces a compile-time error because an incoming path may already have assigned `value`.
 
+> [!EXAMPLE]
 > Given a host global `condition: bool`, this program is invalid because a read-only local declared outside a loop cannot be assigned by the loop:
 >
-> ```text
+> ```mulang
 > var value$: int;
 > while (condition) {
 >     value = 1;
@@ -105,9 +110,10 @@ shallow: permitted mutations of a referenced object or array remain available.
 >
 > The assignment in the loop produces a compile-time error.
 
+> [!EXAMPLE]
 > This program is valid because the `break` prevents control from reaching another iteration after the assignment:
 >
-> ```text
+> ```mulang
 > var value$: int;
 > while (true) {
 >     value = 1;
@@ -118,9 +124,10 @@ shallow: permitted mutations of a referenced object or array remain available.
 >
 > The program returns `1`.
 
+> [!EXAMPLE]
 > A read-only local declared inside a loop instead denotes a new variable instance on each iteration:
 >
-> ```text
+> ```mulang
 > while (condition) {
 >     var value$: int;
 >     value = 1;
@@ -129,10 +136,11 @@ shallow: permitted mutations of a referenced object or array remain available.
 >
 > This program is valid.
 
+> [!EXAMPLE]
 > This program is invalid because the same read-only instance is assigned twice
 > before its loop-body activation exits:
 >
-> ```text
+> ```mulang
 > while (condition) {
 >     var value$: int;
 >     value = 1;
@@ -144,9 +152,10 @@ shallow: permitted mutations of a referenced object or array remain available.
 > create a new instance, but it does not reset the instance during the current
 > iteration.
 
+> [!EXAMPLE]
 > Given a host global `condition: bool`, this program is invalid because `result` is not definitely assigned on every path:
 >
-> ```text
+> ```mulang
 > var result: int;
 > if (condition) {
 >     result = 1;
@@ -175,9 +184,10 @@ follows the selected language profile.
 
 Function bodies cannot access locals declared by top-level executable statements or by other functions.
 
+> [!EXAMPLE]
 > For example, `inside` is not visible after its block:
 >
-> ```text
+> ```mulang
 > {
 >     var inside = 1;
 > }
@@ -208,9 +218,10 @@ the binding is read-only.
 
 The availability of those mutation operations depends on the language profile as defined in [Section 14.5](14-language-profiles.md#145-mutations).
 
+> [!EXAMPLE]
 > Given a default read-only host global `values` of type `int[]`, this program may mutate an element but cannot assign a new array to the global binding:
 >
-> ```text
+> ```mulang
 > values[0] = 1;
 > values = [2];
 > ```

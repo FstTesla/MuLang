@@ -36,15 +36,16 @@ Non-associative operators cannot be chained at the same precedence without paren
 
 When `+` or `-` immediately precedes a numeric token or non-finite float keyword in a position where a literal is permitted, the sign is part of the literal rather than a unary expression.
 
+> [!EXAMPLE]
 > For example, multiplication binds more tightly than addition, so this expression produces `7`:
 >
-> ```text
+> ```mulang
 > 1 + 2 * 3
 > ```
 >
 > The following comparison is invalid because relational operators are non-associative:
 >
-> ```text
+> ```mulang
 > 1 < 2 < 3
 > ```
 
@@ -72,23 +73,24 @@ Non-string operands are converted using the string conversion rules before conca
 
 Objects and arrays cannot participate in intrinsic string concatenation.
 
+> [!EXAMPLE]
 > These expressions produce `7`, `2.5`, and `"count=2"`, respectively:
 >
-> ```text
+> ```mulang
 > 3 + 4
 > ```
 >
-> ```text
+> ```mulang
 > 1 + 1.5
 > ```
 >
-> ```text
+> ```mulang
 > "count=" + 2
 > ```
 >
 > Given `value: primitive`, this expression is also valid:
 >
-> ```text
+> ```mulang
 > "value=" + value
 > ```
 
@@ -105,9 +107,10 @@ Relational operators are defined for:
 
 No ordering is defined for booleans, arrays, or objects.
 
+> [!EXAMPLE]
 > String comparison is ordinal:
 >
-> ```text
+> ```mulang
 > "A" < "a"
 > ```
 
@@ -133,17 +136,18 @@ The right operand of `<<` and `>>` MUST be between 0 and 63 inclusive. A value o
 
 Bitwise operations do not perform overflow checks.
 
+> [!EXAMPLE]
 > For example, these expressions produce `8`, `3`, and `true`:
 >
-> ```text
+> ```mulang
 > 1 << 3
 > ```
 >
-> ```text
+> ```mulang
 > 1 | 2
 > ```
 >
-> ```text
+> ```mulang
 > true ^ false
 > ```
 
@@ -181,16 +185,17 @@ The target of `has` MUST have `object`, structured object, or a nullable form of
 
 The key expression is evaluated exactly once. The `has` operator does not read the property value and does not narrow the target or property type.
 
+> [!EXAMPLE]
 > For example, a present property whose value is `null` still satisfies `has`:
 >
-> ```text
+> ```mulang
 > var item = @{ value: int? = null };
 > return item has "value";
 > ```
 >
 > Array conformance also observes capability:
 >
-> ```text
+> ```mulang
 > $[1] is int[]$
 > ```
 >
@@ -208,13 +213,14 @@ Under truthiness condition semantics, each non-void operand is normalized to `bo
 
 The compiler produces a warning when the result of `!`, `&&`, or `||`, or the truthiness of an identity operand, is statically known. A right absorbing operand alone does not produce the warning: `left` is still evaluated in `left && false` and `left || true`, so replacing the complete expression with its known result could remove observable effects.
 
+> [!EXAMPLE]
 > Given a host function `effect(): bool`, neither of these expressions calls it:
 >
-> ```text
+> ```mulang
 > false && effect()
 > ```
 >
-> ```text
+> ```mulang
 > true || effect()
 > ```
 
@@ -236,15 +242,16 @@ An expression whose non-null left value and right operand have no common result 
 
 For an otherwise valid null-coalescing expression, the compiler produces a warning when the left operand is statically known always to be `null` or never to be `null`. The requirement that the left operand have nullable type or be the `null` literal is unchanged.
 
+> [!EXAMPLE]
 > This expression produces `"fallback"`:
 >
-> ```text
+> ```mulang
 > null ?? "fallback"
 > ```
 >
 > Given `name` of type `string?`, this expression has non-null type `string`:
 >
-> ```text
+> ```mulang
 > name ?? "anonymous"
 > ```
 
@@ -268,13 +275,14 @@ Structural equality MUST safely handle cyclic object and array graphs by trackin
 
 A structural comparison with the `null` literal produces a warning when the other operand is statically known always or never to be null.
 
+> [!EXAMPLE]
 > The first expression is `true` because arrays are compared structurally. The second is `false` because the literals create distinct array identities:
 >
-> ```text
+> ```mulang
 > [1, 2] == [1, 2]
 > ```
 >
-> ```text
+> ```mulang
 > [1, 2] === [1, 2]
 > ```
 
@@ -296,9 +304,10 @@ A mutable array and every read-only view that forwards its logical identity are 
 
 An identity comparison with the `null` literal produces a warning when the other operand is statically known always or never to be null.
 
+> [!EXAMPLE]
 > For example, this program returns `true`:
 >
-> ```text
+> ```mulang
 > var values = [1];
 > var view: int[]$ = values;
 > return values === view;
@@ -306,7 +315,7 @@ An identity comparison with the `null` literal produces a warning when the other
 >
 > Numeric representations remain distinct:
 >
-> ```text
+> ```mulang
 > 1 == 1.0
 > ```
 >

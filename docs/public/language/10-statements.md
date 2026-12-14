@@ -33,15 +33,15 @@ Type declarations end at their closing brace.
 A following semicolon is an ordinary empty statement, produces the usual
 warning, and prevents further top-level declarations.
 
-> ```text
+> [!EXAMPLE]
+> ```mulang
 > var value = 1;
 > if (value > 0) {
 >     value = value + 1;
 > }
 > ```
 
-> **Earlier versions**
->
+> [!EARLIER]
 > Language version 1.2 requires a terminating semicolon as
 > part of each type declaration. Versions 1 and 1.1 do not support source type
 > declarations.
@@ -52,7 +52,8 @@ A block contains zero or more statements enclosed in braces.
 
 A block establishes a lexical scope.
 
-> ```text
+> [!EXAMPLE]
+> ```mulang
 > {
 >     var temporary = 1;
 > }
@@ -75,9 +76,10 @@ local-default profile setting applies, as defined in
 
 A local variable declaration cannot be used directly as the embedded statement of an `if`, `while`, or `for`. It MUST be enclosed in a block.
 
+> [!EXAMPLE]
 > This form is valid:
 >
-> ```text
+> ```mulang
 > if (true) {
 >     var value = 1;
 > }
@@ -115,9 +117,10 @@ A host-provided object or array MAY reject property or element mutation even whe
 
 Compound assignments are not supported.
 
+> [!EXAMPLE]
 > For example, array element assignment is a statement:
 >
-> ```text
+> ```mulang
 > var values = [1, 2];
 > values[0] = 3;
 > ```
@@ -152,18 +155,20 @@ A host-provided object MAY reject removal from an otherwise valid dynamic proper
 
 Property removal has no value and cannot occur inside an expression.
 
+> [!EXAMPLE]
 > For example, this program removes an additional property and returns `false`:
 >
-> ```text
+> ```mulang
 > var item = @{ };
 > item.value = 1;
 > item.value~;
 > return item has "value";
 > ```
 
+> [!EXAMPLE]
 > A property declared as required by the literal cannot be removed:
 >
-> ```text
+> ```mulang
 > var item = @{ value = 1 };
 > item.value~;
 > ```
@@ -178,9 +183,10 @@ The return value of a non-void function is discarded.
 
 No other expression can be used as a statement.
 
+> [!EXAMPLE]
 > Given a host function `log(int): void`, this is a valid call statement:
 >
-> ```text
+> ```mulang
 > log(42);
 > ```
 
@@ -190,9 +196,10 @@ An `if` condition MUST satisfy the selected condition semantics in [Section 14.8
 
 The `else` branch is optional and associates with the nearest unmatched `if`.
 
+> [!EXAMPLE]
 > Given a host global `condition: bool`:
 >
-> ```text
+> ```mulang
 > if (condition) {
 >     return 1;
 > } else {
@@ -208,7 +215,8 @@ The availability of `while` statements depends on the language profile as define
 
 The condition is evaluated before every iteration.
 
-> ```text
+> [!EXAMPLE]
+> ```mulang
 > var value = 0;
 > while (value < 3) {
 >     value = value + 1;
@@ -243,7 +251,8 @@ The `for` initializer establishes a scope containing the condition, iterator, an
 
 Multiple comma-separated initializers or iterators are not supported.
 
-> ```text
+> [!EXAMPLE]
+> ```mulang
 > var total = 0;
 > for (var index = 0; index < 3; index = index + 1) {
 >     total = total + index;
@@ -265,9 +274,10 @@ The availability of explicit loop-control levels depends on the language profile
 
 When the selected loop is a `for` statement, `continue` transfers control to that loop's iterator before reevaluating its condition.
 
+> [!EXAMPLE]
 > This program uses an explicit level to leave both loops:
 >
-> ```text
+> ```mulang
 > while (true) {
 >     while (true) {
 >         break 2;
@@ -290,9 +300,10 @@ Every reachable path of a non-void function or program MUST return a value.
 
 `break` and `continue` cannot cross a function boundary.
 
+> [!EXAMPLE]
 > Given a host global `condition: bool`, both reachable paths in this program return a value:
 >
-> ```text
+> ```mulang
 > if (condition) {
 >     return 1;
 > }
@@ -309,9 +320,10 @@ one `finally` clause, or both. When both are present, `catch` MUST precede
 `finally`. Multiple handlers, filters, and multiple cleanup clauses are not
 supported.
 
+> [!EXAMPLE]
 > This function handles a catchable runtime error and returns its stable code:
 >
-> ```text
+> ```mulang
 > func readFirst(values: int[]): string {
 >     try {
 >         var value = values[0];
@@ -326,10 +338,11 @@ The catch parameter is optional. When present, it is a read-only local with
 type `error` and is in scope only within the handler. Neither `%` nor `$` is
 permitted on its declaration, independently of the local-default setting.
 
+> [!EXAMPLE]
 > Given a host function `update(): void`, this handler intentionally ignores
 > the error value:
 >
-> ```text
+> ```mulang
 > try {
 >     update();
 > } catch {
@@ -354,10 +367,11 @@ raised by `finally` replaces any pending normal completion, return, loop
 transfer, or error. The replaced completion does not become the public
 `cause` automatically.
 
+> [!EXAMPLE]
 > Given a host function `recordCompletion(): void`, this function always
 > records completion before returning:
 >
-> ```text
+> ```mulang
 > func readFirst(values: int[]): int {
 >     try {
 >         return values[0];
@@ -371,11 +385,12 @@ transfer, or error. The replaced completion does not become the public
 and loops owned by that cleanup. `break` and `continue` may target a loop
 declared within the same `finally`, but MUST NOT target a loop outside it.
 
+> [!EXAMPLE]
 > Given a host function `update(): void`, the following cleanup is invalid
 > because its return would replace the pending completion through ordinary
 > control flow:
 >
-> ```text
+> ```mulang
 > try {
 >     update();
 > } finally {
@@ -383,11 +398,12 @@ declared within the same `finally`, but MUST NOT target a loop outside it.
 > }
 > ```
 
+> [!EXAMPLE]
 > Given a host global `condition: bool` and host function `update(): void`, the
 > following transfer is also invalid because it leaves a loop declared outside
 > the cleanup:
 >
-> ```text
+> ```mulang
 > while (condition) {
 >     try {
 >         update();
@@ -400,8 +416,7 @@ declared within the same `finally`, but MUST NOT target a loop outside it.
 The catch parameter and the current error available to rethrow are not visible
 in a sibling `finally` block.
 
-> **Earlier versions**
->
+> [!EARLIER]
 > Language versions 1 and 1.1 do not support protected
 > statements or source-level exception handling.
 
@@ -422,10 +437,11 @@ incompatible. An additional property written directly in an object literal
 produces a warning because the runtime ignores it without evaluating, reading,
 or copying it.
 
+> [!EXAMPLE]
 > Given a local `value: unknown?`, this statement raises an application error
 > with preserved data:
 >
-> ```text
+> ```mulang
 > throw {
 >     code = "invalid-value",
 >     message = "The value is invalid.",
@@ -438,9 +454,10 @@ the throw span and MuLang stack, recursively normalizes a prototype cause, and
 preserves the identity and mutability of a present `data` value. The resulting
 `error` is not a mutable alias of the prototype.
 
+> [!EXAMPLE]
 > This prototype is invalid because `message` is missing:
 >
-> ```text
+> ```mulang
 > throw {
 >     code = "invalid-value",
 > };
@@ -449,10 +466,11 @@ preserves the identity and mutability of a present `data` value. The resulting
 Within a `catch`, `throw;` rethrows the same current error. It is invalid
 outside a handler, including in the associated `finally`.
 
+> [!EXAMPLE]
 > Given host functions `update(): void` and `record(error): void`, this handler
 > observes and then rethrows the original error:
 >
-> ```text
+> ```mulang
 > try {
 >     update();
 > } catch (failure) {

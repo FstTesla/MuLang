@@ -18,7 +18,7 @@ Spaces, horizontal tabs, CRLF line endings, LF line endings, and blank lines are
 
 Keywords and symbolic tokens are case-sensitive. An atom is a non-empty sequence delimited by whitespace, a comment, a string delimiter, or one of:
 
-```text
+```muir
 { } [ ] , :
 ```
 
@@ -41,7 +41,7 @@ Non-negative integers use invariant decimal notation without a sign. Signed inte
 
 The following grammar describes MuIR version 3. Repetition counts are declared immediately before the repeated production and MUST match the number of following declarations.
 
-```text
+```ebnf
 document ::=
   "muir" "3"
   "mode" compilation-mode
@@ -146,7 +146,7 @@ read-only `error` slot.
 
 Type identifiers are contiguous and zero-based. A definition MUST use the next identifier in sequence. Composite definitions may refer to any declared type identifier, including a later definition, so finite object-type graphs can be self-recursive or mutually recursive.
 
-```text
+```ebnf
 type-definition ::=
     "type" type-ref "intrinsic" intrinsic-type
   | "type" type-ref "nullable" type-ref
@@ -211,7 +211,7 @@ MuIR 3 retains the closed catalog of optional diagnostic attributes introduced i
 
 Known payloads are:
 
-```text
+```ebnf
 source-document-payload      ::= string
 source-line-map-payload      ::= integer integer integer*
 provider-symbol-name-payload ::= string string
@@ -243,7 +243,7 @@ an older reader are not preserved when that program is rewritten.
 
 Constant operands encode runtime representation explicitly:
 
-```text
+```ebnf
 constant ::=
     "null"
   | "bool" ("true" | "false")
@@ -318,7 +318,7 @@ Unary operator tokens are:
 
 Binary operator tokens are:
 
-```text
+```muir
 add subtract multiply divide remainder
 left-shift right-shift
 less-than less-than-or-equal greater-than greater-than-or-equal

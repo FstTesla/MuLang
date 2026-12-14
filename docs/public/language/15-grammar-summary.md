@@ -195,8 +195,7 @@ without an explicit type require an initializer. Profiles selecting
 `$` is permitted in Legacy literal properties. Catch variables accept no
 binding modifier. `%` in expressions remains the remainder operator.
 
-> **Earlier versions**
->
+> [!EARLIER]
 > Language version 1.2 requires `program-root` to contain
 > all type declarations before all function declarations, then statements, and
 > requires a `";"` after the object body of every `type-declaration`. Language

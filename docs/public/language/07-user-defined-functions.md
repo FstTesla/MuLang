@@ -18,19 +18,21 @@ including types declared after a function.
 
 When the feature is disabled, a function declaration or a call to a user-defined function is a compile-time error.
 
+> [!EXAMPLE]
 > For example, declarations precede the executable top-level statement:
 >
-> ```text
+> ```mulang
 > func double(value: int): int {
 >     return value * 2;
 > }
 > return double(21);
 > ```
 
+> [!EXAMPLE]
 > A function signature may refer to a type declared later,
 > and another function may follow that type. This program returns `42`:
 >
-> ```text
+> ```mulang
 > func create(): Item {
 >     return { value = 42 };
 > }
@@ -41,19 +43,21 @@ When the feature is disabled, a function declaration or a call to a user-defined
 > return read(create());
 > ```
 
+> [!EXAMPLE]
 > This program is invalid because the semicolon after the type
 > body is a statement, so the function declaration follows a statement:
 >
-> ```text
+> ```mulang
 > type Item { value: int };
 > func read(item: Item): int {
 >     return item.value;
 > }
 > ```
 
+> [!EXAMPLE]
 > Removing that semicolon does not permit declarations after other statements:
 >
-> ```text
+> ```mulang
 > type Item { value: int }
 > var item: Item = { value = 42 };
 > func read(item: Item): int {
@@ -63,8 +67,7 @@ When the feature is disabled, a function declaration or a call to a user-defined
 >
 > The function declaration remains invalid.
 
-> **Earlier versions**
->
+> [!EARLIER]
 > Language version 1.2 requires all type declarations to
 > precede functions and end with a semicolon. It therefore rejects interleaved
 > declarations. Language versions 1 and 1.1 do not support source type declarations;
@@ -98,9 +101,10 @@ A user-defined function name MUST NOT conflict with:
 
 Function names and variable names occupy distinct namespaces. Function names are resolved only in call position.
 
+> [!EXAMPLE]
 > Consequently, a local variable may have the same name as a function:
 >
-> ```text
+> ```mulang
 > func value(): int {
 >     return 1;
 > }
@@ -125,8 +129,7 @@ mutable parameter does not reassign the caller's binding: there is no
 `ref`/`out` parameter passing. Object and array aliases and their permitted
 content mutations are preserved; read-only parameters are not deeply immutable.
 
-> **Earlier versions**
->
+> [!EARLIER]
 > Language versions 1, 1.1, and 1.2 keep parameters read-only and reject both
 > `%` and `$` parameter modifiers.
 
@@ -136,9 +139,10 @@ Function bodies cannot capture locals declared by top-level executable statement
 
 Local declarations inside the body follow the ordinary block and shadowing rules.
 
+> [!EXAMPLE]
 > Forward calls are valid:
 >
-> ```text
+> ```mulang
 > func first(): int {
 >     return second();
 > }
@@ -162,9 +166,10 @@ Every call is potentially effectful. Its evaluation MUST NOT be omitted, duplica
 
 User-defined functions are not values: they cannot be stored in variables, passed as arguments, returned, placed in objects or arrays, or accessed without invocation syntax.
 
+> [!EXAMPLE]
 > This is therefore invalid:
 >
-> ```text
+> ```mulang
 > func value(): int {
 >     return 1;
 > }
@@ -183,9 +188,10 @@ A void function permits only `return` without an expression and MAY reach the en
 
 Definite-assignment analysis is performed independently for each function.
 
+> [!EXAMPLE]
 > This function is invalid because the `false` path reaches the end without returning an `int`:
 >
-> ```text
+> ```mulang
 > func choose(flag: bool): int {
 >     if (flag) {
 >         return 1;
@@ -206,9 +212,10 @@ The recursion setting is dormant when user-defined functions are disabled.
 
 Execution enforces the configured maximum active user-function call depth.
 
+> [!EXAMPLE]
 > For example, direct recursion can compute a factorial:
 >
-> ```text
+> ```mulang
 > func factorial(value: int): int {
 >     if (value <= 1)
 >         return 1;

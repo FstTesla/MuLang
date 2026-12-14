@@ -53,6 +53,12 @@
       }
     ],
     "output": "../artifacts/docs/site",
+    "markdownEngineProperties": {
+      "alerts": {
+        "EARLIER": "alert alert-earlier",
+        "EXAMPLE": "alert alert-example"
+      }
+    },
     "template": [
       "default",
       "modern",

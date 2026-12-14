@@ -12,9 +12,10 @@ The `null` literal is assignable to every nullable type and to no non-null type.
 
 A value of type `T?` is not implicitly assignable to `T`.
 
+> [!EXAMPLE]
 > For example, removing nullability requires a checked cast:
 >
-> ```text
+> ```mulang
 > var possible: int? = 1;
 > var definite: int = possible as int;
 > ```
@@ -27,7 +28,8 @@ Every type, including nullable types, is implicitly assignable to `unknown?`.
 
 Conversion from `unknown` or `unknown?` to a more specific type requires an explicit checked conversion.
 
-> ```text
+> [!EXAMPLE]
+> ```mulang
 > var source: unknown? = "value";
 > var text: string = source as string;
 > ```
@@ -45,22 +47,22 @@ original runtime representation.
 When two non-null primitive types have no more specific common type, their
 common type is `primitive`. Numeric common-type rules are applied first.
 
+> [!EXAMPLE]
 > The conditional expression has type `primitive` and preserves either
 > concrete result:
 >
-> ```text
+> ```mulang
 > condition ? 42 : "forty-two"
 > ```
 >
 > Refinement succeeds only when the stored representation is already a string:
 >
-> ```text
+> ```mulang
 > var value: primitive = "text";
 > var text: string = value as string;
 > ```
 
-> **Earlier versions**
->
+> [!EARLIER]
 > Language versions 1 and 1.1 do not define `primitive`
 > or conversions involving it.
 
@@ -78,16 +80,17 @@ There is no checked cast from a statically known `int` to `float` or from a stat
 
 Integer arithmetic is checked. Overflow produces a runtime error.
 
+> [!EXAMPLE]
 > The first declaration applies an implicit representation-changing conversion. The second only widens the static type:
 >
-> ```text
+> ```mulang
 > var floating: float = 1;
 > var numeric: number = floating;
 > ```
 >
 > The following checked cast succeeds only when `numeric` currently contains an `int` representation:
 >
-> ```text
+> ```mulang
 > var numeric: number = 1;
 > var integer: int = numeric as int;
 > ```
@@ -113,20 +116,20 @@ The non-finite representations are valid source literals.
 
 Objects and arrays have no intrinsic string conversion.
 
+> [!EXAMPLE]
 > For example, this expression produces `"value=42, missing=null"`:
 >
-> ```text
+> ```mulang
 > "value=" + 42 + ", missing=" + null
 > ```
 >
 > This expression is invalid because arrays have no intrinsic string conversion:
 >
-> ```text
+> ```mulang
 > "values=" + [1, 2]
 > ```
 
-> **Earlier versions**
->
+> [!EARLIER]
 > Language version 1 uses the same non-finite string
 > representations, but does not recognize them as source literals.
 
@@ -150,18 +153,20 @@ object-literal-inferred shapes participate in the same relation.
 
 Structural compatibility depends only on the MuLang type shapes described above. Host type identity and inheritance do not affect it.
 
+> [!EXAMPLE]
 > These assignments are valid because every shape is structurally compatible:
 >
-> ```text
+> ```mulang
 > type Named { value: int }
 > var named: Named = { value: int = 1 };
 > var inline: { value: int } = named;
 > ```
 
+> [!EXAMPLE]
 > This assignment is invalid because the mutable property types are not
 > equivalent:
 >
-> ```text
+> ```mulang
 > type IntegerValue { value: int }
 > var source: IntegerValue = { value: int = 1 };
 > var target: { value: number } = source;
@@ -181,22 +186,22 @@ Both `S[]` and `S[]$` may convert implicitly to a compatible `T[]$`. A read-only
 
 Common array types preserve a mutable type only for equivalent mutable arrays. Compatible mutable and read-only operands otherwise use the least compatible read-only array view.
 
+> [!EXAMPLE]
 > For example, both assignments are valid:
 >
-> ```text
+> ```mulang
 > var mutable: int[] = [1, 2];
 > var view: number[]$ = mutable;
 > ```
 >
 > This widening is invalid because mutable arrays are invariant:
 >
-> ```text
+> ```mulang
 > var mutable: int[] = [1, 2];
 > var widened: number[] = mutable;
 > ```
 
-> **Earlier versions**
->
+> [!EARLIER]
 > Language version 1 does not support read-only array
 > syntax. Version 1.1 supports read-only views, but not widening to `primitive`,
 > which is unavailable in that version.
@@ -223,18 +228,19 @@ The `as` operator is left-associative.
 
 Array checked casts are shape-based. A cast to `T[]` requires write capability and current recursive conformance of every element to `T`. A cast to `T[]$` requires read capability and the same element conformance. A successful cast preserves identity and does not establish a permanent invariant against later mutation through another alias.
 
+> [!EXAMPLE]
 > For example, both expressions evaluate to `true`:
 >
-> ```text
+> ```mulang
 > (1 as unknown) is int
 > ```
 >
-> ```text
+> ```mulang
 > $[1, 2] is int[]$
 > ```
 >
 > This expression produces a failed-cast runtime error because the read-only literal does not provide write capability:
 >
-> ```text
+> ```mulang
 > $[1, 2] as int[]
 > ```
