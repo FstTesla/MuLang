@@ -14,7 +14,7 @@ Operators are listed from highest to lowest precedence.
 
 | Category | Operators | Associativity |
 |---|---|---|
-| Primary | member access, element access, call | Left |
+| Primary | member access, element access, optional access, call | Left |
 | Unary | `+`, `-`, `!`, `~` | Right |
 | Multiplicative | `*`, `/`, `%` | Left |
 | Additive | `+`, `-` | Left |
@@ -33,6 +33,11 @@ Operators are listed from highest to lowest precedence.
 The postfix property-removal token `~` is a statement terminator and is not part of expression precedence.
 
 Non-associative operators cannot be chained at the same precedence without parentheses.
+
+The right operand of `as` and `is` is a type, which ends the operator. A
+following binary operator takes the complete conversion or type test as its
+left operand, even when it has higher precedence: `value as int + 1` is
+`(value as int) + 1`. See [Section 15.3](15-grammar.md#153-expression-grammar).
 
 When `+` or `-` immediately precedes a numeric token or non-finite float keyword in a position where a literal is permitted, the sign is part of the literal rather than a unary expression.
 
