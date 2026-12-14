@@ -2,8 +2,8 @@
 
 ## Current state
 
-The latest stable package release is `0.4.0`; `0.5.0-alpha.3` is prepared
-against the explicit `0.5.0-alpha.2` baseline.
+The latest stable package release is `0.4.0`; the latest prerelease is
+`0.5.0-alpha.3`, with finalized public API baselines.
 MuLang `1.3` retains the complete
 object-literal model, user-defined and inline structural object types,
 `primitive`, and source-level exception handling, and adds explicit binding
@@ -47,7 +47,7 @@ compatibility inputs, not downlevel output targets.
 
 1. **Stabilize and release.** Validate the language server and VSIX across
    supported Visual Studio versions, retain cross-platform compiler and package
-   validation, verify compatibility against published `0.5.0-alpha.2`, document
+   validation, verify compatibility against published `0.5.0-alpha.3`, document
    intentional breaks, and complete the release checks before tagging or
    publishing. This work does not itself authorize either operation.
 
@@ -131,13 +131,6 @@ For types and functions, only `Globals` and `NestedFunctions` apply:
 `Globals` covers host symbols, while `NestedFunctions` covers enclosing
 source declaration scopes, including the program top level. `NestedScopes`
 does not apply because statement blocks cannot declare types or functions.
-
-Prefer a complete, coherent breaking change over incomplete compatibility
-layers. Update global-symbol and environment APIs and fingerprints, assignment
-binding and diagnostics, IR/MuIR global-write representation and validation,
-the .NET runtime and exporter, editor support, documentation, and tests
-together. Enforce declared types and write permissions throughout compilation,
-IR validation, and execution.
 
 Update declaration syntax, binding and flow analysis, profile validation and
 fingerprints, diagnostics, specifications, editor configuration, highlighting,

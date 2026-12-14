@@ -272,27 +272,27 @@ Every instruction starts with its opcode and source span. Operand order is fixed
 
 | Opcode | Operands after span |
 |---|---|
-| `constant` | destination, type, constant |
-| `copy` | destination, source |
-| `load-global` | destination, global ID string |
-| `store-global` | global ID string, source |
-| `unary` | destination, unary operator, operand |
-| `binary` | destination, binary operator, left, right |
-| `convert` | destination, source, target type, conversion kind |
-| `truthiness` | destination, source |
-| `type-test` | destination, source, tested type |
-| `is-null` | destination, source |
-| `has-property` | destination, target, key |
-| `create-array` | destination, array type, slot list |
-| `create-object` | destination, object type, property-value list |
-| `get-property` | destination, target, name string, optional flag, array-length flag |
-| `set-property` | target, name string, value |
-| `remove-property` | target, name string |
-| `get-element` | destination, target, index, object-access flag, optional flag |
-| `set-element` | target, index, value, object-access flag |
-| `remove-element-property` | target, key |
-| `provider-call` | destination or `none`, function ID string, return type, argument list |
-| `user-call` | destination or `none`, function ID string, return type, argument list |
+| `constant` | `destination: slot`, `type: type`, `value: constant` |
+| `copy` | `destination: slot`, `source: slot` |
+| `load-global` | `destination: slot`, `globalId: string` |
+| `store-global` | `globalId: string`, `source: slot` |
+| `unary` | `destination: slot`, `operator: unary-operator`, `operand: slot` |
+| `binary` | `destination: slot`, `operator: binary-operator`, `left: slot`, `right: slot` |
+| `convert` | `destination: slot`, `source: slot`, `targetType: type`, `kind: conversion-kind` |
+| `truthiness` | `destination: slot`, `source: slot` |
+| `type-test` | `destination: slot`, `source: slot`, `testedType: type` |
+| `is-null` | `destination: slot`, `source: slot` |
+| `has-property` | `destination: slot`, `target: slot`, `key: slot` |
+| `create-array` | `destination: slot`, `type: type`, `elements: [slot]` |
+| `create-object` | `destination: slot`, `type: type`, `properties: [string: slot]` |
+| `get-property` | `destination: slot`, `target: slot`, `name: string`, `isOptional: boolean`, `isArrayLength: boolean` |
+| `set-property` | `target: slot`, `name: string`, `value: slot` |
+| `remove-property` | `target: slot`, `name: string` |
+| `get-element` | `destination: slot`, `target: slot`, `index: slot`, `isObjectAccess: boolean`, `isOptional: boolean` |
+| `set-element` | `target: slot`, `index: slot`, `value: slot`, `isObjectAccess: boolean` |
+| `remove-element-property` | `target: slot`, `key: slot` |
+| `provider-call` | `destination: slot \| none`, `functionId: string`, `returnType: type`, `arguments: [slot]` |
+| `user-call` | `destination: slot \| none`, `functionId: string`, `returnType: type`, `arguments: [slot]` |
 
 A slot list is `[` followed by comma-separated slot references and `]`.
 
@@ -337,11 +337,11 @@ Terminator operands after the source span are:
 
 | Token | Operands |
 |---|---|
-| `jump` | target block |
-| `branch` | condition slot, true block, false block |
-| `return` | value slot or `none` |
-| `throw` | error-value slot |
-| `resume` | no operands |
+| `jump` | `target: block` |
+| `branch` | `condition: slot`, `trueTarget: block`, `falseTarget: block` |
+| `return` | `value: slot \| none` |
+| `throw` | `error: slot` |
+| `resume` | — |
 
 Every block contains exactly one terminator after its declared instructions.
 
