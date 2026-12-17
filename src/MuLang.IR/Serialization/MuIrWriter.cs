@@ -684,30 +684,24 @@ public static class MuIrWriter
                     TypeReference(value.TestedType),
                 IrInstruction.IsNull value =>
                     $"is-null {span} {Slot(value.Destination)} {Slot(value.Source)}",
-                IrInstruction.HasProperty value =>
-                    $"has-property {span} {Slot(value.Destination)} {Slot(value.Target)} " +
-                    Slot(value.Key),
+                IrInstruction.HasItem value =>
+                    $"has-item {span} {Slot(value.Destination)} {Slot(value.Target)} " +
+                    ItemKey(value.Key),
+                IrInstruction.Length value =>
+                    $"length {span} {Slot(value.Destination)} {Slot(value.Source)}",
                 IrInstruction.CreateArray value =>
                     $"create-array {span} {Slot(value.Destination)} {TypeReference(value.Type)} " +
                     WriteSlots(value.Elements),
                 IrInstruction.CreateObject value =>
                     $"create-object {span} {Slot(value.Destination)} {TypeReference(value.Type)} " +
                     WriteObjectValues(value.Properties),
-                IrInstruction.GetProperty value =>
-                    $"get-property {span} {Slot(value.Destination)} {Slot(value.Target)} " +
-                    $"{Quote(value.Name)} {Boolean(value.IsOptional)} {Boolean(value.IsArrayLength)}",
-                IrInstruction.SetProperty value =>
-                    $"set-property {span} {Slot(value.Target)} {Quote(value.Name)} {Slot(value.Value)}",
-                IrInstruction.RemoveProperty value =>
-                    $"remove-property {span} {Slot(value.Target)} {Quote(value.Name)}",
-                IrInstruction.GetElement value =>
-                    $"get-element {span} {Slot(value.Destination)} {Slot(value.Target)} " +
-                    $"{Slot(value.Index)} {Boolean(value.IsObjectAccess)} {Boolean(value.IsOptional)}",
-                IrInstruction.SetElement value =>
-                    $"set-element {span} {Slot(value.Target)} {Slot(value.Index)} " +
-                    $"{Slot(value.Value)} {Boolean(value.IsObjectAccess)}",
-                IrInstruction.RemoveElementProperty value =>
-                    $"remove-element-property {span} {Slot(value.Target)} {Slot(value.Key)}",
+                IrInstruction.GetItem value =>
+                    $"get-item {span} {Slot(value.Destination)} {Slot(value.Target)} " +
+                    ItemKey(value.Key),
+                IrInstruction.SetItem value =>
+                    $"set-item {span} {Slot(value.Target)} {ItemKey(value.Key)} {Slot(value.Value)}",
+                IrInstruction.RemoveItem value =>
+                    $"remove-item {span} {Slot(value.Target)} {ItemKey(value.Key)}",
                 IrInstruction.ProviderCall value =>
                     $"provider-call {span} {OptionalSlot(value.Destination)} {Quote(value.FunctionId)} " +
                     $"{TypeReference(value.ReturnType)} {WriteSlots(value.Arguments)}",
@@ -889,7 +883,7 @@ public static class MuIrWriter
         {
             return value switch
             {
-                IrUnaryOperator.Identity => "identity",
+
                 IrUnaryOperator.Negate => "negate",
                 IrUnaryOperator.LogicalNot => "logical-not",
                 IrUnaryOperator.BitwiseNot => "bitwise-not",
@@ -989,6 +983,13 @@ public static class MuIrWriter
         }
 
         private static string Slot(int id) => $"%{id.ToString(CultureInfo.InvariantCulture)}";
+
+        private static string ItemKey(IrItemKey key) => key switch
+        {
+            IrItemKey.Named named => Quote(named.Name),
+            IrItemKey.Computed computed => Slot(computed.Slot),
+            _ => throw new ArgumentOutOfRangeException(nameof(key)),
+        };
 
         private static string OptionalSlot(int? id) => id is null ? "none" : Slot(id.Value);
 

@@ -74,6 +74,110 @@ public sealed class MuIrSerializationTests
         }
     }
 
+    [TestCase("v1")]
+    [TestCase("v2")]
+    public void LegacyFormatsConvertUnaryIdentityToCopy(string version)
+    {
+        string text = File.ReadAllText(
+                Path.Combine(TestContext.CurrentContext.TestDirectory, "Serialization", "Fixtures", version, "minimal.muir")
+            )
+            .Replace(
+                "    term return 0 1 %0",
+                "    ins unary 0 1 %0 identity %0\n    term return 0 1 %0",
+                StringComparison.Ordinal
+            )
+            .Replace("instructions 1 {", "instructions 2 {", StringComparison.Ordinal);
+        MuIrReadResult result = MuIrReader.Read(text);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Success, Is.True);
+            Assert.That(
+                result.Program!.Blocks[0].Instructions.Last(),
+                Is.EqualTo(new IrInstruction.Copy(new TextSpan(0, 1), 0, 0))
+            );
+        }
+    }
+
+    [TestCase("v2", "ins get-item 0 1 %0 %0 \"value\"")]
+    [TestCase("v2", "ins length 0 1 %0 %0")]
+    [TestCase("v3", "ins get-property 0 1 %0 %0 \"value\" false false")]
+    [TestCase("v3", "ins remove-element-property 0 1 %0 %0")]
+    [TestCase("v3", "ins unary 0 1 %0 identity %0")]
+    public void FormatsRejectInstructionsOfOtherVersions(string version, string instruction)
+    {
+        string text = File.ReadAllText(
+                Path.Combine(TestContext.CurrentContext.TestDirectory, "Serialization", "Fixtures", version, "minimal.muir")
+            )
+            .Replace("ins constant 0 1 %0 t0 int 42", instruction, StringComparison.Ordinal);
+
+        Assert.That(
+            MuIrReader.Read(text).Diagnostics.Single().Code,
+            Is.EqualTo(MuIrDiagnosticCodes.InvalidInstruction)
+        );
+    }
+
+    [TestCase("v1", "get-element 22 1 %0 %5 %0 true true")]
+    [TestCase("v2", "get-element 22 1 %0 %6 %4 false true")]
+    [TestCase("v1", "set-element 23 1 %6 %4 %0 false")]
+    [TestCase("v2", "set-element 23 1 %5 %0 %0 true")]
+    public void RejectsLegacyObjectAccessFlagInconsistentWithTarget(string version, string instruction)
+    {
+        string text = File.ReadAllText(
+                Path.Combine(TestContext.CurrentContext.TestDirectory, "Serialization", "Fixtures", version, "complete.muir")
+            )
+            .Replace("get-element 22 1 %0 %5 %0 false true", instruction, StringComparison.Ordinal);
+        MuIrReadResult result = MuIrReader.Read(text);
+
+        Assert.That(result.Diagnostics.Single().Code, Is.EqualTo(MuIrDiagnosticCodes.InvalidInstruction));
+    }
+
+    [TestCase(28, 25)]
+    [TestCase(29, 24)]
+    public void LegacyExpansionRespectsSlotAndBlockLimits(int slots, int blocks)
+    {
+        string text = File.ReadAllText(
+            Path.Combine(TestContext.CurrentContext.TestDirectory, "Serialization", "Fixtures", "v2", "optional-access.muir")
+        );
+        MuIrReaderOptions options = new (maximumSlotsPerFunction: slots, maximumBlocksPerFunction: blocks);
+        MuIrReadResult result = MuIrReader.Read(text, options);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Program, Is.Null);
+            Assert.That(result.Diagnostics.Single().Code, Is.EqualTo(MuIrDiagnosticCodes.LimitExceeded));
+        }
+    }
+
+    [Test]
+    public void LegacyOptionalAccessesBecomeValidExplicitControlFlow()
+    {
+        string text = File.ReadAllText(
+            Path.Combine(TestContext.CurrentContext.TestDirectory, "Serialization", "Fixtures", "v2", "optional-access.muir")
+        );
+        MuIrReaderOptions options = new (maximumSlotsPerFunction: 29, maximumBlocksPerFunction: 25);
+        MuIrReadResult result = MuIrReader.Read(text, options);
+        IrFunction function = result.Program!.UserFunctions.Single();
+        EnvironmentSchema environment = new EnvironmentBuilder().Build(LanguageVersion.Version1_2);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(
+                IrValidator.Validate(result.Program, environment)
+                    .Where(static diagnostic => diagnostic.Code != IrDiagnosticCodes.EnvironmentMismatch),
+                Is.Empty
+            );
+            Assert.That(
+                function.ExceptionRegions.Single().Protected.Blocks,
+                Is.EquivalentTo(function.Blocks.Select(static block => block.Id).Except([ 1, 2 ]))
+            );
+            Assert.That(
+                function.Blocks.SelectMany(static block => block.Instructions).OfType<IrInstruction.Copy>().Single(),
+                Is.EqualTo(new IrInstruction.Copy(new TextSpan(8, 1), 12, 26))
+            );
+        }
+    }
+
     [Test]
     public void MutableUserParameterRoundTripsInVersionThree()
     {
@@ -191,19 +295,28 @@ public sealed class MuIrSerializationTests
         }
     }
 
-    [TestCase("copy", new[] { MuIrOccurrenceRole.Write, MuIrOccurrenceRole.Read })]
-    [TestCase("set-property", new[] { MuIrOccurrenceRole.Read, MuIrOccurrenceRole.Read })]
-    [TestCase("remove-property", new[] { MuIrOccurrenceRole.Read })]
-    [TestCase("get-element", new[] { MuIrOccurrenceRole.Write, MuIrOccurrenceRole.Read, MuIrOccurrenceRole.Read })]
-    [TestCase("set-element", new[] { MuIrOccurrenceRole.Read, MuIrOccurrenceRole.Read, MuIrOccurrenceRole.Read })]
-    [TestCase("remove-element-property", new[] { MuIrOccurrenceRole.Read, MuIrOccurrenceRole.Read })]
-    [TestCase("provider-call", new[] { MuIrOccurrenceRole.Write, MuIrOccurrenceRole.Read })]
-    [TestCase("user-call", new[] { MuIrOccurrenceRole.Read })]
-    public void SharedAnalysisDistinguishesInstructionSlotRoles(string opcode, MuIrOccurrenceRole[] roles)
+    [TestCase("v1/complete.muir", "copy", new[] { MuIrOccurrenceRole.Write, MuIrOccurrenceRole.Read })]
+    [TestCase("v1/complete.muir", "set-property", new[] { MuIrOccurrenceRole.Read, MuIrOccurrenceRole.Read })]
+    [TestCase("v1/complete.muir", "remove-property", new[] { MuIrOccurrenceRole.Read })]
+    [TestCase("v1/complete.muir", "get-element", new[] { MuIrOccurrenceRole.Write, MuIrOccurrenceRole.Read, MuIrOccurrenceRole.Read })]
+    [TestCase("v1/complete.muir", "set-element", new[] { MuIrOccurrenceRole.Read, MuIrOccurrenceRole.Read, MuIrOccurrenceRole.Read })]
+    [TestCase("v1/complete.muir", "remove-element-property", new[] { MuIrOccurrenceRole.Read, MuIrOccurrenceRole.Read })]
+    [TestCase("v1/complete.muir", "provider-call", new[] { MuIrOccurrenceRole.Write, MuIrOccurrenceRole.Read })]
+    [TestCase("v1/complete.muir", "user-call", new[] { MuIrOccurrenceRole.Read })]
+    [TestCase("v3/complete.muir", "has-item", new[] { MuIrOccurrenceRole.Write, MuIrOccurrenceRole.Read, MuIrOccurrenceRole.Read })]
+    [TestCase("v3/complete.muir", "get-item", new[] { MuIrOccurrenceRole.Write, MuIrOccurrenceRole.Read })]
+    [TestCase("v3/complete.muir", "set-item", new[] { MuIrOccurrenceRole.Read, MuIrOccurrenceRole.Read })]
+    [TestCase("v3/complete.muir", "remove-item", new[] { MuIrOccurrenceRole.Read })]
+    [TestCase("v3/optional-access.muir", "length", new[] { MuIrOccurrenceRole.Write, MuIrOccurrenceRole.Read })]
+    public void SharedAnalysisDistinguishesInstructionSlotRoles(
+        string fixture,
+        string opcode,
+        MuIrOccurrenceRole[] roles
+    )
     {
         string source = File.ReadAllText(
             Path.Combine(
-                TestContext.CurrentContext.TestDirectory, "Serialization", "Fixtures", "v1", "complete.muir"
+                TestContext.CurrentContext.TestDirectory, "Serialization", "Fixtures", fixture
             )
         );
         MuIrDocument document = MuIrReader.Analyze(source).Document!;
@@ -893,7 +1006,6 @@ public sealed class MuIrSerializationTests
         }
     }
 
-    [TestCase(IrUnaryOperator.Identity, "identity")]
     [TestCase(IrUnaryOperator.Negate, "negate")]
     [TestCase(IrUnaryOperator.LogicalNot, "logical-not")]
     [TestCase(IrUnaryOperator.BitwiseNot, "bitwise-not")]
@@ -1038,7 +1150,9 @@ public sealed class MuIrSerializationTests
             new IrInstruction.Truthiness(new TextSpan(13, 1), 1, 8),
             new IrInstruction.TypeTest(new TextSpan(14, 1), 1, 8, namedObject),
             new IrInstruction.IsNull(new TextSpan(15, 1), 1, 2),
-            new IrInstruction.HasProperty(new TextSpan(16, 1), 1, 6, 4),
+            new IrInstruction.HasItem(new TextSpan(16, 1), 1, 6, new IrItemKey.Computed(4)),
+            new IrInstruction.HasItem(new TextSpan(16, 1), 1, 6, new IrItemKey.Named("label")),
+            new IrInstruction.Length(new TextSpan(16, 1), 0, 4),
             new IrInstruction.CreateArray(new TextSpan(17, 1), 5, mutableArray, [ 0 ]),
             new IrInstruction.CreateObject(
                 new TextSpan(18, 1),
@@ -1046,12 +1160,12 @@ public sealed class MuIrSerializationTests
                 namedObject,
                 [ new IrInstruction.ObjectPropertyValue("value", 0) ]
             ),
-            new IrInstruction.GetProperty(new TextSpan(19, 1), 0, 6, "value", false, false),
-            new IrInstruction.SetProperty(new TextSpan(20, 1), 6, "value", 0),
-            new IrInstruction.RemoveProperty(new TextSpan(21, 1), 6, "value"),
-            new IrInstruction.GetElement(new TextSpan(22, 1), 0, 5, 0, false, true),
-            new IrInstruction.SetElement(new TextSpan(23, 1), 5, 0, 0, false),
-            new IrInstruction.RemoveElementProperty(new TextSpan(24, 1), 6, 4),
+            new IrInstruction.GetItem(new TextSpan(19, 1), 0, 6, new IrItemKey.Named("value")),
+            new IrInstruction.SetItem(new TextSpan(20, 1), 6, new IrItemKey.Named("value"), 0),
+            new IrInstruction.RemoveItem(new TextSpan(21, 1), 6, new IrItemKey.Named("value")),
+            new IrInstruction.GetItem(new TextSpan(22, 1), 0, 5, new IrItemKey.Computed(0)),
+            new IrInstruction.SetItem(new TextSpan(23, 1), 5, new IrItemKey.Computed(0), 0),
+            new IrInstruction.RemoveItem(new TextSpan(24, 1), 6, new IrItemKey.Computed(4)),
             new IrInstruction.ProviderCall(new TextSpan(25, 1), 0, "provider.call", TypeSymbols.Int, [ 0 ]),
             new IrInstruction.UserCall(new TextSpan(26, 1), null, "user.call", TypeSymbols.Void, [ 0 ]),
         ];

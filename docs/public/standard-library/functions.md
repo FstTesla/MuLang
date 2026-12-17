@@ -576,7 +576,10 @@ culture-independently. Invalid or unrepresentable input returns `null`.
 
 **Module:** String.Inspection
 
-**Behavior:** Returns the Unicode scalar count.
+**Maximum MuLang:** 1.2
+
+**Behavior:** Returns the Unicode scalar count. MuLang 1.3 replaces it with the
+intrinsic string `length` property.
 
 ## substring
 

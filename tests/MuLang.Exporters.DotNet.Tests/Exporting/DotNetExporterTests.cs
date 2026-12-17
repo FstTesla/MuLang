@@ -2722,6 +2722,150 @@ public sealed class DotNetExporterTests
         }
     }
 
+    [TestCase("read() == null", null, true)]
+    [TestCase("null != read()", "value", true)]
+    [TestCase("null === read()", "value", false)]
+    [TestCase("read() !== null", null, false)]
+    public void NullComparisonEvaluatesProviderOnce(string source, string? value, bool expected)
+    {
+        EnvironmentSchema environment = new EnvironmentBuilder()
+            .AddFunction("function.read", "read", [ ], TypeSymbols.Nullable(TypeSymbols.String))
+            .Build();
+        Func<DotNetRuntimeContext, object?> compiled = CompileExpression(source, environment, TypeSymbols.Bool);
+        int calls = 0;
+        DotNetRuntimeContext context = CreateContext(
+            environment,
+            functions:
+            [
+                new KeyValuePair<string, DotNetProviderFunction>(
+                    "function.read",
+                    (_, _) =>
+                    {
+                        calls++;
+                        return value;
+                    }
+                ),
+            ]
+        );
+
+        Assert.That(compiled(context), Is.EqualTo(expected));
+        Assert.That(calls, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void OptionalAccessReturnsNullForMissingPropertiesAndKeys()
+    {
+        const string source = """
+                              type Item { value: int, label?: string }
+                              var item: Item = { value = 1, label?: string };
+                              var bag = @{ name? = "x" };
+                              var key = "missing";
+                              var label = item?.label;
+                              var missing = bag?.[key];
+                              var name = bag?.["name"];
+                              return label == null && missing == null && name != null;
+                              """;
+        EnvironmentSchema environment = CreateEmptyEnvironment(LanguageVersion.Version1_3);
+        IrProgram program = LowerProgram(source, environment, TypeSymbols.Bool);
+        Func<DotNetRuntimeContext, object?> compiled = Export(program, environment);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(compiled(CreateContext(environment)), Is.True);
+            Assert.That(
+                program.Blocks.SelectMany(static block => block.Instructions).OfType<IrInstruction.HasItem>(),
+                Has.Exactly(3).Items
+            );
+        }
+    }
+
+    [Test]
+    public void ChainedOptionalAccessExpandsEachStep()
+    {
+        const string source = """
+                              type Node { next?: Node, label?: string }
+                              var leaf: Node = { next?: Node, label? = "leaf" };
+                              var root: Node = { next? = leaf, label?: string };
+                              var single: Node = { next?: Node, label?: string };
+                              return root?.next?.label is string && !(single?.next?.label is string);
+                              """;
+        EnvironmentSchema environment = CreateEmptyEnvironment(LanguageVersion.Version1_3);
+        Func<DotNetRuntimeContext, object?> compiled = CompileProgram(source, environment, TypeSymbols.Bool);
+
+        Assert.That(compiled(CreateContext(environment)), Is.True);
+    }
+
+    [Test]
+    public void ExecutesStringLengthAsUnicodeScalarCount()
+    {
+        EnvironmentSchema environment = new EnvironmentBuilder()
+            .AddGlobal("global.text", "text", TypeSymbols.Nullable(TypeSymbols.String))
+            .Build(LanguageVersion.Version1_3);
+        Func<DotNetRuntimeContext, object?> compiled = CompileExpression(
+            "\"A😀e\u0301\".length * 10 + (text?.length ?? 0)",
+            environment,
+            TypeSymbols.Int
+        );
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(
+                compiled(CreateContext(environment, [ new KeyValuePair<string, object?>("global.text", null) ])),
+                Is.EqualTo(40L)
+            );
+            Assert.That(
+                compiled(CreateContext(environment, [ new KeyValuePair<string, object?>("global.text", "ab") ])),
+                Is.EqualTo(42L)
+            );
+        }
+    }
+
+    [Test]
+    public void StringLengthConsumesExecutionBudgetProportionally()
+    {
+        EnvironmentSchema environment = new EnvironmentBuilder()
+            .AddGlobal("global.text", "text", TypeSymbols.String)
+            .Build(LanguageVersion.Version1_3);
+        Func<DotNetRuntimeContext, object?> compiled = CompileExpression(
+            "text.length",
+            environment,
+            TypeSymbols.Int
+        );
+        IEnumerable<KeyValuePair<string, object?>> globals =
+        [
+            new KeyValuePair<string, object?>("global.text", new string('a', 100_000)),
+        ];
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(
+                compiled(CreateContext(environment, globals, executionBudget: 1_000)),
+                Is.EqualTo(100_000L)
+            );
+            Assert.That(
+                () => compiled(CreateContext(environment, globals, executionBudget: 50)),
+                Throws.TypeOf<MuLangRuntimeException>()
+                    .With.Property(nameof(MuLangRuntimeException.Error))
+                    .With.Property(nameof(RuntimeError.Code))
+                    .EqualTo(DotNetRuntimeErrorCodes.BudgetExceeded)
+            );
+        }
+    }
+
+    [Test]
+    public void UnaryPlusLowersWithoutInstruction()
+    {
+        EnvironmentSchema environment = new EnvironmentBuilder()
+            .AddGlobal("global.value", "value", TypeSymbols.Int)
+            .Build();
+        IrProgram program = LowerExpression("+value", environment, TypeSymbols.Int);
+
+        Assert.That(
+            program.Blocks.SelectMany(static block => block.Instructions).OfType<IrInstruction.Unary>(),
+            Is.Empty
+        );
+    }
+
     [Test]
     public void WrapsMinimumIntegerRemainderOverflow()
     {

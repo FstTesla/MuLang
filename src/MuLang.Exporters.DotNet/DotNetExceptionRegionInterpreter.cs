@@ -347,13 +347,24 @@ internal sealed class DotNetExceptionRegionInterpreter
                 break;
             }
 
-            case IrInstruction.HasProperty property:
+            case IrInstruction.HasItem item:
             {
-                slots[property.Destination] =
+                slots[item.Destination] =
                     DotNetRuntimeOperations.HasProperty(
-                        slots[property.Target],
-                        slots[property.Key],
-                        property.Span
+                        slots[item.Target],
+                        GetKey(item.Key),
+                        item.Span
+                    );
+                break;
+            }
+
+            case IrInstruction.Length length:
+            {
+                slots[length.Destination] =
+                    DotNetRuntimeOperations.Length(
+                        context,
+                        slots[length.Source],
+                        length.Span
                     );
                 break;
             }
@@ -382,73 +393,70 @@ internal sealed class DotNetExceptionRegionInterpreter
                 break;
             }
 
-            case IrInstruction.GetProperty property:
+            case IrInstruction.GetItem { Key: IrItemKey.Named named } item:
             {
-                slots[property.Destination] =
+                slots[item.Destination] =
                     DotNetRuntimeOperations.GetProperty(
-                        slots[property.Target],
-                        property.Name,
-                        property.IsOptional,
-                        property.IsArrayLength,
-                        function.Slots[property.Destination].Type,
-                        property.Span
+                        slots[item.Target],
+                        named.Name,
+                        function.Slots[item.Destination].Type,
+                        item.Span
                     );
                 break;
             }
 
-            case IrInstruction.SetProperty property:
+            case IrInstruction.GetItem { Key: IrItemKey.Computed computed } item:
+            {
+                slots[item.Destination] = DotNetRuntimeOperations.GetElement(
+                    context,
+                    slots[item.Target],
+                    slots[computed.Slot],
+                    !DotNetExporter.IsArrayTarget(function.Slots, item.Target),
+                    function.Slots[item.Destination].Type,
+                    item.Span
+                );
+                break;
+            }
+
+            case IrInstruction.SetItem { Key: IrItemKey.Named named } item:
             {
                 DotNetRuntimeOperations.SetProperty(
-                    slots[property.Target],
-                    property.Name,
-                    slots[property.Value],
-                    property.Span
+                    slots[item.Target],
+                    named.Name,
+                    slots[item.Value],
+                    item.Span
                 );
                 break;
             }
 
-            case IrInstruction.RemoveProperty property:
-            {
-                DotNetRuntimeOperations.RemoveProperty(
-                    slots[property.Target],
-                    property.Name,
-                    property.Span
-                );
-                break;
-            }
-
-            case IrInstruction.GetElement element:
-            {
-                slots[element.Destination] = DotNetRuntimeOperations.GetElement(
-                    context,
-                    slots[element.Target],
-                    slots[element.Index],
-                    element.IsObjectAccess,
-                    element.IsOptional,
-                    function.Slots[element.Destination].Type,
-                    element.Span
-                );
-                break;
-            }
-
-            case IrInstruction.SetElement element:
+            case IrInstruction.SetItem { Key: IrItemKey.Computed computed } item:
             {
                 DotNetRuntimeOperations.SetElement(
-                    slots[element.Target],
-                    slots[element.Index],
-                    slots[element.Value],
-                    element.IsObjectAccess,
-                    element.Span
+                    slots[item.Target],
+                    slots[computed.Slot],
+                    slots[item.Value],
+                    !DotNetExporter.IsArrayTarget(function.Slots, item.Target),
+                    item.Span
                 );
                 break;
             }
 
-            case IrInstruction.RemoveElementProperty property:
+            case IrInstruction.RemoveItem { Key: IrItemKey.Named named } item:
             {
-                DotNetRuntimeOperations.RemoveElementProperty(
-                    slots[property.Target],
-                    slots[property.Key],
-                    property.Span
+                DotNetRuntimeOperations.RemoveProperty(
+                    slots[item.Target],
+                    named.Name,
+                    item.Span
+                );
+                break;
+            }
+
+            case IrInstruction.RemoveItem { Key: IrItemKey.Computed computed } item:
+            {
+                DotNetRuntimeOperations.RemoveDynamicProperty(
+                    slots[item.Target],
+                    slots[computed.Slot],
+                    item.Span
                 );
                 break;
             }
@@ -493,6 +501,13 @@ internal sealed class DotNetExceptionRegionInterpreter
                 throw new InvalidOperationException("Unknown IR instruction.");
             }
         }
+
+        object? GetKey(IrItemKey key) => key switch
+        {
+            IrItemKey.Named named => named.Name,
+            IrItemKey.Computed computed => slots[computed.Slot],
+            _ => throw new InvalidOperationException("Unknown IR item key."),
+        };
     }
 
     private bool TryDispatch(

@@ -49,7 +49,9 @@ provides `All`, `TryGetById`, and ordinal case-sensitive `TryGetByName`.
 
 Modules reference the same canonical symbols exposed by the typed catalogs.
 Their minimum language version is the maximum required by their members, and
-their capability is the union of member capabilities. Selecting `isGuid`
+their capability is the union of member capabilities. A symbol may also declare
+a maximum language version; composition for a later version omits it from the module, so a
+module remains usable after one of its members is retired. Selecting `isGuid`
 alone is deterministic, while the complete Guid module requires randomness and
 clock access.
 
@@ -108,7 +110,10 @@ existing host environment retains that environment's language version.
 Selection rejects conflicting provider identifiers and dependency cycles.
 Declaration composition rejects incompatible language versions, duplicate
 language names, duplicate provider identifiers, and conflicts with host
-declarations. Diagnostics identify the conflicting symbols.
+declarations. It rejects explicitly selected symbols whose maximum language
+version precedes the target, even when also selected through a module.
+It omits retired module members and rejects remaining symbols that depend on them. Diagnostics identify
+the conflicting symbols.
 
 .NET binding rejects unsupported or noncanonical symbols. Runtime identifier
 collisions with host values and functions remain enforced by

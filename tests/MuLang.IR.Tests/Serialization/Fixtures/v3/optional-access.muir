@@ -1,0 +1,172 @@
+muir 3
+mode program
+environment "env"
+profile "profile"
+types 13
+type t0 intrinsic int
+type t1 nullable t0
+type t2 intrinsic string
+type t3 object closed 2 ["label" t2 optional mutable, "value" t0 required mutable]
+type t4 nullable t3
+type t5 array mutable t0
+type t6 nullable t5
+type t7 intrinsic object
+type t8 nullable t2
+type t9 intrinsic unknown
+type t10 nullable t9
+type t11 intrinsic error
+type t12 intrinsic bool
+
+entry "$entry" t1 bb0 slots 1 blocks 1 lifetime-regions 1 exception-regions 0 {
+  lifetime-region lr0 parent none entry bb0
+  slot %0 temporary t1 mutable region lr0
+  block bb0 region lr0 instructions 1 {
+    ins constant 0 1 %0 t1 null
+    term return 1 1 %0
+  }
+}
+users 1
+
+user "user.access" t1 bb0 slots 29 blocks 25 lifetime-regions 2 exception-regions 1 {
+  lifetime-region lr0 parent none entry bb0
+  lifetime-region lr1 parent lr0 entry bb1
+  exception-region er0 parent none parent-part none protected bb0 [bb0, bb3, bb4, bb5, bb6, bb7, bb8, bb9, bb10, bb11, bb12, bb13, bb14, bb15, bb16, bb17, bb18, bb19, bb20, bb21, bb22, bb23, bb24] handler bb1 %13 [bb1] cleanup none
+  slot %0 parameter t4 readonly region lr0
+  slot %1 parameter t3 readonly region lr0
+  slot %2 parameter t6 readonly region lr0
+  slot %3 parameter t0 readonly region lr0
+  slot %4 parameter t7 readonly region lr0
+  slot %5 parameter t2 readonly region lr0
+  slot %6 temporary t1 mutable region lr0
+  slot %7 temporary t8 mutable region lr0
+  slot %8 temporary t8 mutable region lr0
+  slot %9 temporary t1 mutable region lr0
+  slot %10 temporary t1 mutable region lr0
+  slot %11 temporary t10 mutable region lr0
+  slot %12 local t1 readonly region lr0
+  slot %13 local t11 readonly region lr1
+  slot %14 temporary t12 mutable region lr0
+  slot %15 temporary t0 mutable region lr0
+  slot %16 temporary t12 mutable region lr0
+  slot %17 temporary t12 mutable region lr0
+  slot %18 temporary t2 mutable region lr0
+  slot %19 temporary t12 mutable region lr0
+  slot %20 temporary t2 mutable region lr0
+  slot %21 temporary t12 mutable region lr0
+  slot %22 temporary t0 mutable region lr0
+  slot %23 temporary t12 mutable region lr0
+  slot %24 temporary t0 mutable region lr0
+  slot %25 temporary t12 mutable region lr0
+  slot %26 temporary t1 mutable region lr0
+  slot %27 temporary t12 mutable region lr0
+  slot %28 temporary t0 mutable region lr0
+  block bb0 region lr0 instructions 1 {
+    ins is-null 2 1 %14 %0
+    term branch 2 1 %14 bb3 bb4
+  }
+  block bb1 region lr1 instructions 1 {
+    ins constant 10 1 %6 t1 null
+    term return 10 1 %6
+  }
+  block bb2 region lr0 instructions 0 {
+    term return 11 1 %12
+  }
+  block bb3 region lr0 instructions 1 {
+    ins constant 2 1 %6 t1 null
+    term jump 2 1 bb5
+  }
+  block bb4 region lr0 instructions 2 {
+    ins get-item 2 1 %15 %0 "value"
+    ins convert 2 1 %6 %15 t1 value
+    term jump 2 1 bb5
+  }
+  block bb5 region lr0 instructions 1 {
+    ins is-null 3 1 %16 %0
+    term branch 3 1 %16 bb7 bb6
+  }
+  block bb6 region lr0 instructions 1 {
+    ins has-item 3 1 %17 %0 "label"
+    term branch 3 1 %17 bb8 bb7
+  }
+  block bb7 region lr0 instructions 1 {
+    ins constant 3 1 %7 t8 null
+    term jump 3 1 bb9
+  }
+  block bb8 region lr0 instructions 2 {
+    ins get-item 3 1 %18 %0 "label"
+    ins convert 3 1 %7 %18 t8 value
+    term jump 3 1 bb9
+  }
+  block bb9 region lr0 instructions 1 {
+    ins has-item 4 1 %19 %1 "label"
+    term branch 4 1 %19 bb11 bb10
+  }
+  block bb10 region lr0 instructions 1 {
+    ins constant 4 1 %8 t8 null
+    term jump 4 1 bb12
+  }
+  block bb11 region lr0 instructions 2 {
+    ins get-item 4 1 %20 %1 "label"
+    ins convert 4 1 %8 %20 t8 value
+    term jump 4 1 bb12
+  }
+  block bb12 region lr0 instructions 1 {
+    ins is-null 5 1 %21 %2
+    term branch 5 1 %21 bb13 bb14
+  }
+  block bb13 region lr0 instructions 1 {
+    ins constant 5 1 %9 t1 null
+    term jump 5 1 bb15
+  }
+  block bb14 region lr0 instructions 2 {
+    ins length 5 1 %22 %2
+    ins convert 5 1 %9 %22 t1 value
+    term jump 5 1 bb15
+  }
+  block bb15 region lr0 instructions 1 {
+    ins is-null 6 1 %23 %2
+    term branch 6 1 %23 bb16 bb17
+  }
+  block bb16 region lr0 instructions 1 {
+    ins constant 6 1 %10 t1 null
+    term jump 6 1 bb18
+  }
+  block bb17 region lr0 instructions 2 {
+    ins get-item 6 1 %24 %2 %3
+    ins convert 6 1 %10 %24 t1 value
+    term jump 6 1 bb18
+  }
+  block bb18 region lr0 instructions 1 {
+    ins has-item 7 1 %25 %4 %5
+    term branch 7 1 %25 bb20 bb19
+  }
+  block bb19 region lr0 instructions 1 {
+    ins constant 7 1 %11 t10 null
+    term jump 7 1 bb21
+  }
+  block bb20 region lr0 instructions 1 {
+    ins get-item 7 1 %11 %4 %5
+    term jump 7 1 bb21
+  }
+  block bb21 region lr0 instructions 1 {
+    ins is-null 8 1 %27 %0
+    term branch 8 1 %27 bb22 bb23
+  }
+  block bb22 region lr0 instructions 1 {
+    ins constant 8 1 %26 t1 null
+    term jump 8 1 bb24
+  }
+  block bb23 region lr0 instructions 2 {
+    ins get-item 8 1 %28 %0 "value"
+    ins convert 8 1 %26 %28 t1 value
+    term jump 8 1 bb24
+  }
+  block bb24 region lr0 instructions 1 {
+    ins copy 8 1 %12 %26
+    term jump 9 1 bb2
+  }
+}
+
+attributes 0 {
+}
+end

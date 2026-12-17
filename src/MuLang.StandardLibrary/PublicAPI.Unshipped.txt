@@ -1,1 +1,8 @@
 #nullable enable
+MuLang.StandardLibrary.IStandardLibrarySymbol.MaximumLanguageVersion.get -> MuLang.Core.LanguageVersion?
+MuLang.StandardLibrary.StandardLibraryFunction.MaximumLanguageVersion.get -> MuLang.Core.LanguageVersion?
+MuLang.StandardLibrary.StandardLibraryFunction.MaximumLanguageVersion.init -> void
+MuLang.StandardLibrary.StandardLibraryGlobal.MaximumLanguageVersion.get -> MuLang.Core.LanguageVersion?
+MuLang.StandardLibrary.StandardLibraryGlobal.MaximumLanguageVersion.init -> void
+MuLang.StandardLibrary.StandardLibraryType.MaximumLanguageVersion.get -> MuLang.Core.LanguageVersion?
+MuLang.StandardLibrary.StandardLibraryType.MaximumLanguageVersion.init -> void

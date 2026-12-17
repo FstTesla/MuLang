@@ -20,14 +20,15 @@ The portable IR compilation unit SHOULD contain:
 - basic blocks;
 - typed load and store instructions;
 - global reads and explicit global stores;
-- property and array operations;
-- intrinsic array-length reads;
-- property removal;
+- unified item reads, writes, removals, and presence tests for array elements
+  and static or dynamic object properties;
+- intrinsic string and array length reads;
 - provider calls by stable symbolic identifier;
 - user-defined calls by compiler-assigned stable identifier;
 - implicit and contextual conversions;
 - checked casts;
-- explicit null tests and branches for null-coalescing evaluation;
+- explicit null tests, presence tests, and branches for null-coalescing
+  evaluation and optional access;
 - truthiness normalization from one non-void source slot to one `bool` destination slot;
 - branches and jumps;
 - returns;
@@ -35,6 +36,16 @@ The portable IR compilation unit SHOULD contain:
 - source-span associations.
 
 The IR MUST encode evaluation order and short-circuit behavior explicitly.
+Item instructions do not propagate `null` or tolerate absent properties:
+optional source access is lowered to explicit `IsNull`, `HasItem`, and branch
+control flow that assigns `null` on the short-circuit path. Unary plus has no
+IR operator because it never changes its numeric operand.
+
+`GetItem`, `SetItem`, `RemoveItem`, and `HasItem` take an `IrItemKey`, which is
+either a static property name or a computed slot. The static type of the
+target, ignoring nullability, selects array-element or object-property access.
+`Length` reads the element count of an array or the Unicode scalar count of a
+string.
 
 The IR validator MUST require a truthiness-normalization destination to have type `bool`, its source to have a non-void type, both slots to exist, and the source to be definitely defined.
 
@@ -66,7 +77,7 @@ Exporters MAY reuse one physical storage location for every activation of a
 scoped slot. They MUST NOT clear storage on region entry or use a value retained
 from an earlier activation to satisfy definite assignment.
 
-Array types transported through IR retain their read-only capability. Array creation records that capability, mutable-to-read-only conversions are representation-preserving, acquisition of mutable capability requires a checked conversion, and `SetElement` MUST be rejected when the target slot has a read-only array type.
+Array types transported through IR retain their read-only capability. Array creation records that capability, mutable-to-read-only conversions are representation-preserving, acquisition of mutable capability requires a checked conversion, and an array-element `SetItem` MUST be rejected when the target slot has a read-only array type.
 
 The `primitive` intrinsic type is transported as an ordinary static type.
 Constants stored under that static type retain a concrete Boolean, integer,

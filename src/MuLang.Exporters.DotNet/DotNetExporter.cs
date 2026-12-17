@@ -118,9 +118,14 @@ public static class DotNetExporter
         nameof(DotNetRuntimeOperations.GetProperty),
         typeof(object),
         typeof(string),
-        typeof(bool),
-        typeof(bool),
         typeof(TypeSymbol),
+        typeof(TextSpan)
+    );
+
+    private static readonly MethodInfo lengthMethod = GetMethod(
+        nameof(DotNetRuntimeOperations.Length),
+        typeof(DotNetRuntimeContext),
+        typeof(object),
         typeof(TextSpan)
     );
 
@@ -145,7 +150,6 @@ public static class DotNetExporter
         typeof(object),
         typeof(object),
         typeof(bool),
-        typeof(bool),
         typeof(TypeSymbol),
         typeof(TextSpan)
     );
@@ -159,8 +163,8 @@ public static class DotNetExporter
         typeof(TextSpan)
     );
 
-    private static readonly MethodInfo removeElementPropertyMethod = GetMethod(
-        nameof(DotNetRuntimeOperations.RemoveElementProperty),
+    private static readonly MethodInfo removeDynamicPropertyMethod = GetMethod(
+        nameof(DotNetRuntimeOperations.RemoveDynamicProperty),
         typeof(object),
         typeof(object),
         typeof(TextSpan)
@@ -523,14 +527,24 @@ public static class DotNetExporter
                 isNull.Destination,
                 Expression.Call(isNullMethod, slots[isNull.Source])
             ),
-            IrInstruction.HasProperty propertyTest => AssignBoxed(
+            IrInstruction.HasItem item => AssignBoxed(
                 slots,
-                propertyTest.Destination,
+                item.Destination,
                 Expression.Call(
                     hasPropertyMethod,
-                    slots[propertyTest.Target],
-                    slots[propertyTest.Key],
-                    Expression.Constant(propertyTest.Span)
+                    slots[item.Target],
+                    CreateKeyExpression(slots, item.Key),
+                    Expression.Constant(item.Span)
+                )
+            ),
+            IrInstruction.Length length => AssignBoxed(
+                slots,
+                length.Destination,
+                Expression.Call(
+                    lengthMethod,
+                    context,
+                    slots[length.Source],
+                    Expression.Constant(length.Span)
                 )
             ),
             IrInstruction.CreateArray array => Assign(
@@ -563,59 +577,56 @@ public static class DotNetExporter
                     )
                 )
             ),
-            IrInstruction.GetProperty property => Assign(
+            IrInstruction.GetItem { Key: IrItemKey.Named named } item => Assign(
                 slots,
-                property.Destination,
+                item.Destination,
                 Expression.Call(
                     getPropertyMethod,
-                    slots[property.Target],
-                    Expression.Constant(property.Name),
-                    Expression.Constant(property.IsOptional),
-                    Expression.Constant(property.IsArrayLength),
-                    Expression.Constant(slotMetadata[property.Destination].Type),
-                    Expression.Constant(property.Span)
+                    slots[item.Target],
+                    Expression.Constant(named.Name),
+                    Expression.Constant(slotMetadata[item.Destination].Type),
+                    Expression.Constant(item.Span)
                 )
             ),
-            IrInstruction.SetProperty property => Expression.Call(
-                setPropertyMethod,
-                slots[property.Target],
-                Expression.Constant(property.Name),
-                slots[property.Value],
-                Expression.Constant(property.Span)
-            ),
-            IrInstruction.RemoveProperty property => Expression.Call(
-                removePropertyMethod,
-                slots[property.Target],
-                Expression.Constant(property.Name),
-                Expression.Constant(property.Span)
-            ),
-            IrInstruction.GetElement element => Assign(
+            IrInstruction.GetItem { Key: IrItemKey.Computed computed } item => Assign(
                 slots,
-                element.Destination,
+                item.Destination,
                 Expression.Call(
                     getElementMethod,
                     context,
-                    slots[element.Target],
-                    slots[element.Index],
-                    Expression.Constant(element.IsObjectAccess),
-                    Expression.Constant(element.IsOptional),
-                    Expression.Constant(slotMetadata[element.Destination].Type),
-                    Expression.Constant(element.Span)
+                    slots[item.Target],
+                    slots[computed.Slot],
+                    Expression.Constant(!IsArrayTarget(slotMetadata, item.Target)),
+                    Expression.Constant(slotMetadata[item.Destination].Type),
+                    Expression.Constant(item.Span)
                 )
             ),
-            IrInstruction.SetElement element => Expression.Call(
-                setElementMethod,
-                slots[element.Target],
-                slots[element.Index],
-                slots[element.Value],
-                Expression.Constant(element.IsObjectAccess),
-                Expression.Constant(element.Span)
+            IrInstruction.SetItem { Key: IrItemKey.Named named } item => Expression.Call(
+                setPropertyMethod,
+                slots[item.Target],
+                Expression.Constant(named.Name),
+                slots[item.Value],
+                Expression.Constant(item.Span)
             ),
-            IrInstruction.RemoveElementProperty property => Expression.Call(
-                removeElementPropertyMethod,
-                slots[property.Target],
-                slots[property.Key],
-                Expression.Constant(property.Span)
+            IrInstruction.SetItem { Key: IrItemKey.Computed computed } item => Expression.Call(
+                setElementMethod,
+                slots[item.Target],
+                slots[computed.Slot],
+                slots[item.Value],
+                Expression.Constant(!IsArrayTarget(slotMetadata, item.Target)),
+                Expression.Constant(item.Span)
+            ),
+            IrInstruction.RemoveItem { Key: IrItemKey.Named named } item => Expression.Call(
+                removePropertyMethod,
+                slots[item.Target],
+                Expression.Constant(named.Name),
+                Expression.Constant(item.Span)
+            ),
+            IrInstruction.RemoveItem { Key: IrItemKey.Computed computed } item => Expression.Call(
+                removeDynamicPropertyMethod,
+                slots[item.Target],
+                slots[computed.Slot],
+                Expression.Constant(item.Span)
             ),
             IrInstruction.ProviderCall call =>
                 CreateProviderCallExpression(context, slots, call),
@@ -623,6 +634,23 @@ public static class DotNetExporter
                 CreateUserCallExpression(context, execution, slots, call),
             _ => throw new InvalidOperationException("Unknown IR instruction."),
         };
+    }
+
+    private static Expression CreateKeyExpression(
+        IReadOnlyList<ParameterExpression> slots,
+        IrItemKey key
+    ) => key switch
+    {
+        IrItemKey.Named named => Expression.Constant(named.Name, typeof(object)),
+        IrItemKey.Computed computed => slots[computed.Slot],
+        _ => throw new InvalidOperationException("Unknown IR item key."),
+    };
+
+    internal static bool IsArrayTarget(IReadOnlyList<IrSlot> slots, int target)
+    {
+        TypeSymbol type = slots[target].Type;
+
+        return (type is NullableTypeSymbol nullable ? nullable.UnderlyingType : type) is ArrayTypeSymbol;
     }
 
     private static Expression CreateProviderCallExpression(

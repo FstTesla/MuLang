@@ -210,16 +210,7 @@ internal sealed class ConstantFolder
                 call.Function,
                 [ .. call.Arguments.Select(FoldExpression) ]
             ),
-            BoundExpression.MemberAccess member => new BoundExpression.MemberAccess(
-                member.Syntax,
-                member.Type,
-                FoldExpression(member.Target),
-                member.Name,
-                member.Property,
-                member.IsDynamic,
-                member.IsOptional,
-                member.IsArrayLength
-            ),
+            BoundExpression.MemberAccess member => FoldMemberAccess(member),
             BoundExpression.ElementAccess element => FoldElementAccess(element),
             _ => throw new InvalidOperationException("Unknown bound expression."),
         };
@@ -422,6 +413,15 @@ internal sealed class ConstantFolder
             FoldExpression(expression.WhenTrue),
             FoldExpression(expression.WhenFalse)
         );
+    }
+
+    private BoundExpression FoldMemberAccess(BoundExpression.MemberAccess expression)
+    {
+        BoundExpression target = FoldExpression(expression.Target);
+
+        return expression.IsLength && target is BoundExpression.Literal { Value: string text }
+            ? CreateLiteral(expression, text.EnumerateRunes().LongCount())
+            : expression with { Target = target };
     }
 
     private BoundExpression FoldElementAccess(BoundExpression.ElementAccess expression)

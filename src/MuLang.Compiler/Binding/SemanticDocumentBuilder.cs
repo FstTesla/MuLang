@@ -1282,7 +1282,7 @@ internal static class SemanticDocumentBuilder
                     var property,
                     var isDynamic,
                     _,
-                    var isArrayLength):
+                    var isLength):
                 {
                     VisitExpression(
                         boundExpression,
@@ -1304,9 +1304,14 @@ internal static class SemanticDocumentBuilder
                                 : PropertyKey(property, owner);
                         content = SymbolDisplay.Property(property);
                     }
-                    else if (isArrayLength)
+                    else if (isLength)
                     {
-                        symbol = BuiltInPropertyKey("array", "length");
+                        symbol = BuiltInPropertyKey(
+                            GetNonNullable(boundExpression.Type).Kind == TypeKind.String
+                                ? "string"
+                                : "array",
+                            "length"
+                        );
                         content = SymbolDisplay.Property(
                             new ObjectPropertySymbol(
                                 "length",

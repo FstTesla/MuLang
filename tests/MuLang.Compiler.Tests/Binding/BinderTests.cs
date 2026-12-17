@@ -1687,6 +1687,47 @@ public sealed class BinderTests
         AssertDiagnostic(result, DiagnosticCodes.ReadOnlyTarget);
     }
 
+    [TestCase(LanguageVersion.Version1_2, false)]
+    [TestCase(LanguageVersion.Version1_3, true)]
+    public void BindsStringLengthFromMuLangOnePointThree(LanguageVersion languageVersion, bool isAvailable)
+    {
+        EnvironmentSchema environment = new EnvironmentBuilder()
+            .AddGlobal("global.text", "text", TypeSymbols.String)
+            .Build(languageVersion);
+        BindingResult result = BindProgram(
+            "var count: int = text.length;",
+            environment,
+            TypeSymbols.Void,
+            languageVersion == LanguageVersion.Version1_3
+                ? LanguageProfiles.Version1_3
+                : LanguageProfiles.Version1_2
+        );
+
+        if (isAvailable)
+        {
+            Assert.That(result.Diagnostics.HasErrors, Is.False);
+        }
+        else
+        {
+            AssertDiagnostic(result, DiagnosticCodes.PropertyNotFound);
+        }
+    }
+
+    [Test]
+    public void RejectsAssignmentToStringLength()
+    {
+        EnvironmentSchema environment = new EnvironmentBuilder()
+            .Build(LanguageVersion.Version1_3);
+        BindingResult result = BindProgram(
+            "var text = \"ab\"; text.length = 0;",
+            environment,
+            TypeSymbols.Void,
+            LanguageProfiles.Version1_3
+        );
+
+        AssertDiagnostic(result, DiagnosticCodes.ReadOnlyTarget);
+    }
+
     [Test]
     public void UsesExpectedStructuredObjectType()
     {

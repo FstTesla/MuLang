@@ -132,7 +132,7 @@ internal abstract record BoundExpression(
         ObjectPropertySymbol? Property,
         bool IsDynamic,
         bool IsOptional,
-        bool IsArrayLength
+        bool IsLength
     ) : BoundExpression(Syntax, Type);
 
     internal sealed record ElementAccess(

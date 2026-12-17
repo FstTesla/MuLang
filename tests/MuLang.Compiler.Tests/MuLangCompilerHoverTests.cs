@@ -110,6 +110,8 @@ public sealed class MuLangCompilerHoverTests
     [TestCase("func run(): void { var value: { |count?: int }; }", "[property] count?: int", "count")]
     [TestCase("type Node { next?: Node } func run(value: |Node): void { }", "[type] Node { next?: Node }", "Node")]
     [TestCase("var values = [1, 2]; values.|length;", "[property] length$: int", "length")]
+    [TestCase("var text = \"ab\"; text.|length;", "[property] length$: int", "length")]
+    [TestCase("var text: string? = null; text?.|length;", "[property] length$: int?", "length")]
     [TestCase("var value = 1; var result = true ? |value : 0;", "[variable] value: int", "value")]
     [TestCase("var value = 1; while (false) { |value; }", "[variable] value: int", "value")]
     [TestCase("var value = 1; for (var index = 0; index < 1; index = index + 1) { |value; }", "[variable] value: int", "value")]

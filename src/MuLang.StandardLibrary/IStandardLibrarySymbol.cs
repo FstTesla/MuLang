@@ -14,6 +14,9 @@ public interface IStandardLibrarySymbol
     /// <summary>Gets the minimum supported language version.</summary>
     LanguageVersion MinimumLanguageVersion { get; }
 
+    /// <summary>Gets the maximum supported language version, or <c>null</c> when the symbol remains available in later versions.</summary>
+    LanguageVersion? MaximumLanguageVersion => null;
+
     /// <summary>Gets the required runtime capabilities.</summary>
     StandardLibraryCapability Capability { get; }
 

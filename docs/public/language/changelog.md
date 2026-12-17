@@ -44,7 +44,8 @@ also affect older language targets.
 | 1.3 | First available in `0.5.0-alpha.2`; not yet included in a stable package |
 
 The 1.3 binding modifiers, local-default setting, and mutable globals first
-appear in `0.5.0-alpha.3`.
+appear in `0.5.0-alpha.3`; the intrinsic string `length` property first
+appears in `0.5.0-alpha.4`.
 
 ## 1.3
 
@@ -57,6 +58,9 @@ Changes from language version 1.2.
   with the usual warning and begins the statement section. If another type or
   function declaration follows, the program is invalid. Remove declaration
   semicolons when migrating; retain version 1.2 to preserve the old grammar.
+- **Source:** The standard-library function
+  [`stringLength`](../standard-library/functions.md#stringlength) is not
+  available to 1.3 targets. Replace `stringLength(text)` with `text.length`.
 
 ### New features
 
@@ -79,6 +83,9 @@ Changes from language version 1.2.
   permit typed rebinding shared by all functions in an execution. Read-only
   remains the host default. Earlier targets reject any environment containing
   a mutable global, even when unused.
+- Strings expose an intrinsic read-only
+  [`length`](08-expressions.md#87-array-access) property counting Unicode
+  scalar values, including optional access through nullable strings.
 
 ## 1.2
 

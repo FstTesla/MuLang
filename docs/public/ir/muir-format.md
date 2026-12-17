@@ -282,23 +282,97 @@ Every instruction starts with its opcode and source span. Operand order is fixed
 | `truthiness` | `destination: slot`, `source: slot` |
 | `type-test` | `destination: slot`, `source: slot`, `testedType: type` |
 | `is-null` | `destination: slot`, `source: slot` |
-| `has-property` | `destination: slot`, `target: slot`, `key: slot` |
+| `has-item` | `destination: slot`, `target: slot`, `key: string | slot` |
+| `length` | `destination: slot`, `source: slot` |
 | `create-array` | `destination: slot`, `type: type`, `elements: [slot]` |
 | `create-object` | `destination: slot`, `type: type`, `properties: [string: slot]` |
-| `get-property` | `destination: slot`, `target: slot`, `name: string`, `isOptional: boolean`, `isArrayLength: boolean` |
-| `set-property` | `target: slot`, `name: string`, `value: slot` |
-| `remove-property` | `target: slot`, `name: string` |
-| `get-element` | `destination: slot`, `target: slot`, `index: slot`, `isObjectAccess: boolean`, `isOptional: boolean` |
-| `set-element` | `target: slot`, `index: slot`, `value: slot`, `isObjectAccess: boolean` |
-| `remove-element-property` | `target: slot`, `key: slot` |
-| `provider-call` | `destination: slot \| none`, `functionId: string`, `returnType: type`, `arguments: [slot]` |
-| `user-call` | `destination: slot \| none`, `functionId: string`, `returnType: type`, `arguments: [slot]` |
+| `get-item` | `destination: slot`, `target: slot`, `key: string | slot` |
+| `set-item` | `target: slot`, `key: string | slot`, `value: slot` |
+| `remove-item` | `target: slot`, `key: string | slot` |
+| `provider-call` | `destination: slot | none`, `functionId: string`, `returnType: type`, `arguments: [slot]` |
+| `user-call` | `destination: slot | none`, `functionId: string`, `returnType: type`, `arguments: [slot]` |
 
 A slot list is `[` followed by comma-separated slot references and `]`.
 
 A property-value list is `[` followed by comma-separated pairs of a string, `:`, and a slot reference, then `]`.
 
-Boolean flags use `true` and `false`.
+An item key is either a string, naming a property statically, or a slot
+reference, containing an array index or a property name computed at run time.
+The two forms are distinguished lexically.
+
+### Item instructions
+
+`get-item`, `set-item`, `remove-item`, and `has-item` access array elements and
+object properties. The static type of the target slot, ignoring nullability,
+and the key form select the operation:
+
+| Target | Key | Operation |
+|---|---|---|
+| Array | `int` slot | Array element |
+| Structured object, `error`, or `object` | String | Static property |
+| Structured object, `error`, or `object` | `string` slot | Dynamic property |
+
+`get-item` writes the property or element value. Its destination type MUST
+equal the element type, the declared property type, or `unknown?` for an
+undeclared property of an open object or a property of `object`. A dynamic
+property read checks the value against the destination type at run time.
+`set-item` requires a mutable array or a writable property and a value of the
+declared type. `remove-item` requires an optional, writable, or dynamic
+property, and `has-item` writes a `bool`. Static names on arrays, integer keys
+on objects, and array targets of `remove-item` or `has-item` are invalid.
+
+Item instructions do not propagate `null`. A null target or an absent property
+produces a runtime error; an index outside the array bounds also produces a
+runtime error. Optional source access is lowered explicitly, as described
+below.
+
+`length` writes, as `int`, the element count of an array or the number of
+Unicode scalar values of a string. Its source slot MUST have a string or array
+type, ignoring nullability, and a null source produces a runtime error.
+Counting a string observes cancellation and execution-budget accounting.
+
+### Optional access
+
+Optional access such as `target?.name` has no dedicated instruction. Lowering
+emits explicit control flow that assigns one result slot on every path:
+
+1. When the target type is nullable, `is-null` and `branch` select a block that
+   assigns `null`.
+2. When the property can be absent, because it is optional, belongs to an open
+   object or to `object`, or uses a dynamic key, `has-item` and `branch` select
+   the same null-result block.
+3. Otherwise, `get-item` or `length` reads the value. When the result type
+   differs from the read type, a `convert ... value` instruction widens it to
+   the nullable result type.
+
+All paths then continue in a merge block. Key and index expressions are
+evaluated only after the null check.
+
+> [!EXAMPLE]
+> `item?.label`, where the global `item` has a nullable object type with an
+> optional `label: string` property, is lowered as follows; `t1` is
+> `string?`, and the merge block `bb4` returns `%1`:
+>
+> ```muir
+> block bb0 region lr0 instructions 2 {
+>   ins load-global 0 4 %0 "global.item"
+>   ins is-null 0 4 %2 %0
+>   term branch 0 4 %2 bb1 bb2
+> }
+> block bb1 region lr0 instructions 1 {
+>   ins constant 0 11 %1 t1 null
+>   term jump 0 11 bb4
+> }
+> block bb2 region lr0 instructions 1 {
+>   ins has-item 0 11 %3 %0 "label"
+>   term branch 0 11 %3 bb3 bb1
+> }
+> block bb3 region lr0 instructions 2 {
+>   ins get-item 0 11 %4 %0 "label"
+>   ins convert 0 11 %1 %4 t1 value
+>   term jump 0 11 bb4
+> }
+> ```
 
 `store-global` is available only in format 3. It reads its source slot and
 rebinds an existing host-declared mutable global in the execution. The
@@ -311,7 +385,6 @@ Unary operator tokens are:
 
 | Token | IR operator |
 |---|---|
-| `identity` | identity |
 | `negate` | numeric negation |
 | `logical-not` | logical negation |
 | `bitwise-not` | bitwise complement |
@@ -331,6 +404,38 @@ Conversion-kind tokens are `value` and `checked`.
 
 Unknown opcodes and operator tokens MUST be rejected. A reader MUST NOT ignore an executable operation it does not understand.
 
+### Instructions of formats 1 and 2
+
+Formats 1 and 2 use different property, element, and unary instructions. Format
+3 MUST reject them, and formats 1 and 2 MUST reject `get-item`, `set-item`,
+`remove-item`, `has-item`, and `length`. A reader converts the earlier forms as
+follows:
+
+| Format 1 and 2 instruction | Operands after span | Format 3 equivalent |
+|---|---|---|
+| `has-property` | `destination: slot`, `target: slot`, `key: slot` | `has-item` with a slot key |
+| `get-property` | `destination: slot`, `target: slot`, `name: string`, `isOptional: boolean`, `isArrayLength: boolean` | `get-item` with a string key, or `length` when `isArrayLength` is `true` |
+| `set-property` | `target: slot`, `name: string`, `value: slot` | `set-item` with a string key |
+| `remove-property` | `target: slot`, `name: string` | `remove-item` with a string key |
+| `get-element` | `destination: slot`, `target: slot`, `index: slot`, `isObjectAccess: boolean`, `isOptional: boolean` | `get-item` with a slot key |
+| `set-element` | `target: slot`, `index: slot`, `value: slot`, `isObjectAccess: boolean` | `set-item` with a slot key |
+| `remove-element-property` | `target: slot`, `key: slot` | `remove-item` with a slot key |
+| `unary` with operator `identity` | `destination: slot`, `operator: unary-operator`, `operand: slot` | `copy` |
+
+Before conversion, readers MUST reject `get-element` and `set-element` if
+`isObjectAccess` disagrees with the target type (`false` for arrays, `true`
+for objects, ignoring nullability). A read whose
+`isOptional` flag is `true` is converted into the optional-access control flow
+of format 3 only when its target is nullable or its property can be absent;
+otherwise it becomes a plain read. The conversion splits the containing block
+at the read, moves the remaining instructions and the original terminator into
+a new merge block, and adds the null-check, presence-check, null-result, and
+value blocks. New blocks belong to the lifetime region and to every exception
+component of the original block. New temporary slots and blocks are appended
+after the existing ones in instruction order. When the original destination is
+read-only, both paths assign a new temporary that is copied to the destination
+in the merge block.
+
 ## 7. Terminators
 
 Terminator operands after the source span are:
@@ -339,7 +444,7 @@ Terminator operands after the source span are:
 |---|---|
 | `jump` | `target: block` |
 | `branch` | `condition: slot`, `trueTarget: block`, `falseTarget: block` |
-| `return` | `value: slot \| none` |
+| `return` | `value: slot | none` |
 | `throw` | `error: slot` |
 | `resume` | — |
 
@@ -402,13 +507,17 @@ The reader MUST reject unsupported format versions, invalid references, invalid 
 Hosts MAY configure positive limits for document, string, token, type-nesting,
 type, function, slot, block, instruction, list-element, diagnostic, total
 attribute, per-target attribute, skipped unknown-payload token, source-type
-name, and provider-symbol mapping counts. A limit violation MUST fail reading
+name, and provider-symbol mapping counts. Per-function slot and block limits
+also apply during expansion of optional accesses in formats 1 and 2.
+A limit violation MUST fail reading
 without returning a partial program.
 
 ## 10. Compatibility
 
-MuIR version 3 adds the required executable `store-global` instruction and
-mutable parameter semantics. The canonical writer emits only version 3,
+MuIR version 3 adds the required executable `store-global` instruction,
+mutable parameter semantics, the unified item instructions, and `length`. It
+removes the `isOptional` flag in favor of explicit optional-access control
+flow, and the unary `identity` operator. The canonical writer emits only version 3,
 including for programs targeting earlier MuLang versions. There is no
 downlevel output or target-format setting. Readers retain formats 1, 2, and 3;
 formats 1 and 2 cannot encode global stores or mutable parameters and reject
@@ -425,10 +534,14 @@ Earlier prerelease MuIR 2 layouts are not compatibility formats and MUST be
 rejected. A MuIR 2 document therefore always contains the `attributes` section
 and has no positional slot-name operand.
 
+Likewise, the MuIR 3 layout written by `0.5.0-alpha.3` is not a compatibility
+format. Its property, element, and `identity` instructions fail as unknown
+constructs; a document that uses none of them keeps its meaning.
+
 MuIR compatibility is defined by the wire contract, not by .NET enum names,
 record names, or numeric enum values.
 
-Changing an existing token, operand order, required field, or semantic interpretation requires a new MuIR format version. Adding an instruction, terminator, type form, or other required executable construct also requires a new version.
+Once a format version is published in a stable release, changing an existing token, operand order, required field, or semantic interpretation requires a new MuIR format version. Adding an instruction, terminator, type form, or other required executable construct also requires a new version. Prerelease layouts of an unreleased format version carry no such guarantee.
 
 A reader MUST reject unknown required constructs and unsupported versions
 rather than guessing. Version 1 and 2 fixtures remain reader-compatibility

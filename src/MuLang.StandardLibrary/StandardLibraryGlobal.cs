@@ -52,6 +52,17 @@ public sealed class StandardLibraryGlobal : IStandardLibrarySymbol
     public LanguageVersion MinimumLanguageVersion { get; }
 
     /// <inheritdoc />
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is not defined or precedes <see cref="MinimumLanguageVersion" />.</exception>
+    public LanguageVersion? MaximumLanguageVersion
+    {
+        get;
+        init => field = StandardLibrarySymbolValidation.ValidateMaximumLanguageVersion(
+            value,
+            MinimumLanguageVersion
+        );
+    }
+
+    /// <inheritdoc />
     public StandardLibraryCapability Capability { get; }
 
     /// <inheritdoc />

@@ -6,6 +6,7 @@ using MuLang.Core.Types;
 namespace MuLang.StandardLibrary;
 
 /// <summary>Composes selected standard-library symbols into MuLang environments.</summary>
+/// <remarks>Retired module members are omitted unless explicitly requested, in which case composition fails.</remarks>
 public static class StandardLibraryComposer
 {
     /// <summary>Creates an environment from a symbol selection.</summary>
@@ -65,6 +66,8 @@ public static class StandardLibraryComposer
             throw new ArgumentOutOfRangeException(nameof(languageVersion));
         }
 
+        HashSet<string> retiredIds = new (StringComparer.Ordinal);
+
         foreach (IStandardLibrarySymbol symbol in selection.Symbols)
         {
             if (languageVersion < symbol.MinimumLanguageVersion)
@@ -73,6 +76,38 @@ public static class StandardLibraryComposer
                     $"Standard-library symbol '{symbol.Name}' ({symbol.Id}) requires language version {symbol.MinimumLanguageVersion}, but {languageVersion} was selected."
                 );
             }
+
+            if (symbol.MaximumLanguageVersion is { } maximum && languageVersion > maximum)
+            {
+                if (selection.ExplicitSymbolIds.Contains(symbol.Id))
+                {
+                    throw new InvalidOperationException(
+                        $"Standard-library symbol '{symbol.Name}' ({symbol.Id}) is available through {maximum}, but {languageVersion} was selected."
+                    );
+                }
+
+                retiredIds.Add(symbol.Id);
+            }
+        }
+
+        if (retiredIds.Count > 0)
+        {
+            IStandardLibrarySymbol[] available =
+            [
+                .. selection.Symbols.Where(symbol => !retiredIds.Contains(symbol.Id)),
+            ];
+            IStandardLibrarySymbol? dependent = available.FirstOrDefault(
+                symbol => symbol.Dependencies.Any(dependency => retiredIds.Contains(dependency.Id))
+            );
+
+            if (dependent is not null)
+            {
+                throw new InvalidOperationException(
+                    $"Standard-library symbol '{dependent.Name}' ({dependent.Id}) depends on a symbol that is unavailable in language version {languageVersion}."
+                );
+            }
+
+            selection = StandardLibrarySelection.Create(available);
         }
 
         EnvironmentBuilder builder = new ();

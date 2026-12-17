@@ -5,6 +5,7 @@ using MuLang.Core.Text;
 using MuLang.Core.Types;
 using MuLang.IR;
 using System.Diagnostics.CodeAnalysis;
+using System.Text;
 
 namespace MuLang.Exporters.DotNet;
 
@@ -370,24 +371,13 @@ internal static class DotNetRuntimeOperations
     public static object? GetProperty(
         object? target,
         string name,
-        bool isOptional,
-        bool isArrayLength,
         TypeSymbol expectedType,
         TextSpan span
     )
     {
         if (target is null)
         {
-            return isOptional ? null : throw NullTarget(span);
-        }
-
-        if (isArrayLength)
-        {
-            return EnsureValueType(
-                (long)GetArrayCount(target, span),
-                expectedType,
-                span
-            );
+            throw NullTarget(span);
         }
 
         if (TryGetProperty(target, name, out object? value))
@@ -395,18 +385,46 @@ internal static class DotNetRuntimeOperations
             return EnsureValueType(value, expectedType, span);
         }
 
-        if (!isOptional)
+        throw DotNetRuntimeErrorFactory.Create(
+            DotNetRuntimeErrorCodes.MissingProperty,
+            $"Property '{name}' does not exist.",
+            RuntimeErrorCategory.Operation,
+            true,
+            span
+        );
+    }
+
+    public static long Length(
+        DotNetRuntimeContext context,
+        object? value,
+        TextSpan span
+    )
+    {
+        if (value is null)
         {
-            throw DotNetRuntimeErrorFactory.Create(
-                DotNetRuntimeErrorCodes.MissingProperty,
-                $"Property '{name}' does not exist.",
-                RuntimeErrorCategory.Operation,
-                true,
-                span
-            );
+            throw NullTarget(span);
         }
 
-        return null;
+        if (value is not string text)
+        {
+            return GetArrayCount(value, span);
+        }
+
+        const int scalarsPerBudgetUnit = 1024;
+        long count = 0;
+        context.Consume(span);
+
+        foreach (Rune _ in text.EnumerateRunes())
+        {
+            count++;
+
+            if (count % scalarsPerBudgetUnit == 0)
+            {
+                context.Consume(span);
+            }
+        }
+
+        return count;
     }
 
     public static void SetProperty(
@@ -465,24 +483,20 @@ internal static class DotNetRuntimeOperations
         object? target,
         object? index,
         bool isObjectAccess,
-        bool isOptional,
         TypeSymbol expectedType,
         TextSpan span
     )
     {
         if (target is null)
         {
-            return isOptional ? null : throw NullTarget(span);
+            throw NullTarget(span);
         }
 
         if (isObjectAccess)
         {
-            string key = RequireString(index, span);
             return GetProperty(
                 target,
-                key,
-                isOptional,
-                false,
+                RequireString(index, span),
                 expectedType,
                 span
             );
@@ -538,7 +552,7 @@ internal static class DotNetRuntimeOperations
         }
     }
 
-    public static void RemoveElementProperty(
+    public static void RemoveDynamicProperty(
         object? target,
         object? key,
         TextSpan span
@@ -1157,7 +1171,6 @@ internal static class DotNetRuntimeOperations
     {
         return operation switch
         {
-            IrUnaryOperator.Identity => PrimitiveUnaryOperation.Identity,
             IrUnaryOperator.Negate => PrimitiveUnaryOperation.Negate,
             IrUnaryOperator.LogicalNot => PrimitiveUnaryOperation.LogicalNot,
             IrUnaryOperator.BitwiseNot => PrimitiveUnaryOperation.BitwiseNot,

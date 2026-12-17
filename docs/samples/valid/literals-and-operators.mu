@@ -14,6 +14,8 @@ var escapedText = "quote: \"MuLang\", slash: \\, newline:\n, tab:\t, rocket: \U0
 var arithmetic = decimalInteger + 2 * 3 - 4 / 2 % 2;
 var numericPromotion: number = arithmetic + decimalFloat;
 var concatenation = escapedText + ": " + booleanValue;
+var textLength = escapedText.length;
+var optionalTextLength = nullValue?.length;
 var comparison = decimalInteger >= binaryInteger;
 var structuralEquality = [1, 2] == [1, 2];
 var identityEquality = nullValue === null;

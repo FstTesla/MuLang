@@ -1650,23 +1650,22 @@ public static class IrValidator
                 break;
             }
 
-            case IrInstruction.HasProperty propertyTest:
+            case IrInstruction.HasItem item:
             {
                 ValidateSlotType(
                     program,
-                    propertyTest.Destination,
+                    item.Destination,
                     TypeSymbols.Bool,
-                    propertyTest.Span,
+                    item.Span,
                     diagnostics
                 );
-                ValidateSlot(program, propertyTest.Target, propertyTest.Span, diagnostics);
-                ValidateSlotType(
-                    program,
-                    propertyTest.Key,
-                    TypeSymbols.String,
-                    propertyTest.Span,
-                    diagnostics
-                );
+                ValidateObjectItemAccess(program, item.Target, item.Key, item.Span, diagnostics);
+                break;
+            }
+
+            case IrInstruction.Length length:
+            {
+                ValidateLength(program, length, diagnostics);
                 break;
             }
 
@@ -1800,94 +1799,21 @@ public static class IrValidator
                 break;
             }
 
-            case IrInstruction.GetProperty property:
+            case IrInstruction.GetItem item:
             {
-                ValidatePropertyRead(program, property, diagnostics);
+                ValidateItemRead(program, item, diagnostics);
                 break;
             }
 
-            case IrInstruction.SetProperty property:
+            case IrInstruction.SetItem item:
             {
-                ValidatePropertyWrite(program, property, diagnostics);
+                ValidateItemWrite(program, item, diagnostics);
                 break;
             }
 
-            case IrInstruction.RemoveProperty property:
+            case IrInstruction.RemoveItem item:
             {
-                ValidateSlot(program, property.Target, property.Span, diagnostics);
-                IrSlot? target = GetSlot(program, property.Target);
-                TypeSymbol? targetType = target is null
-                    ? null
-                    : GetNonNullable(target.Type);
-
-                if (
-                    targetType is ObjectTypeSymbol objectType &&
-                    objectType.TryGetProperty(
-                        property.Name,
-                        out ObjectPropertySymbol? declaration
-                    ) &&
-                    (!declaration.IsOptional || declaration.IsReadOnly)
-                )
-                {
-                    Report(
-                        diagnostics,
-                        IrDiagnosticCodes.InvalidStructure,
-                        property.Span,
-                        $"IR cannot remove property '{property.Name}' because it is required or read-only."
-                    );
-                }
-
-                break;
-            }
-
-            case IrInstruction.GetElement element:
-            {
-                ValidateElementRead(program, element, diagnostics);
-                break;
-            }
-
-            case IrInstruction.SetElement element:
-            {
-                ValidateElementWrite(program, element, diagnostics);
-                break;
-            }
-
-            case IrInstruction.RemoveElementProperty property:
-            {
-                ValidateSlot(program, property.Target, property.Span, diagnostics);
-                ValidateSlotType(
-                    program,
-                    property.Key,
-                    TypeSymbols.String,
-                    property.Span,
-                    diagnostics
-                );
-
-                IrSlot? target = GetSlot(program, property.Target);
-
-                if (
-                    target is not null &&
-                    GetNonNullable(target.Type) is ObjectTypeSymbol objectType &&
-                    TryGetConstantString(
-                        program,
-                        property.Key,
-                        out string propertyName
-                    ) &&
-                    objectType.TryGetProperty(
-                        propertyName,
-                        out ObjectPropertySymbol? declaration
-                    ) &&
-                    (!declaration.IsOptional || declaration.IsReadOnly)
-                )
-                {
-                    Report(
-                        diagnostics,
-                        IrDiagnosticCodes.InvalidStructure,
-                        property.Span,
-                        $"IR cannot remove property '{propertyName}' because it is required or read-only."
-                    );
-                }
-
+                ValidateItemRemoval(program, item, diagnostics);
                 break;
             }
 
@@ -1923,7 +1849,7 @@ public static class IrValidator
 
         TypeSymbol? expectedType = unary.Operator switch
         {
-            IrUnaryOperator.Identity or IrUnaryOperator.Negate
+            IrUnaryOperator.Negate
                 when destination.Type.Kind is
                     TypeKind.Int or
                     TypeKind.Float or
@@ -2025,57 +1951,126 @@ public static class IrValidator
         }
     }
 
-    private static void ValidatePropertyRead(
+    private static void ValidateItemRead(
         IrProgram program,
-        IrInstruction.GetProperty property,
+        IrInstruction.GetItem item,
         ICollection<Diagnostic> diagnostics
     )
     {
-        IrSlot? destination = GetSlot(program, property.Destination);
-        IrSlot? target = GetSlot(program, property.Target);
+        IrSlot? destination = GetSlot(program, item.Destination);
+        IrSlot? target = GetSlot(program, item.Target);
+        IrSlot? key = GetKeySlot(program, item.Key);
 
-        if (destination is null || target is null)
+        if (destination is null || target is null || key is null && item.Key is IrItemKey.Computed)
         {
-            ValidateSlot(program, property.Destination, property.Span, diagnostics);
-            ValidateSlot(program, property.Target, property.Span, diagnostics);
+            ValidateSlot(program, item.Destination, item.Span, diagnostics);
+            ValidateSlot(program, item.Target, item.Span, diagnostics);
+            ValidateKeySlot(program, item.Key, item.Span, diagnostics);
             return;
         }
 
         TypeSymbol targetType = GetNonNullable(target.Type);
-        TypeSymbol? expectedType;
+        bool isValid = item.Key switch
+        {
+            IrItemKey.Named named =>
+                IrItemSemantics.GetPropertyReadType(targetType, named.Name) is { } propertyType &&
+                TypeRelations.AreEquivalent(destination.Type, propertyType),
+            _ when targetType is ArrayTypeSymbol arrayType =>
+                AreType(key!, TypeSymbols.Int) &&
+                TypeRelations.AreEquivalent(destination.Type, arrayType.ElementType),
+            _ => IsObjectLike(targetType) && AreType(key!, TypeSymbols.String),
+        };
 
-        if (property.IsArrayLength && targetType is ArrayTypeSymbol)
+        if (!isValid)
         {
-            expectedType =
-                property.IsOptional && target.Type is NullableTypeSymbol
-                    ? TypeSymbols.Nullable(TypeSymbols.Int)
-                    : TypeSymbols.Int;
+            Report(
+                diagnostics,
+                IrDiagnosticCodes.TypeMismatch,
+                item.Span,
+                "IR item read has incompatible target, key, or destination types."
+            );
         }
-        else if (
-            targetType.Kind == TypeKind.ErrorValue &&
-            TryGetErrorPropertyType(
-                property.Name,
-                out TypeSymbol errorPropertyType,
-                out bool isOptional
+    }
+
+    private static void ValidateItemWrite(
+        IrProgram program,
+        IrInstruction.SetItem item,
+        ICollection<Diagnostic> diagnostics
+    )
+    {
+        IrSlot? target = GetSlot(program, item.Target);
+        IrSlot? key = GetKeySlot(program, item.Key);
+        IrSlot? value = GetSlot(program, item.Value);
+
+        if (target is null || value is null || key is null && item.Key is IrItemKey.Computed)
+        {
+            ValidateSlot(program, item.Target, item.Span, diagnostics);
+            ValidateKeySlot(program, item.Key, item.Span, diagnostics);
+            ValidateSlot(program, item.Value, item.Span, diagnostics);
+            return;
+        }
+
+        TypeSymbol targetType = GetNonNullable(target.Type);
+        bool isValid;
+
+        if (item.Key is IrItemKey.Named named)
+        {
+            isValid = IsValidNamedWrite(targetType, named.Name, value);
+        }
+        else if (targetType is ArrayTypeSymbol arrayType)
+        {
+            isValid =
+                !arrayType.IsReadOnly &&
+                AreType(key!, TypeSymbols.Int) &&
+                TypeRelations.AreEquivalent(value.Type, arrayType.ElementType);
+        }
+        else
+        {
+            isValid = IsValidComputedObjectWrite(program, targetType, key!, value);
+        }
+
+        if (!isValid)
+        {
+            Report(
+                diagnostics,
+                IrDiagnosticCodes.TypeMismatch,
+                item.Span,
+                "IR item write has incompatible target, key, or value types."
+            );
+        }
+
+        bool IsValidNamedWrite(TypeSymbol targetType, string name, IrSlot value)
+        {
+            TypeSymbol? expectedType;
+
+            if (
+                targetType is ObjectTypeSymbol objectType &&
+                objectType.TryGetProperty(name, out ObjectPropertySymbol? symbol)
             )
-        )
-        {
-            expectedType =
-                property.IsOptional && isOptional
-                    ? MakeNullable(errorPropertyType)
-                    : errorPropertyType;
-        }
-        else if (targetType is ObjectTypeSymbol objectType)
-        {
-            if (objectType.TryGetProperty(property.Name, out ObjectPropertySymbol? symbol))
             {
-                expectedType =
-                    property.IsOptional &&
-                    (target.Type is NullableTypeSymbol || symbol.IsOptional)
-                        ? MakeNullable(symbol.Type)
-                        : symbol.Type;
+                if (!symbol.IsReadOnly)
+                {
+                    expectedType = symbol.Type;
+                }
+                else
+                {
+                    expectedType = null;
+
+                    if (targetType.Kind == TypeKind.ErrorValue)
+                    {
+                        Report(
+                            diagnostics,
+                            IrDiagnosticCodes.InvalidStructure,
+                            item.Span,
+                            $"IR cannot assign read-only error property '{name}'."
+                        );
+                    }
+                }
             }
-            else if (objectType.IsOpen)
+            else if (
+                targetType.Kind == TypeKind.Object ||
+                targetType is ObjectTypeSymbol { IsOpen: true }
+            )
             {
                 expectedType = TypeSymbols.Nullable(TypeSymbols.Unknown);
             }
@@ -2083,198 +2078,21 @@ public static class IrValidator
             {
                 expectedType = null;
             }
-        }
-        else if (targetType.Kind == TypeKind.Object)
-        {
-            expectedType = TypeSymbols.Nullable(TypeSymbols.Unknown);
-        }
-        else
-        {
-            expectedType = null;
+
+            return expectedType is not null &&
+                TypeRelations.AreEquivalent(value.Type, expectedType);
         }
 
-        if (
-            expectedType is null ||
-            !TypeRelations.AreEquivalent(destination.Type, expectedType)
-        )
-        {
-            Report(
-                diagnostics,
-                IrDiagnosticCodes.TypeMismatch,
-                property.Span,
-                "IR property read has incompatible target or destination types."
-            );
-        }
-    }
-
-    private static void ValidatePropertyWrite(
-        IrProgram program,
-        IrInstruction.SetProperty property,
-        ICollection<Diagnostic> diagnostics
-    )
-    {
-        IrSlot? target = GetSlot(program, property.Target);
-        IrSlot? value = GetSlot(program, property.Value);
-
-        if (target is null || value is null)
-        {
-            ValidateSlot(program, property.Target, property.Span, diagnostics);
-            ValidateSlot(program, property.Value, property.Span, diagnostics);
-            return;
-        }
-
-        TypeSymbol targetType = GetNonNullable(target.Type);
-        TypeSymbol? expectedType;
-
-        if (
-            targetType is ObjectTypeSymbol objectType &&
-            objectType.TryGetProperty(property.Name, out ObjectPropertySymbol? symbol)
-        )
-        {
-            if (!symbol.IsReadOnly)
-            {
-                expectedType = symbol.Type;
-            }
-            else
-            {
-                expectedType = null;
-
-                if (targetType.Kind == TypeKind.ErrorValue)
-                {
-                    Report(
-                        diagnostics,
-                        IrDiagnosticCodes.InvalidStructure,
-                        property.Span,
-                        $"IR cannot remove read-only error property '{property.Name}'."
-                    );
-                }
-            }
-        }
-        else if (
-            targetType.Kind == TypeKind.Object ||
-            targetType is ObjectTypeSymbol { IsOpen: true }
-        )
-        {
-            expectedType = TypeSymbols.Nullable(TypeSymbols.Unknown);
-        }
-        else
-        {
-            expectedType = null;
-        }
-
-        if (
-            expectedType is null ||
-            !TypeRelations.AreEquivalent(value.Type, expectedType)
-        )
-        {
-            Report(
-                diagnostics,
-                IrDiagnosticCodes.TypeMismatch,
-                property.Span,
-                "IR property write has incompatible target or value types."
-            );
-        }
-    }
-
-    private static void ValidateElementRead(
-        IrProgram program,
-        IrInstruction.GetElement element,
-        ICollection<Diagnostic> diagnostics
-    )
-    {
-        IrSlot? destination = GetSlot(program, element.Destination);
-        IrSlot? target = GetSlot(program, element.Target);
-        IrSlot? index = GetSlot(program, element.Index);
-
-        if (destination is null || target is null || index is null)
-        {
-            ValidateSlot(program, element.Destination, element.Span, diagnostics);
-            ValidateSlot(program, element.Target, element.Span, diagnostics);
-            ValidateSlot(program, element.Index, element.Span, diagnostics);
-            return;
-        }
-
-        TypeSymbol targetType = GetNonNullable(target.Type);
-        bool isValid;
-
-        if (element.IsObjectAccess)
-        {
-            isValid =
-                targetType.Kind is
-                    TypeKind.Object or
-                    TypeKind.StructuredObject or
-                    TypeKind.ErrorValue &&
-                AreType(index, TypeSymbols.String);
-        }
-        else
-        {
-            isValid =
-                targetType is ArrayTypeSymbol arrayType &&
-                AreType(index, TypeSymbols.Int) &&
-                TypeRelations.AreEquivalent(
-                    destination.Type,
-                    element.IsOptional && target.Type is NullableTypeSymbol
-                        ? MakeNullable(arrayType.ElementType)
-                        : arrayType.ElementType
-                );
-        }
-
-        if (!isValid)
-        {
-            Report(
-                diagnostics,
-                IrDiagnosticCodes.TypeMismatch,
-                element.Span,
-                "IR element read has incompatible target, index, or destination types."
-            );
-        }
-    }
-
-    private static void ValidateElementWrite(
-        IrProgram program,
-        IrInstruction.SetElement element,
-        ICollection<Diagnostic> diagnostics
-    )
-    {
-        IrSlot? target = GetSlot(program, element.Target);
-        IrSlot? index = GetSlot(program, element.Index);
-        IrSlot? value = GetSlot(program, element.Value);
-
-        if (target is null || index is null || value is null)
-        {
-            ValidateSlot(program, element.Target, element.Span, diagnostics);
-            ValidateSlot(program, element.Index, element.Span, diagnostics);
-            ValidateSlot(program, element.Value, element.Span, diagnostics);
-            return;
-        }
-
-        TypeSymbol targetType = GetNonNullable(target.Type);
-        bool isValid = element.IsObjectAccess
-            ? IsValidObjectElementWrite(program, targetType, index, value)
-            : targetType is ArrayTypeSymbol { IsReadOnly: false } arrayType &&
-            AreType(index, TypeSymbols.Int) &&
-            TypeRelations.AreEquivalent(value.Type, arrayType.ElementType);
-
-        if (!isValid)
-        {
-            Report(
-                diagnostics,
-                IrDiagnosticCodes.TypeMismatch,
-                element.Span,
-                "IR element write has incompatible target, index, or value types."
-            );
-        }
-
-        static bool IsValidObjectElementWrite(
+        static bool IsValidComputedObjectWrite(
             IrProgram program,
             TypeSymbol targetType,
-            IrSlot index,
+            IrSlot key,
             IrSlot value
         )
         {
             if (
                 targetType.Kind is not (TypeKind.Object or TypeKind.StructuredObject) ||
-                !AreType(index, TypeSymbols.String)
+                !AreType(key, TypeSymbols.String)
             )
             {
                 return false;
@@ -2284,7 +2102,7 @@ public static class IrValidator
                 targetType is not ObjectTypeSymbol objectType ||
                 !TryGetConstantString(
                     program,
-                    index.Id,
+                    key.Id,
                     out string propertyName
                 )
             )
@@ -2309,6 +2127,142 @@ public static class IrValidator
                     value.Type
                 );
         }
+    }
+
+    private static void ValidateItemRemoval(
+        IrProgram program,
+        IrInstruction.RemoveItem item,
+        ICollection<Diagnostic> diagnostics
+    )
+    {
+        if (!ValidateObjectItemAccess(program, item.Target, item.Key, item.Span, diagnostics))
+        {
+            return;
+        }
+
+        string? propertyName = item.Key switch
+        {
+            IrItemKey.Named named => named.Name,
+            IrItemKey.Computed computed when TryGetConstantString(
+                program,
+                computed.Slot,
+                out string constantName
+            ) => constantName,
+            _ => null,
+        };
+
+        if (
+            propertyName is not null &&
+            GetNonNullable(GetSlot(program, item.Target)!.Type) is ObjectTypeSymbol objectType &&
+            objectType.TryGetProperty(
+                propertyName,
+                out ObjectPropertySymbol? declaration
+            ) &&
+            (!declaration.IsOptional || declaration.IsReadOnly)
+        )
+        {
+            Report(
+                diagnostics,
+                IrDiagnosticCodes.InvalidStructure,
+                item.Span,
+                $"IR cannot remove property '{propertyName}' because it is required or read-only."
+            );
+        }
+    }
+
+    private static bool ValidateObjectItemAccess(
+        IrProgram program,
+        int targetId,
+        IrItemKey key,
+        TextSpan span,
+        ICollection<Diagnostic> diagnostics
+    )
+    {
+        IrSlot? target = GetSlot(program, targetId);
+        IrSlot? keySlot = GetKeySlot(program, key);
+
+        if (target is null || keySlot is null && key is IrItemKey.Computed)
+        {
+            ValidateSlot(program, targetId, span, diagnostics);
+            ValidateKeySlot(program, key, span, diagnostics);
+            return false;
+        }
+
+        if (
+            !IsObjectLike(GetNonNullable(target.Type)) ||
+            keySlot is not null && !AreType(keySlot, TypeSymbols.String)
+        )
+        {
+            Report(
+                diagnostics,
+                IrDiagnosticCodes.TypeMismatch,
+                span,
+                "IR item access requires an object target and a string key."
+            );
+            return false;
+        }
+
+        return true;
+    }
+
+    private static void ValidateLength(
+        IrProgram program,
+        IrInstruction.Length length,
+        ICollection<Diagnostic> diagnostics
+    )
+    {
+        ValidateSlotType(
+            program,
+            length.Destination,
+            TypeSymbols.Int,
+            length.Span,
+            diagnostics
+        );
+        IrSlot? source = GetSlot(program, length.Source);
+
+        if (source is null)
+        {
+            ValidateSlot(program, length.Source, length.Span, diagnostics);
+            return;
+        }
+
+        if (GetNonNullable(source.Type) is not (ArrayTypeSymbol or { Kind: TypeKind.String }))
+        {
+            Report(
+                diagnostics,
+                IrDiagnosticCodes.TypeMismatch,
+                length.Span,
+                "IR length requires a string or array source."
+            );
+        }
+    }
+
+    private static IrSlot? GetKeySlot(IrProgram program, IrItemKey key)
+    {
+        return key is IrItemKey.Computed computed
+            ? GetSlot(program, computed.Slot)
+            : null;
+    }
+
+    private static void ValidateKeySlot(
+        IrProgram program,
+        IrItemKey key,
+        TextSpan span,
+        ICollection<Diagnostic> diagnostics
+    )
+    {
+        if (key is IrItemKey.Computed computed)
+        {
+            ValidateSlot(program, computed.Slot, span, diagnostics);
+        }
+    }
+
+    private static bool IsObjectLike(TypeSymbol type)
+    {
+        return type.Kind is
+            TypeKind.Object or
+            TypeKind.StructuredObject or
+            TypeKind.ErrorValue;
     }
 
     private static bool TryGetConstantString(
@@ -2382,54 +2336,6 @@ public static class IrValidator
         return type is NullableTypeSymbol
             ? type
             : TypeSymbols.Nullable(type);
-    }
-
-    private static bool TryGetErrorPropertyType(
-        string name,
-        out TypeSymbol type,
-        out bool isOptional
-    )
-    {
-        switch (name)
-        {
-            case "code":
-            case "category":
-            case "message":
-            {
-                type = TypeSymbols.String;
-                isOptional = false;
-                return true;
-            }
-
-            case "cause":
-            {
-                type = TypeSymbols.ErrorValue;
-                isOptional = true;
-                return true;
-            }
-
-            case "data":
-            {
-                type = TypeSymbols.Nullable(TypeSymbols.Unknown);
-                isOptional = true;
-                return true;
-            }
-
-            case "spanStart":
-            case "spanLength":
-            {
-                type = TypeSymbols.Int;
-                isOptional = false;
-                return true;
-            }
-
-            default:
-            {
-                type = TypeSymbols.ErrorRecovery;
-                isOptional = false;
-                return false;
-            }
-        }
     }
 
     private static void ValidateProviderCall(
@@ -3023,11 +2929,11 @@ public static class IrValidator
             IrInstruction.Truthiness truthiness => truthiness.Destination,
             IrInstruction.TypeTest typeTest => typeTest.Destination,
             IrInstruction.IsNull isNull => isNull.Destination,
-            IrInstruction.HasProperty propertyTest => propertyTest.Destination,
+            IrInstruction.HasItem item => item.Destination,
+            IrInstruction.Length length => length.Destination,
             IrInstruction.CreateArray array => array.Destination,
             IrInstruction.CreateObject objectValue => objectValue.Destination,
-            IrInstruction.GetProperty property => property.Destination,
-            IrInstruction.GetElement element => element.Destination,
+            IrInstruction.GetItem item => item.Destination,
             IrInstruction.ProviderCall call => call.Destination,
             IrInstruction.UserCall call => call.Destination,
             _ => null,
@@ -3046,23 +2952,24 @@ public static class IrValidator
             IrInstruction.Truthiness truthiness => [ truthiness.Source ],
             IrInstruction.TypeTest typeTest => [ typeTest.Source ],
             IrInstruction.IsNull isNull => [ isNull.Source ],
-            IrInstruction.HasProperty propertyTest =>
-                [ propertyTest.Target, propertyTest.Key ],
+            IrInstruction.HasItem item => [ item.Target, .. GetKeyOperands(item.Key) ],
+            IrInstruction.Length length => [ length.Source ],
             IrInstruction.CreateArray array => array.Elements,
             IrInstruction.CreateObject objectValue =>
                 objectValue.Properties.Select(static property => property.Value),
-            IrInstruction.GetProperty property => [ property.Target ],
-            IrInstruction.SetProperty property => [ property.Target, property.Value ],
-            IrInstruction.RemoveProperty property => [ property.Target ],
-            IrInstruction.GetElement element => [ element.Target, element.Index ],
-            IrInstruction.SetElement element =>
-                [ element.Target, element.Index, element.Value ],
-            IrInstruction.RemoveElementProperty property =>
-                [ property.Target, property.Key ],
+            IrInstruction.GetItem item => [ item.Target, .. GetKeyOperands(item.Key) ],
+            IrInstruction.SetItem item =>
+                [ item.Target, .. GetKeyOperands(item.Key), item.Value ],
+            IrInstruction.RemoveItem item => [ item.Target, .. GetKeyOperands(item.Key) ],
             IrInstruction.ProviderCall call => call.Arguments,
             IrInstruction.UserCall call => call.Arguments,
             _ => [ ],
         };
+
+        static IEnumerable<int> GetKeyOperands(IrItemKey key) =>
+            key is IrItemKey.Computed computed
+                ? [ computed.Slot ]
+                : [ ];
     }
 
     private static IEnumerable<int> GetOperands(IrTerminator terminator)

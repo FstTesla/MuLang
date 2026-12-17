@@ -260,9 +260,14 @@ public static class StandardLibraryCatalog
         );
 
         /// <summary>Gets the <c>stringLength</c> function.</summary>
-        public static StandardLibraryFunction StringLength { get; } = Create(
-            "string.inspection", "stringLength", TypeSymbols.Int, LanguageVersion.Version1, StandardLibraryCapability.Deterministic, ("value", TypeSymbols.String)
-        );
+        public static StandardLibraryFunction StringLength { get; } = new (
+            CreateDeclaration("string.inspection", "stringLength", TypeSymbols.Int, ("value", TypeSymbols.String)),
+            LanguageVersion.Version1,
+            StandardLibraryCapability.Deterministic
+        )
+        {
+            MaximumLanguageVersion = LanguageVersion.Version1_2,
+        };
 
         /// <summary>Gets the <c>charAt</c> function.</summary>
         public static StandardLibraryFunction CharAt { get; } = Create(
@@ -542,14 +547,24 @@ public static class StandardLibraryCatalog
         )
         {
             return new StandardLibraryFunction(
-                new FunctionSymbol(
-                    $"mulang.std.{module}.function.{name}",
-                    name,
-                    parameters.Select(static parameter => new ParameterSymbol(parameter.Name, parameter.Type)),
-                    returnType
-                ),
+                CreateDeclaration(module, name, returnType, parameters),
                 minimumLanguageVersion,
                 capability
+            );
+        }
+
+        private static FunctionSymbol CreateDeclaration(
+            string module,
+            string name,
+            TypeSymbol returnType,
+            params (string Name, TypeSymbol Type)[] parameters
+        )
+        {
+            return new FunctionSymbol(
+                $"mulang.std.{module}.function.{name}",
+                name,
+                parameters.Select(static parameter => new ParameterSymbol(parameter.Name, parameter.Type)),
+                returnType
             );
         }
     }

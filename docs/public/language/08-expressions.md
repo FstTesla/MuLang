@@ -272,6 +272,11 @@ Array element syntax cannot be used to access `length`; array indexes always req
 
 The intrinsic `length` property is not considered an object property and is not visible to the `has` operator.
 
+Strings also expose an intrinsic read-only `length` property. It returns the number of Unicode scalar values as a non-negative `int`, consistently with the scalar-based indexes of the standard-library string functions. The nullability and optional-access rules of array `length` apply unchanged: `text?.length` has type `int?` for a nullable `text`. Assigning or removing `length` is invalid.
+
+> [!EARLIER]
+> Before MuLang 1.3, strings have no `length` property, and `text.length` is an unknown-property error. The standard-library function `stringLength` provides the same count in those versions.
+
 Every array element read validates the retrieved value against the statically expected element type. A mutation through another alias that invalidates the current shape therefore causes a runtime type error on the later read.
 
 > [!EXAMPLE]
@@ -280,6 +285,12 @@ Every array element read validates the retrieved value against the statically ex
 > ```mulang
 > var values = [1, 2];
 > return values[0] + values.length;
+> ```
+>
+> This expression produces `4`, because the emoji is one Unicode scalar value:
+>
+> ```mulang
+> "a😀bc".length
 > ```
 >
 > This expression produces an invalid-index runtime error:

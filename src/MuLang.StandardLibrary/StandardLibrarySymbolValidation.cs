@@ -33,6 +33,17 @@ internal static class StandardLibrarySymbolValidation
         }
     }
 
+    public static LanguageVersion? ValidateMaximumLanguageVersion(
+        LanguageVersion? maximumLanguageVersion,
+        LanguageVersion minimumLanguageVersion
+    )
+    {
+        return maximumLanguageVersion is { } maximum &&
+            (!Enum.IsDefined(maximum) || maximum < minimumLanguageVersion)
+            ? throw new ArgumentOutOfRangeException(nameof(maximumLanguageVersion))
+            : maximumLanguageVersion;
+    }
+
     public static IReadOnlyList<IStandardLibrarySymbol> CopyDependencies(
         IEnumerable<IStandardLibrarySymbol>? dependencies,
         string symbolId

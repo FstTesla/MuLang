@@ -1,0 +1,69 @@
+muir 2
+mode program
+environment "env"
+profile "profile"
+types 13
+type t0 intrinsic int
+type t1 intrinsic bool
+type t2 nullable t0
+type t3 intrinsic string
+type t4 nullable t3
+type t5 object closed 2 ["label" t3 optional mutable, "value" t0 required mutable]
+type t6 nullable t5
+type t7 array mutable t0
+type t8 nullable t7
+type t9 intrinsic unknown
+type t10 nullable t9
+type t11 intrinsic object
+type t12 intrinsic error
+
+entry "$entry" t2 bb0 slots 1 blocks 1 lifetime-regions 1 exception-regions 0 {
+  lifetime-region lr0 parent none entry bb0
+  slot %0 temporary t2 mutable region lr0
+  block bb0 region lr0 instructions 1 {
+    ins constant 0 1 %0 t2 null
+    term return 1 1 %0
+  }
+}
+users 1
+
+user "user.access" t2 bb0 slots 14 blocks 3 lifetime-regions 2 exception-regions 1 {
+  lifetime-region lr0 parent none entry bb0
+  lifetime-region lr1 parent lr0 entry bb1
+  exception-region er0 parent none parent-part none protected bb0 [bb0] handler bb1 %13 [bb1] cleanup none
+  slot %0 parameter t6 readonly region lr0
+  slot %1 parameter t5 readonly region lr0
+  slot %2 parameter t8 readonly region lr0
+  slot %3 parameter t0 readonly region lr0
+  slot %4 parameter t11 readonly region lr0
+  slot %5 parameter t3 readonly region lr0
+  slot %6 temporary t2 mutable region lr0
+  slot %7 temporary t4 mutable region lr0
+  slot %8 temporary t4 mutable region lr0
+  slot %9 temporary t2 mutable region lr0
+  slot %10 temporary t2 mutable region lr0
+  slot %11 temporary t10 mutable region lr0
+  slot %12 local t2 readonly region lr0
+  slot %13 local t12 readonly region lr1
+  block bb0 region lr0 instructions 7 {
+    ins get-property 2 1 %6 %0 "value" true false
+    ins get-property 3 1 %7 %0 "label" true false
+    ins get-property 4 1 %8 %1 "label" true false
+    ins get-property 5 1 %9 %2 "length" true true
+    ins get-element 6 1 %10 %2 %3 false true
+    ins get-element 7 1 %11 %4 %5 true true
+    ins get-property 8 1 %12 %0 "value" true false
+    term jump 9 1 bb2
+  }
+  block bb1 region lr1 instructions 1 {
+    ins constant 10 1 %6 t2 null
+    term return 10 1 %6
+  }
+  block bb2 region lr0 instructions 0 {
+    term return 11 1 %12
+  }
+}
+
+attributes 0 {
+}
+end

@@ -720,7 +720,7 @@ internal sealed class Binder
             );
         }
         else if (
-            target is BoundExpression.MemberAccess { IsArrayLength: false } &&
+            target is BoundExpression.MemberAccess { IsLength: false } &&
             !profile.Mutations.HasFlag(MutationFeatures.ObjectProperties)
         )
         {
@@ -753,12 +753,12 @@ internal sealed class Binder
             );
         }
 
-        if (target is BoundExpression.MemberAccess { IsArrayLength: true })
+        if (target is BoundExpression.MemberAccess { IsLength: true })
         {
             Report(
                 DiagnosticCodes.ReadOnlyTarget,
                 syntax.Target.Span,
-                "The intrinsic array length property is read-only."
+                "The intrinsic length property is read-only."
             );
         }
 
@@ -807,7 +807,7 @@ internal sealed class Binder
         bool isRemovable = target switch
         {
             BoundExpression.MemberAccess member =>
-                !member.IsArrayLength &&
+                !member.IsLength &&
                 (
                     member.IsDynamic ||
                     member.Property is
@@ -2975,7 +2975,14 @@ internal sealed class Binder
         string name = GetText(syntax.NameToken);
         TypeSymbol targetType = GetNonNullable(target.Type);
 
-        if (targetType is ArrayTypeSymbol && name == "length")
+        if (
+            name == "length" &&
+            (
+                targetType is ArrayTypeSymbol ||
+                targetType.Kind == TypeKind.String &&
+                profile.LanguageVersion >= LanguageVersion.Version1_3
+            )
+        )
         {
             ReportOptionalAccess(
                 target,

@@ -1,3 +1,4 @@
+using MuLang.Core;
 using MuLang.Core.Environment;
 using MuLang.Core.Runtime;
 using MuLang.Core.Text;
@@ -36,7 +37,10 @@ internal static class StandardLibraryTestRuntime
             declaration => string.Equals(declaration.Name, name, StringComparison.Ordinal)
         );
         StandardLibrarySelection selection = StandardLibrarySelection.Create([ function ]);
-        EnvironmentSchema environment = StandardLibraryComposer.Compose(selection);
+        EnvironmentSchema environment = StandardLibraryComposer.Compose(
+            selection,
+            function.MaximumLanguageVersion ?? LanguageProfiles.Latest.LanguageVersion
+        );
         DotNetStandardLibraryBindings bindings = (standardLibrary ?? DotNetStandardLibrary.Default)
             .Bind(selection);
         DotNetRuntimeContext context = DotNetRuntimeContext.Create(

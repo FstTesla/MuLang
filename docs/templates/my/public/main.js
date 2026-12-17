@@ -40,7 +40,7 @@ export default {
                     + 'expression program parameter local temporary mutable readonly open closed required optional region parent parent-part protected handler cleanup value checked',
                 type: 'intrinsic nullable array object bool int float number string primitive error unknown void',
                 literal: 'true false null none positive-infinity negative-infinity negative-zero nan',
-                built_in: 'constant copy load-global store-global unary binary convert truthiness type-test is-null has-property create-array create-object get-property set-property remove-property get-element set-element remove-element-property provider-call user-call jump branch return throw resume '
+                built_in: 'constant copy load-global store-global unary binary convert truthiness type-test is-null has-item length has-property create-array create-object get-item set-item remove-item get-property set-property remove-property get-element set-element remove-element-property provider-call user-call jump branch return throw resume '
                     + 'identity negate logical-not bitwise-not add subtract multiply divide remainder left-shift right-shift less-than less-than-or-equal greater-than greater-than-or-equal structural-equal structural-not-equal identity-equal identity-not-equal bitwise-and bitwise-xor bitwise-or',
             },
             contains: [

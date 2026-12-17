@@ -31,6 +31,26 @@ Stable entries describe the incremental change since the preceding prerelease. T
 
 Each release heading identifies the incremental version range covered by the section, from the comparison version to the released version.
 
+## `0.5.0-alpha.3` → `0.5.0-alpha.4` - 2026-12-17
+
+### Breaking changes
+
+- **Binary, source:** Replaced `IrInstruction.GetProperty`, `SetProperty`, `RemoveProperty`, `HasProperty`, `GetElement`, `SetElement`, and `RemoveElementProperty` with `GetItem`, `SetItem`, `RemoveItem`, and `HasItem`, whose `IrItemKey` is either `IrItemKey.Named` or `IrItemKey.Computed`. The target type selects array-element or object-property access, replacing `IsObjectAccess`. Added `IrInstruction.Length` for strings and arrays, replacing `IsArrayLength`. Removed `IrUnaryOperator.Identity`; the remaining operator values are unchanged. Hand-built IR and IR visitors must migrate and recompile.
+- **Binary:** Redefined MuIR 3 in place, because it has not been part of a stable release. `get-item`, `set-item`, `remove-item`, `has-item`, and `length` replace the property and element instructions, their `isOptional`, `isArrayLength`, and `isObjectAccess` flags, and the unary `identity` operator. Regenerate MuIR 3 documents written by `0.5.0-alpha.3` that use the removed instructions; they are now rejected as unknown constructs, while documents using only unchanged constructs keep their meaning. Formats 1 and 2 remain readable: their instructions convert to format 3, optional reads become explicit control flow, and `identity` becomes `copy`.
+- **Behavioral:** Optional access now lowers to explicit `is-null`, `has-item`, and branch control flow, and item reads no longer return `null` for null targets or absent properties. Optional access to a required property therefore reports a missing-property runtime error when a non-null host object lacks it, instead of producing `null`.
+- **Behavioral:** MuIR 1 and 2 readers reject `isObjectAccess` flags inconsistent with the target type. Per-function slot and block limits include temporaries and blocks generated while expanding optional accesses.
+- **Source, behavioral:** MuLang 1.3 composition omits `stringLength` from modules and rejects explicit requests for it, even alongside its module. Use the intrinsic string `length` property instead, or compose for MuLang 1 through 1.2.
+
+### New features
+
+- Added the MuLang 1.3 intrinsic read-only string `length` property, counting Unicode scalar values like `stringLength`, including optional access through nullable strings. Earlier targets keep reporting an unknown property. With constant folding enabled, the compiler evaluates string literal lengths at compile time. Runtime counting observes cancellation and consumes execution budget in proportion to the string length.
+- Added `IStandardLibrarySymbol.MaximumLanguageVersion`, with a default implementation returning `null`, and validated `init` properties on `StandardLibraryFunction`, `StandardLibraryGlobal`, and `StandardLibraryType`. Composition omits retired module members and rejects explicit selections of retired symbols and active symbols depending on them.
+- Added MuIR Quick Info and lexical coloring for the item instructions and `length`, using the `string | slot` key pseudo-type. Instructions of formats 1 and 2 remain documented for those documents. Updated the MuIR, portable IR, language, standard-library, and editor documentation and samples.
+
+### Fixes
+
+- Fixed comparisons against the `null` literal (`==`, `!=`, `===`, `!==`) producing invalid IR when not folded. The compiler now tests the other operand for null without creating a slot of the internal null type.
+
 ## `0.5.0-alpha.2` → `0.5.0-alpha.3` - 2026-12-10
 
 ### Breaking changes

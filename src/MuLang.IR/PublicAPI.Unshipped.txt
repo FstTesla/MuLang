@@ -1,1 +1,245 @@
 #nullable enable
+*REMOVED*MuLang.IR.IrInstruction.GetElement
+*REMOVED*MuLang.IR.IrInstruction.GetElement.Deconstruct(out MuLang.Core.Text.TextSpan Span, out int Destination, out int Target, out int Index, out bool IsObjectAccess, out bool IsOptional) -> void
+*REMOVED*MuLang.IR.IrInstruction.GetElement.Destination.get -> int
+*REMOVED*MuLang.IR.IrInstruction.GetElement.Destination.init -> void
+*REMOVED*MuLang.IR.IrInstruction.GetElement.Equals(MuLang.IR.IrInstruction.GetElement? other) -> bool
+*REMOVED*MuLang.IR.IrInstruction.GetElement.GetElement(MuLang.Core.Text.TextSpan Span, int Destination, int Target, int Index, bool IsObjectAccess, bool IsOptional) -> void
+*REMOVED*MuLang.IR.IrInstruction.GetElement.Index.get -> int
+*REMOVED*MuLang.IR.IrInstruction.GetElement.Index.init -> void
+*REMOVED*MuLang.IR.IrInstruction.GetElement.IsObjectAccess.get -> bool
+*REMOVED*MuLang.IR.IrInstruction.GetElement.IsObjectAccess.init -> void
+*REMOVED*MuLang.IR.IrInstruction.GetElement.IsOptional.get -> bool
+*REMOVED*MuLang.IR.IrInstruction.GetElement.IsOptional.init -> void
+*REMOVED*MuLang.IR.IrInstruction.GetElement.Target.get -> int
+*REMOVED*MuLang.IR.IrInstruction.GetElement.Target.init -> void
+*REMOVED*MuLang.IR.IrInstruction.GetProperty
+*REMOVED*MuLang.IR.IrInstruction.GetProperty.Deconstruct(out MuLang.Core.Text.TextSpan Span, out int Destination, out int Target, out string! Name, out bool IsOptional, out bool IsArrayLength) -> void
+*REMOVED*MuLang.IR.IrInstruction.GetProperty.Destination.get -> int
+*REMOVED*MuLang.IR.IrInstruction.GetProperty.Destination.init -> void
+*REMOVED*MuLang.IR.IrInstruction.GetProperty.Equals(MuLang.IR.IrInstruction.GetProperty? other) -> bool
+*REMOVED*MuLang.IR.IrInstruction.GetProperty.GetProperty(MuLang.Core.Text.TextSpan Span, int Destination, int Target, string! Name, bool IsOptional, bool IsArrayLength) -> void
+*REMOVED*MuLang.IR.IrInstruction.GetProperty.IsArrayLength.get -> bool
+*REMOVED*MuLang.IR.IrInstruction.GetProperty.IsArrayLength.init -> void
+*REMOVED*MuLang.IR.IrInstruction.GetProperty.IsOptional.get -> bool
+*REMOVED*MuLang.IR.IrInstruction.GetProperty.IsOptional.init -> void
+*REMOVED*MuLang.IR.IrInstruction.GetProperty.Name.get -> string!
+*REMOVED*MuLang.IR.IrInstruction.GetProperty.Name.init -> void
+*REMOVED*MuLang.IR.IrInstruction.GetProperty.Target.get -> int
+*REMOVED*MuLang.IR.IrInstruction.GetProperty.Target.init -> void
+*REMOVED*MuLang.IR.IrInstruction.HasProperty
+*REMOVED*MuLang.IR.IrInstruction.HasProperty.Deconstruct(out MuLang.Core.Text.TextSpan Span, out int Destination, out int Target, out int Key) -> void
+*REMOVED*MuLang.IR.IrInstruction.HasProperty.Destination.get -> int
+*REMOVED*MuLang.IR.IrInstruction.HasProperty.Destination.init -> void
+*REMOVED*MuLang.IR.IrInstruction.HasProperty.Equals(MuLang.IR.IrInstruction.HasProperty? other) -> bool
+*REMOVED*MuLang.IR.IrInstruction.HasProperty.HasProperty(MuLang.Core.Text.TextSpan Span, int Destination, int Target, int Key) -> void
+*REMOVED*MuLang.IR.IrInstruction.HasProperty.Key.get -> int
+*REMOVED*MuLang.IR.IrInstruction.HasProperty.Key.init -> void
+*REMOVED*MuLang.IR.IrInstruction.HasProperty.Target.get -> int
+*REMOVED*MuLang.IR.IrInstruction.HasProperty.Target.init -> void
+*REMOVED*MuLang.IR.IrInstruction.RemoveElementProperty
+*REMOVED*MuLang.IR.IrInstruction.RemoveElementProperty.Deconstruct(out MuLang.Core.Text.TextSpan Span, out int Target, out int Key) -> void
+*REMOVED*MuLang.IR.IrInstruction.RemoveElementProperty.Equals(MuLang.IR.IrInstruction.RemoveElementProperty? other) -> bool
+*REMOVED*MuLang.IR.IrInstruction.RemoveElementProperty.Key.get -> int
+*REMOVED*MuLang.IR.IrInstruction.RemoveElementProperty.Key.init -> void
+*REMOVED*MuLang.IR.IrInstruction.RemoveElementProperty.RemoveElementProperty(MuLang.Core.Text.TextSpan Span, int Target, int Key) -> void
+*REMOVED*MuLang.IR.IrInstruction.RemoveElementProperty.Target.get -> int
+*REMOVED*MuLang.IR.IrInstruction.RemoveElementProperty.Target.init -> void
+*REMOVED*MuLang.IR.IrInstruction.RemoveProperty
+*REMOVED*MuLang.IR.IrInstruction.RemoveProperty.Deconstruct(out MuLang.Core.Text.TextSpan Span, out int Target, out string! Name) -> void
+*REMOVED*MuLang.IR.IrInstruction.RemoveProperty.Equals(MuLang.IR.IrInstruction.RemoveProperty? other) -> bool
+*REMOVED*MuLang.IR.IrInstruction.RemoveProperty.Name.get -> string!
+*REMOVED*MuLang.IR.IrInstruction.RemoveProperty.Name.init -> void
+*REMOVED*MuLang.IR.IrInstruction.RemoveProperty.RemoveProperty(MuLang.Core.Text.TextSpan Span, int Target, string! Name) -> void
+*REMOVED*MuLang.IR.IrInstruction.RemoveProperty.Target.get -> int
+*REMOVED*MuLang.IR.IrInstruction.RemoveProperty.Target.init -> void
+*REMOVED*MuLang.IR.IrInstruction.SetElement
+*REMOVED*MuLang.IR.IrInstruction.SetElement.Deconstruct(out MuLang.Core.Text.TextSpan Span, out int Target, out int Index, out int Value, out bool IsObjectAccess) -> void
+*REMOVED*MuLang.IR.IrInstruction.SetElement.Equals(MuLang.IR.IrInstruction.SetElement? other) -> bool
+*REMOVED*MuLang.IR.IrInstruction.SetElement.Index.get -> int
+*REMOVED*MuLang.IR.IrInstruction.SetElement.Index.init -> void
+*REMOVED*MuLang.IR.IrInstruction.SetElement.IsObjectAccess.get -> bool
+*REMOVED*MuLang.IR.IrInstruction.SetElement.IsObjectAccess.init -> void
+*REMOVED*MuLang.IR.IrInstruction.SetElement.SetElement(MuLang.Core.Text.TextSpan Span, int Target, int Index, int Value, bool IsObjectAccess) -> void
+*REMOVED*MuLang.IR.IrInstruction.SetElement.Target.get -> int
+*REMOVED*MuLang.IR.IrInstruction.SetElement.Target.init -> void
+*REMOVED*MuLang.IR.IrInstruction.SetElement.Value.get -> int
+*REMOVED*MuLang.IR.IrInstruction.SetElement.Value.init -> void
+*REMOVED*MuLang.IR.IrInstruction.SetProperty
+*REMOVED*MuLang.IR.IrInstruction.SetProperty.Deconstruct(out MuLang.Core.Text.TextSpan Span, out int Target, out string! Name, out int Value) -> void
+*REMOVED*MuLang.IR.IrInstruction.SetProperty.Equals(MuLang.IR.IrInstruction.SetProperty? other) -> bool
+*REMOVED*MuLang.IR.IrInstruction.SetProperty.Name.get -> string!
+*REMOVED*MuLang.IR.IrInstruction.SetProperty.Name.init -> void
+*REMOVED*MuLang.IR.IrInstruction.SetProperty.SetProperty(MuLang.Core.Text.TextSpan Span, int Target, string! Name, int Value) -> void
+*REMOVED*MuLang.IR.IrInstruction.SetProperty.Target.get -> int
+*REMOVED*MuLang.IR.IrInstruction.SetProperty.Target.init -> void
+*REMOVED*MuLang.IR.IrInstruction.SetProperty.Value.get -> int
+*REMOVED*MuLang.IR.IrInstruction.SetProperty.Value.init -> void
+*REMOVED*MuLang.IR.IrUnaryOperator.Identity = 0 -> MuLang.IR.IrUnaryOperator
+*REMOVED*override MuLang.IR.IrInstruction.GetElement.<Clone>$() -> MuLang.IR.IrInstruction.GetElement!
+*REMOVED*override MuLang.IR.IrInstruction.GetElement.Equals(object? obj) -> bool
+*REMOVED*override MuLang.IR.IrInstruction.GetElement.GetHashCode() -> int
+*REMOVED*override MuLang.IR.IrInstruction.GetElement.ToString() -> string!
+*REMOVED*override MuLang.IR.IrInstruction.GetProperty.<Clone>$() -> MuLang.IR.IrInstruction.GetProperty!
+*REMOVED*override MuLang.IR.IrInstruction.GetProperty.Equals(object? obj) -> bool
+*REMOVED*override MuLang.IR.IrInstruction.GetProperty.GetHashCode() -> int
+*REMOVED*override MuLang.IR.IrInstruction.GetProperty.ToString() -> string!
+*REMOVED*override MuLang.IR.IrInstruction.HasProperty.<Clone>$() -> MuLang.IR.IrInstruction.HasProperty!
+*REMOVED*override MuLang.IR.IrInstruction.HasProperty.Equals(object? obj) -> bool
+*REMOVED*override MuLang.IR.IrInstruction.HasProperty.GetHashCode() -> int
+*REMOVED*override MuLang.IR.IrInstruction.HasProperty.ToString() -> string!
+*REMOVED*override MuLang.IR.IrInstruction.RemoveElementProperty.<Clone>$() -> MuLang.IR.IrInstruction.RemoveElementProperty!
+*REMOVED*override MuLang.IR.IrInstruction.RemoveElementProperty.Equals(object? obj) -> bool
+*REMOVED*override MuLang.IR.IrInstruction.RemoveElementProperty.GetHashCode() -> int
+*REMOVED*override MuLang.IR.IrInstruction.RemoveElementProperty.ToString() -> string!
+*REMOVED*override MuLang.IR.IrInstruction.RemoveProperty.<Clone>$() -> MuLang.IR.IrInstruction.RemoveProperty!
+*REMOVED*override MuLang.IR.IrInstruction.RemoveProperty.Equals(object? obj) -> bool
+*REMOVED*override MuLang.IR.IrInstruction.RemoveProperty.GetHashCode() -> int
+*REMOVED*override MuLang.IR.IrInstruction.RemoveProperty.ToString() -> string!
+*REMOVED*override MuLang.IR.IrInstruction.SetElement.<Clone>$() -> MuLang.IR.IrInstruction.SetElement!
+*REMOVED*override MuLang.IR.IrInstruction.SetElement.Equals(object? obj) -> bool
+*REMOVED*override MuLang.IR.IrInstruction.SetElement.GetHashCode() -> int
+*REMOVED*override MuLang.IR.IrInstruction.SetElement.ToString() -> string!
+*REMOVED*override MuLang.IR.IrInstruction.SetProperty.<Clone>$() -> MuLang.IR.IrInstruction.SetProperty!
+*REMOVED*override MuLang.IR.IrInstruction.SetProperty.Equals(object? obj) -> bool
+*REMOVED*override MuLang.IR.IrInstruction.SetProperty.GetHashCode() -> int
+*REMOVED*override MuLang.IR.IrInstruction.SetProperty.ToString() -> string!
+*REMOVED*override sealed MuLang.IR.IrInstruction.GetElement.Equals(MuLang.IR.IrInstruction? other) -> bool
+*REMOVED*override sealed MuLang.IR.IrInstruction.GetProperty.Equals(MuLang.IR.IrInstruction? other) -> bool
+*REMOVED*override sealed MuLang.IR.IrInstruction.HasProperty.Equals(MuLang.IR.IrInstruction? other) -> bool
+*REMOVED*override sealed MuLang.IR.IrInstruction.RemoveElementProperty.Equals(MuLang.IR.IrInstruction? other) -> bool
+*REMOVED*override sealed MuLang.IR.IrInstruction.RemoveProperty.Equals(MuLang.IR.IrInstruction? other) -> bool
+*REMOVED*override sealed MuLang.IR.IrInstruction.SetElement.Equals(MuLang.IR.IrInstruction? other) -> bool
+*REMOVED*override sealed MuLang.IR.IrInstruction.SetProperty.Equals(MuLang.IR.IrInstruction? other) -> bool
+*REMOVED*static MuLang.IR.IrInstruction.GetElement.operator !=(MuLang.IR.IrInstruction.GetElement? left, MuLang.IR.IrInstruction.GetElement? right) -> bool
+*REMOVED*static MuLang.IR.IrInstruction.GetElement.operator ==(MuLang.IR.IrInstruction.GetElement? left, MuLang.IR.IrInstruction.GetElement? right) -> bool
+*REMOVED*static MuLang.IR.IrInstruction.GetProperty.operator !=(MuLang.IR.IrInstruction.GetProperty? left, MuLang.IR.IrInstruction.GetProperty? right) -> bool
+*REMOVED*static MuLang.IR.IrInstruction.GetProperty.operator ==(MuLang.IR.IrInstruction.GetProperty? left, MuLang.IR.IrInstruction.GetProperty? right) -> bool
+*REMOVED*static MuLang.IR.IrInstruction.HasProperty.operator !=(MuLang.IR.IrInstruction.HasProperty? left, MuLang.IR.IrInstruction.HasProperty? right) -> bool
+*REMOVED*static MuLang.IR.IrInstruction.HasProperty.operator ==(MuLang.IR.IrInstruction.HasProperty? left, MuLang.IR.IrInstruction.HasProperty? right) -> bool
+*REMOVED*static MuLang.IR.IrInstruction.RemoveElementProperty.operator !=(MuLang.IR.IrInstruction.RemoveElementProperty? left, MuLang.IR.IrInstruction.RemoveElementProperty? right) -> bool
+*REMOVED*static MuLang.IR.IrInstruction.RemoveElementProperty.operator ==(MuLang.IR.IrInstruction.RemoveElementProperty? left, MuLang.IR.IrInstruction.RemoveElementProperty? right) -> bool
+*REMOVED*static MuLang.IR.IrInstruction.RemoveProperty.operator !=(MuLang.IR.IrInstruction.RemoveProperty? left, MuLang.IR.IrInstruction.RemoveProperty? right) -> bool
+*REMOVED*static MuLang.IR.IrInstruction.RemoveProperty.operator ==(MuLang.IR.IrInstruction.RemoveProperty? left, MuLang.IR.IrInstruction.RemoveProperty? right) -> bool
+*REMOVED*static MuLang.IR.IrInstruction.SetElement.operator !=(MuLang.IR.IrInstruction.SetElement? left, MuLang.IR.IrInstruction.SetElement? right) -> bool
+*REMOVED*static MuLang.IR.IrInstruction.SetElement.operator ==(MuLang.IR.IrInstruction.SetElement? left, MuLang.IR.IrInstruction.SetElement? right) -> bool
+*REMOVED*static MuLang.IR.IrInstruction.SetProperty.operator !=(MuLang.IR.IrInstruction.SetProperty? left, MuLang.IR.IrInstruction.SetProperty? right) -> bool
+*REMOVED*static MuLang.IR.IrInstruction.SetProperty.operator ==(MuLang.IR.IrInstruction.SetProperty? left, MuLang.IR.IrInstruction.SetProperty? right) -> bool
+abstract MuLang.IR.IrItemKey.<Clone>$() -> MuLang.IR.IrItemKey!
+MuLang.IR.IrInstruction.GetItem
+MuLang.IR.IrInstruction.GetItem.Deconstruct(out MuLang.Core.Text.TextSpan Span, out int Destination, out int Target, out MuLang.IR.IrItemKey! Key) -> void
+MuLang.IR.IrInstruction.GetItem.Destination.get -> int
+MuLang.IR.IrInstruction.GetItem.Destination.init -> void
+MuLang.IR.IrInstruction.GetItem.Equals(MuLang.IR.IrInstruction.GetItem? other) -> bool
+MuLang.IR.IrInstruction.GetItem.GetItem(MuLang.Core.Text.TextSpan Span, int Destination, int Target, MuLang.IR.IrItemKey! Key) -> void
+MuLang.IR.IrInstruction.GetItem.Key.get -> MuLang.IR.IrItemKey!
+MuLang.IR.IrInstruction.GetItem.Key.init -> void
+MuLang.IR.IrInstruction.GetItem.Target.get -> int
+MuLang.IR.IrInstruction.GetItem.Target.init -> void
+MuLang.IR.IrInstruction.HasItem
+MuLang.IR.IrInstruction.HasItem.Deconstruct(out MuLang.Core.Text.TextSpan Span, out int Destination, out int Target, out MuLang.IR.IrItemKey! Key) -> void
+MuLang.IR.IrInstruction.HasItem.Destination.get -> int
+MuLang.IR.IrInstruction.HasItem.Destination.init -> void
+MuLang.IR.IrInstruction.HasItem.Equals(MuLang.IR.IrInstruction.HasItem? other) -> bool
+MuLang.IR.IrInstruction.HasItem.HasItem(MuLang.Core.Text.TextSpan Span, int Destination, int Target, MuLang.IR.IrItemKey! Key) -> void
+MuLang.IR.IrInstruction.HasItem.Key.get -> MuLang.IR.IrItemKey!
+MuLang.IR.IrInstruction.HasItem.Key.init -> void
+MuLang.IR.IrInstruction.HasItem.Target.get -> int
+MuLang.IR.IrInstruction.HasItem.Target.init -> void
+MuLang.IR.IrInstruction.Length
+MuLang.IR.IrInstruction.Length.Deconstruct(out MuLang.Core.Text.TextSpan Span, out int Destination, out int Source) -> void
+MuLang.IR.IrInstruction.Length.Destination.get -> int
+MuLang.IR.IrInstruction.Length.Destination.init -> void
+MuLang.IR.IrInstruction.Length.Equals(MuLang.IR.IrInstruction.Length? other) -> bool
+MuLang.IR.IrInstruction.Length.Length(MuLang.Core.Text.TextSpan Span, int Destination, int Source) -> void
+MuLang.IR.IrInstruction.Length.Source.get -> int
+MuLang.IR.IrInstruction.Length.Source.init -> void
+MuLang.IR.IrInstruction.RemoveItem
+MuLang.IR.IrInstruction.RemoveItem.Deconstruct(out MuLang.Core.Text.TextSpan Span, out int Target, out MuLang.IR.IrItemKey! Key) -> void
+MuLang.IR.IrInstruction.RemoveItem.Equals(MuLang.IR.IrInstruction.RemoveItem? other) -> bool
+MuLang.IR.IrInstruction.RemoveItem.Key.get -> MuLang.IR.IrItemKey!
+MuLang.IR.IrInstruction.RemoveItem.Key.init -> void
+MuLang.IR.IrInstruction.RemoveItem.RemoveItem(MuLang.Core.Text.TextSpan Span, int Target, MuLang.IR.IrItemKey! Key) -> void
+MuLang.IR.IrInstruction.RemoveItem.Target.get -> int
+MuLang.IR.IrInstruction.RemoveItem.Target.init -> void
+MuLang.IR.IrInstruction.SetItem
+MuLang.IR.IrInstruction.SetItem.Deconstruct(out MuLang.Core.Text.TextSpan Span, out int Target, out MuLang.IR.IrItemKey! Key, out int Value) -> void
+MuLang.IR.IrInstruction.SetItem.Equals(MuLang.IR.IrInstruction.SetItem? other) -> bool
+MuLang.IR.IrInstruction.SetItem.Key.get -> MuLang.IR.IrItemKey!
+MuLang.IR.IrInstruction.SetItem.Key.init -> void
+MuLang.IR.IrInstruction.SetItem.SetItem(MuLang.Core.Text.TextSpan Span, int Target, MuLang.IR.IrItemKey! Key, int Value) -> void
+MuLang.IR.IrInstruction.SetItem.Target.get -> int
+MuLang.IR.IrInstruction.SetItem.Target.init -> void
+MuLang.IR.IrInstruction.SetItem.Value.get -> int
+MuLang.IR.IrInstruction.SetItem.Value.init -> void
+MuLang.IR.IrItemKey
+MuLang.IR.IrItemKey.Computed
+MuLang.IR.IrItemKey.Computed.Computed(int Slot) -> void
+MuLang.IR.IrItemKey.Computed.Deconstruct(out int Slot) -> void
+MuLang.IR.IrItemKey.Computed.Equals(MuLang.IR.IrItemKey.Computed? other) -> bool
+MuLang.IR.IrItemKey.Computed.Slot.get -> int
+MuLang.IR.IrItemKey.Computed.Slot.init -> void
+MuLang.IR.IrItemKey.IrItemKey(MuLang.IR.IrItemKey! original) -> void
+MuLang.IR.IrItemKey.Named
+MuLang.IR.IrItemKey.Named.Deconstruct(out string! Name) -> void
+MuLang.IR.IrItemKey.Named.Equals(MuLang.IR.IrItemKey.Named? other) -> bool
+MuLang.IR.IrItemKey.Named.Name.get -> string!
+MuLang.IR.IrItemKey.Named.Name.init -> void
+MuLang.IR.IrItemKey.Named.Named(string! Name) -> void
+override MuLang.IR.IrInstruction.GetItem.<Clone>$() -> MuLang.IR.IrInstruction.GetItem!
+override MuLang.IR.IrInstruction.GetItem.Equals(object? obj) -> bool
+override MuLang.IR.IrInstruction.GetItem.GetHashCode() -> int
+override MuLang.IR.IrInstruction.GetItem.ToString() -> string!
+override MuLang.IR.IrInstruction.HasItem.<Clone>$() -> MuLang.IR.IrInstruction.HasItem!
+override MuLang.IR.IrInstruction.HasItem.Equals(object? obj) -> bool
+override MuLang.IR.IrInstruction.HasItem.GetHashCode() -> int
+override MuLang.IR.IrInstruction.HasItem.ToString() -> string!
+override MuLang.IR.IrInstruction.Length.<Clone>$() -> MuLang.IR.IrInstruction.Length!
+override MuLang.IR.IrInstruction.Length.Equals(object? obj) -> bool
+override MuLang.IR.IrInstruction.Length.GetHashCode() -> int
+override MuLang.IR.IrInstruction.Length.ToString() -> string!
+override MuLang.IR.IrInstruction.RemoveItem.<Clone>$() -> MuLang.IR.IrInstruction.RemoveItem!
+override MuLang.IR.IrInstruction.RemoveItem.Equals(object? obj) -> bool
+override MuLang.IR.IrInstruction.RemoveItem.GetHashCode() -> int
+override MuLang.IR.IrInstruction.RemoveItem.ToString() -> string!
+override MuLang.IR.IrInstruction.SetItem.<Clone>$() -> MuLang.IR.IrInstruction.SetItem!
+override MuLang.IR.IrInstruction.SetItem.Equals(object? obj) -> bool
+override MuLang.IR.IrInstruction.SetItem.GetHashCode() -> int
+override MuLang.IR.IrInstruction.SetItem.ToString() -> string!
+override MuLang.IR.IrItemKey.Computed.<Clone>$() -> MuLang.IR.IrItemKey.Computed!
+override MuLang.IR.IrItemKey.Computed.Equals(object? obj) -> bool
+override MuLang.IR.IrItemKey.Computed.GetHashCode() -> int
+override MuLang.IR.IrItemKey.Computed.ToString() -> string!
+override MuLang.IR.IrItemKey.Equals(object? obj) -> bool
+override MuLang.IR.IrItemKey.GetHashCode() -> int
+override MuLang.IR.IrItemKey.Named.<Clone>$() -> MuLang.IR.IrItemKey.Named!
+override MuLang.IR.IrItemKey.Named.Equals(object? obj) -> bool
+override MuLang.IR.IrItemKey.Named.GetHashCode() -> int
+override MuLang.IR.IrItemKey.Named.ToString() -> string!
+override MuLang.IR.IrItemKey.ToString() -> string!
+override sealed MuLang.IR.IrInstruction.GetItem.Equals(MuLang.IR.IrInstruction? other) -> bool
+override sealed MuLang.IR.IrInstruction.HasItem.Equals(MuLang.IR.IrInstruction? other) -> bool
+override sealed MuLang.IR.IrInstruction.Length.Equals(MuLang.IR.IrInstruction? other) -> bool
+override sealed MuLang.IR.IrInstruction.RemoveItem.Equals(MuLang.IR.IrInstruction? other) -> bool
+override sealed MuLang.IR.IrInstruction.SetItem.Equals(MuLang.IR.IrInstruction? other) -> bool
+override sealed MuLang.IR.IrItemKey.Computed.Equals(MuLang.IR.IrItemKey? other) -> bool
+override sealed MuLang.IR.IrItemKey.Named.Equals(MuLang.IR.IrItemKey? other) -> bool
+static MuLang.IR.IrInstruction.GetItem.operator !=(MuLang.IR.IrInstruction.GetItem? left, MuLang.IR.IrInstruction.GetItem? right) -> bool
+static MuLang.IR.IrInstruction.GetItem.operator ==(MuLang.IR.IrInstruction.GetItem? left, MuLang.IR.IrInstruction.GetItem? right) -> bool
+static MuLang.IR.IrInstruction.HasItem.operator !=(MuLang.IR.IrInstruction.HasItem? left, MuLang.IR.IrInstruction.HasItem? right) -> bool
+static MuLang.IR.IrInstruction.HasItem.operator ==(MuLang.IR.IrInstruction.HasItem? left, MuLang.IR.IrInstruction.HasItem? right) -> bool
+static MuLang.IR.IrInstruction.Length.operator !=(MuLang.IR.IrInstruction.Length? left, MuLang.IR.IrInstruction.Length? right) -> bool
+static MuLang.IR.IrInstruction.Length.operator ==(MuLang.IR.IrInstruction.Length? left, MuLang.IR.IrInstruction.Length? right) -> bool
+static MuLang.IR.IrInstruction.RemoveItem.operator !=(MuLang.IR.IrInstruction.RemoveItem? left, MuLang.IR.IrInstruction.RemoveItem? right) -> bool
+static MuLang.IR.IrInstruction.RemoveItem.operator ==(MuLang.IR.IrInstruction.RemoveItem? left, MuLang.IR.IrInstruction.RemoveItem? right) -> bool
+static MuLang.IR.IrInstruction.SetItem.operator !=(MuLang.IR.IrInstruction.SetItem? left, MuLang.IR.IrInstruction.SetItem? right) -> bool
+static MuLang.IR.IrInstruction.SetItem.operator ==(MuLang.IR.IrInstruction.SetItem? left, MuLang.IR.IrInstruction.SetItem? right) -> bool
+static MuLang.IR.IrItemKey.Computed.operator !=(MuLang.IR.IrItemKey.Computed? left, MuLang.IR.IrItemKey.Computed? right) -> bool
+static MuLang.IR.IrItemKey.Computed.operator ==(MuLang.IR.IrItemKey.Computed? left, MuLang.IR.IrItemKey.Computed? right) -> bool
+static MuLang.IR.IrItemKey.Named.operator !=(MuLang.IR.IrItemKey.Named? left, MuLang.IR.IrItemKey.Named? right) -> bool
+static MuLang.IR.IrItemKey.Named.operator ==(MuLang.IR.IrItemKey.Named? left, MuLang.IR.IrItemKey.Named? right) -> bool
+static MuLang.IR.IrItemKey.operator !=(MuLang.IR.IrItemKey? left, MuLang.IR.IrItemKey? right) -> bool
+static MuLang.IR.IrItemKey.operator ==(MuLang.IR.IrItemKey? left, MuLang.IR.IrItemKey? right) -> bool
+virtual MuLang.IR.IrItemKey.EqualityContract.get -> System.Type!
+virtual MuLang.IR.IrItemKey.Equals(MuLang.IR.IrItemKey? other) -> bool
+virtual MuLang.IR.IrItemKey.PrintMembers(System.Text.StringBuilder! builder) -> bool

@@ -75,8 +75,71 @@ public sealed class ComposerTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(schema.Globals, Has.Count.EqualTo(5));
-            Assert.That(schema.Functions, Has.Count.EqualTo(66));
+            Assert.That(schema.Functions, Has.Count.EqualTo(65));
         }
+    }
+
+    [TestCase(LanguageVersion.Version1, true)]
+    [TestCase(LanguageVersion.Version1_2, true)]
+    [TestCase(LanguageVersion.Version1_3, false)]
+    public void OmitsStringLengthAfterMuLangOnePointTwo(LanguageVersion languageVersion, bool isAvailable)
+    {
+        EnvironmentSchema schema = StandardLibraryComposer.Compose(
+            StandardLibrarySelection.CreateFromModules([ StandardLibraryCatalog.Modules.StringInspection ]),
+            languageVersion
+        );
+
+        Assert.That(
+            schema.Functions.Any(static function => function.Name == "stringLength"),
+            Is.EqualTo(isAvailable)
+        );
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void RejectsExplicitRetiredSymbolEvenWhenIncludedByModule(bool includeModule)
+    {
+        StandardLibraryFunction function = StandardLibraryCatalog.Functions.StringLength;
+        StandardLibrarySelection selection = StandardLibrarySelection.Create(
+            [ function ],
+            includeModule ? [ StandardLibraryCatalog.Modules.StringInspection ] : [ ]
+        );
+
+        Assert.That(
+            () => StandardLibraryComposer.Compose(selection, LanguageVersion.Version1_3),
+            Throws.InvalidOperationException.With.Message.Contains(function.Id)
+        );
+    }
+
+    [Test]
+    public void ReportsDependencyOnRetiredSymbol()
+    {
+        StandardLibraryFunction dependent = new (
+            new FunctionSymbol("test.dependent", "dependent", [ ], TypeSymbols.Int),
+            dependencies: [ StandardLibraryCatalog.Functions.StringLength ]
+        );
+
+        Assert.That(
+            () => StandardLibraryComposer.Compose(
+                StandardLibrarySelection.Create([ dependent ]),
+                LanguageVersion.Version1_3
+            ),
+            Throws.InvalidOperationException.With.Message.Contains(dependent.Id)
+        );
+    }
+
+    [Test]
+    public void RejectsMaximumLanguageVersionBeforeMinimum()
+    {
+        FunctionSymbol declaration = new ("test.function", "function", [ ], TypeSymbols.Int);
+
+        Assert.That(
+            () => new StandardLibraryFunction(declaration, LanguageVersion.Version1_2)
+            {
+                MaximumLanguageVersion = LanguageVersion.Version1_1,
+            },
+            Throws.TypeOf<ArgumentOutOfRangeException>()
+        );
     }
 
     [Test]

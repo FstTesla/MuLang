@@ -90,6 +90,9 @@ internal static class MuIrParser
         private string? currentFunction;
         private bool instructionOperand;
         private bool writeNextSlot;
+        private int currentBlockId;
+        private int currentInstructionIndex;
+        private readonly List<MuIrLegacyOptionalAccessRewriter.Request> legacyOptionalReads = [ ];
         private readonly List<MuIrToken> tokens = [ ];
         private readonly List<MuIrOccurrence> occurrences = [ ];
         private readonly List<MuIrRange> structuralRanges = [ ];
@@ -801,6 +804,7 @@ internal static class MuIrParser
             string id = ReadFunctionId();
             int declaration = Declare(start);
             currentFunction = id;
+            legacyOptionalReads.Clear();
             TypeSymbol returnType = ReadTypeReference();
             int entryBlock = ReadReference("bb", MuIrDiagnosticCodes.UndefinedReference);
             Expect("slots");
@@ -1002,29 +1006,35 @@ internal static class MuIrParser
 
             for (int index = 0; index < blockCount; index++)
             {
-                blocks.Add(ParseBlock());
+                blocks.Add(ParseBlock(slots));
             }
 
             Expect("}");
             CompleteDeclaration(declaration);
             currentFunction = null;
-            return new IrFunction(
-                id,
-                returnType,
-                entryBlock,
-                slots,
-                blocks,
-                lifetimeRegions,
-                exceptionRegions
+            return MuIrLegacyOptionalAccessRewriter.Rewrite(
+                new IrFunction(
+                    id,
+                    returnType,
+                    entryBlock,
+                    slots,
+                    blocks,
+                    lifetimeRegions,
+                    exceptionRegions
+                ),
+                legacyOptionalReads,
+                options,
+                Fail
             );
         }
 
-        private IrBasicBlock ParseBlock()
+        private IrBasicBlock ParseBlock(IReadOnlyList<IrSlot> slots)
         {
             int start = current.Offset;
             Expect("block", MuIrDiagnosticCodes.MissingSection);
             int id = ReadReference("bb", MuIrDiagnosticCodes.InvalidInstruction);
             int declaration = Declare(start);
+            currentBlockId = id;
             int lifetimeRegion;
 
             if (formatVersion >= 2)
@@ -1048,7 +1058,8 @@ internal static class MuIrParser
             for (int index = 0; index < instructionCount; index++)
             {
                 Expect("ins", MuIrDiagnosticCodes.InvalidInstruction);
-                instructions.Add(ParseInstruction());
+                currentInstructionIndex = index;
+                instructions.Add(ParseInstruction(slots));
             }
 
             Expect("term", MuIrDiagnosticCodes.InvalidTerminator);
@@ -1058,14 +1069,16 @@ internal static class MuIrParser
             return new IrBasicBlock(id, instructions, terminator, lifetimeRegion);
         }
 
-        private IrInstruction ParseInstruction()
+        private IrInstruction ParseInstruction(IReadOnlyList<IrSlot> slots)
         {
             string opcode = ReadAtom();
             TextSpan span = ReadSpan();
             instructionOperand = true;
             writeNextSlot = opcode is not (
-                "set-property" or
+                "set-item" or
+                "remove-item" or
                 "store-global" or
+                "set-property" or
                 "remove-property" or
                 "set-element" or
                 "remove-element-property"
@@ -1092,12 +1105,7 @@ internal static class MuIrParser
                         ReadString(),
                         ReadSlot()
                     ),
-                    "unary" => new IrInstruction.Unary(
-                        span,
-                        ReadSlot(),
-                        ReadUnaryOperator(),
-                        ReadSlot()
-                    ),
+                    "unary" => ReadUnary(span),
                     "binary" => new IrInstruction.Binary(
                         span,
                         ReadSlot(),
@@ -1128,9 +1136,20 @@ internal static class MuIrParser
                         ReadSlot(),
                         ReadSlot()
                     ),
-                    "has-property" => new IrInstruction.HasProperty(
+                    "has-item" when formatVersion >= 3 => new IrInstruction.HasItem(
                         span,
                         ReadSlot(),
+                        ReadSlot(),
+                        ReadItemKey()
+                    ),
+                    "has-property" when formatVersion < 3 => new IrInstruction.HasItem(
+                        span,
+                        ReadSlot(),
+                        ReadSlot(),
+                        new IrItemKey.Computed(ReadSlot())
+                    ),
+                    "length" when formatVersion >= 3 => new IrInstruction.Length(
+                        span,
                         ReadSlot(),
                         ReadSlot()
                     ),
@@ -1146,45 +1165,42 @@ internal static class MuIrParser
                         RequireType<ObjectTypeSymbol>(),
                         ReadObjectValueList()
                     ),
-                    "get-property" => new IrInstruction.GetProperty(
+                    "get-item" when formatVersion >= 3 => new IrInstruction.GetItem(
                         span,
                         ReadSlot(),
                         ReadSlot(),
-                        ReadString(),
-                        ReadBoolean(),
-                        ReadBoolean()
+                        ReadItemKey()
                     ),
-                    "set-property" => new IrInstruction.SetProperty(
+                    "set-item" when formatVersion >= 3 => new IrInstruction.SetItem(
                         span,
                         ReadSlot(),
-                        ReadString(),
+                        ReadItemKey(),
                         ReadSlot()
                     ),
-                    "remove-property" => new IrInstruction.RemoveProperty(
+                    "remove-item" when formatVersion >= 3 => new IrInstruction.RemoveItem(
                         span,
                         ReadSlot(),
-                        ReadString()
+                        ReadItemKey()
                     ),
-                    "get-element" => new IrInstruction.GetElement(
+                    "get-property" when formatVersion < 3 => ReadLegacyPropertyRead(span),
+                    "set-property" when formatVersion < 3 => new IrInstruction.SetItem(
                         span,
                         ReadSlot(),
-                        ReadSlot(),
-                        ReadSlot(),
-                        ReadBoolean(),
-                        ReadBoolean()
+                        new IrItemKey.Named(ReadString()),
+                        ReadSlot()
                     ),
-                    "set-element" => new IrInstruction.SetElement(
+                    "remove-property" when formatVersion < 3 => new IrInstruction.RemoveItem(
                         span,
                         ReadSlot(),
-                        ReadSlot(),
-                        ReadSlot(),
-                        ReadBoolean()
+                        new IrItemKey.Named(ReadString())
                     ),
-                    "remove-element-property" =>
-                        new IrInstruction.RemoveElementProperty(
+                    "get-element" when formatVersion < 3 => ReadLegacyElementRead(span, slots),
+                    "set-element" when formatVersion < 3 => ReadLegacyElementWrite(span, slots),
+                    "remove-element-property" when formatVersion < 3 =>
+                        new IrInstruction.RemoveItem(
                             span,
                             ReadSlot(),
-                            ReadSlot()
+                            new IrItemKey.Computed(ReadSlot())
                         ),
                     "provider-call" => new IrInstruction.ProviderCall(
                         span,
@@ -1213,6 +1229,117 @@ internal static class MuIrParser
                 instructionOperand = false;
                 writeNextSlot = false;
             }
+        }
+
+        private IrInstruction ReadUnary(TextSpan span)
+        {
+            int destination = ReadSlot();
+
+            if (formatVersion < 3 && Is("identity"))
+            {
+                Advance();
+                return new IrInstruction.Copy(span, destination, ReadSlot());
+            }
+
+            return new IrInstruction.Unary(
+                span,
+                destination,
+                ReadUnaryOperator(),
+                ReadSlot()
+            );
+        }
+
+        private IrItemKey ReadItemKey()
+        {
+            return current.Kind == TokenKind.String
+                ? new IrItemKey.Named(ReadString())
+                : new IrItemKey.Computed(ReadSlot());
+        }
+
+        private IrInstruction ReadLegacyPropertyRead(TextSpan span)
+        {
+            int destination = ReadSlot();
+            int target = ReadSlot();
+            IrItemKey key = new IrItemKey.Named(ReadString());
+            bool isOptional = ReadBoolean();
+            bool isLength = ReadBoolean();
+
+            return CreateLegacyRead(span, destination, target, isLength ? null : key, isOptional);
+        }
+
+        private void ReadLegacyObjectAccess(IReadOnlyList<IrSlot> slots, int target)
+        {
+            if ((uint)target >= (uint)slots.Count || slots[target].Id != target)
+            {
+                Fail(MuIrDiagnosticCodes.UndefinedReference, $"Undefined target slot '%{target}'.");
+            }
+
+            TypeSymbol type = slots[target].Type;
+            TypeSymbol underlying = type is NullableTypeSymbol nullable ? nullable.UnderlyingType : type;
+            bool matches = underlying.Kind switch
+            {
+                TypeKind.Array => Is("false"),
+                TypeKind.Object or TypeKind.StructuredObject or TypeKind.ErrorValue => Is("true"),
+                _ => false,
+            };
+
+            if (!matches)
+            {
+                Fail(
+                    MuIrDiagnosticCodes.InvalidInstruction,
+                    $"The isObjectAccess flag is incompatible with target slot '%{target}' of type '{type.DisplayName}'."
+                );
+            }
+
+            Advance();
+        }
+
+        private IrInstruction ReadLegacyElementRead(TextSpan span, IReadOnlyList<IrSlot> slots)
+        {
+            int destination = ReadSlot();
+            int target = ReadSlot();
+            IrItemKey key = new IrItemKey.Computed(ReadSlot());
+            ReadLegacyObjectAccess(slots, target);
+            bool isOptional = ReadBoolean();
+
+            return CreateLegacyRead(span, destination, target, key, isOptional);
+        }
+
+        private IrInstruction ReadLegacyElementWrite(TextSpan span, IReadOnlyList<IrSlot> slots)
+        {
+            int target = ReadSlot();
+            IrItemKey key = new IrItemKey.Computed(ReadSlot());
+            int value = ReadSlot();
+            ReadLegacyObjectAccess(slots, target);
+
+            return new IrInstruction.SetItem(span, target, key, value);
+        }
+
+        private IrInstruction CreateLegacyRead(
+            TextSpan span,
+            int destination,
+            int target,
+            IrItemKey? key,
+            bool isOptional
+        )
+        {
+            if (isOptional)
+            {
+                legacyOptionalReads.Add(
+                    new MuIrLegacyOptionalAccessRewriter.Request(
+                        currentBlockId,
+                        currentInstructionIndex,
+                        span,
+                        destination,
+                        target,
+                        key
+                    )
+                );
+            }
+
+            return key is null
+                ? new IrInstruction.Length(span, destination, target)
+                : new IrInstruction.GetItem(span, destination, target, key);
         }
 
         private IrInstruction InvalidInstruction(string opcode)
@@ -1547,7 +1674,7 @@ internal static class MuIrParser
 
             return value switch
             {
-                "identity" => IrUnaryOperator.Identity,
+
                 "negate" => IrUnaryOperator.Negate,
                 "logical-not" => IrUnaryOperator.LogicalNot,
                 "bitwise-not" => IrUnaryOperator.BitwiseNot,

@@ -67,6 +67,8 @@ public sealed class ConstantFolderTests
     }
 
     [TestCase("\"value: \" + 1", "value: 1")]
+    [TestCase("\"A\U0001F600e\u0301\".length", 4L)]
+    [TestCase("\"\".length", 0L)]
     [TestCase("(1 as unknown) is int", true)]
     [TestCase("1 < 2 && 3 == 3.0", true)]
     public void FoldsPrimitiveOperations(string source, object expected)
@@ -248,6 +250,41 @@ public sealed class ConstantFolderTests
                 Has.Exactly(1).Items
             );
         }
+    }
+
+    [TestCase("null == null")]
+    [TestCase("null !== null")]
+    [TestCase("null != \"value\"")]
+    public void NullComparisonsProduceValidIrWithoutFolding(string source)
+    {
+        LanguageProfile profile = new LanguageProfileBuilder()
+            .WithConstantFolding(ConstantFoldingFeature.Disabled)
+            .Build();
+        EnvironmentSchema environment = new EnvironmentBuilder().Build();
+        CompilationResult result = MuLangCompiler.Compile(
+            source,
+            environment,
+            CompilationMode.Expression,
+            new MuLangCompilationOptions { Profile = profile }
+        );
+
+        Assert.That(IrValidator.Validate(RequireProgram(result), environment), Is.Empty);
+    }
+
+    [Test]
+    public void DisabledFoldingPreservesStringLength()
+    {
+        LanguageProfile profile = new LanguageProfileBuilder()
+            .WithConstantFolding(ConstantFoldingFeature.Disabled)
+            .Build();
+        CompilationResult result = MuLangCompiler.Compile(
+            "\"abc\".length",
+            new EnvironmentBuilder().Build(),
+            CompilationMode.Expression,
+            new MuLangCompilationOptions { Profile = profile }
+        );
+
+        Assert.That(GetInstructions(RequireProgram(result)).Last(), Is.TypeOf<IrInstruction.Length>());
     }
 
     [Test]

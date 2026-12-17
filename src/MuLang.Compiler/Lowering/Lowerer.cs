@@ -492,10 +492,10 @@ internal sealed class Lowerer
                 int target = LowerExpression(member.Target);
                 int value = LowerExpression(assignment.Value);
                 builder.Emit(
-                    new IrInstruction.SetProperty(
+                    new IrInstruction.SetItem(
                         assignment.Span,
                         target,
-                        member.Name,
+                        new IrItemKey.Named(member.Name),
                         value
                     )
                 );
@@ -508,12 +508,11 @@ internal sealed class Lowerer
                 int index = LowerExpression(element.Index);
                 int value = LowerExpression(assignment.Value);
                 builder.Emit(
-                    new IrInstruction.SetElement(
+                    new IrInstruction.SetItem(
                         assignment.Span,
                         target,
-                        index,
-                        value,
-                        element.IsObjectAccess
+                        new IrItemKey.Computed(index),
+                        value
                     )
                 );
                 break;
@@ -534,10 +533,10 @@ internal sealed class Lowerer
             {
                 int target = LowerExpression(member.Target);
                 builder.Emit(
-                    new IrInstruction.RemoveProperty(
+                    new IrInstruction.RemoveItem(
                         removal.Span,
                         target,
-                        member.Name
+                        new IrItemKey.Named(member.Name)
                     )
                 );
                 break;
@@ -548,10 +547,10 @@ internal sealed class Lowerer
                 int target = LowerExpression(element.Target);
                 int key = LowerExpression(element.Index);
                 builder.Emit(
-                    new IrInstruction.RemoveElementProperty(
+                    new IrInstruction.RemoveItem(
                         removal.Span,
                         target,
-                        key
+                        new IrItemKey.Computed(key)
                     )
                 );
                 break;
@@ -893,6 +892,12 @@ internal sealed class Lowerer
     private int LowerUnary(BoundExpression.Unary expression)
     {
         int operand = LowerExpression(expression.Operand);
+
+        if (expression.Operator == TokenKind.Plus)
+        {
+            return operand;
+        }
+
         int destination = CreateTemporary(expression.Type);
         builder.Emit(
             new IrInstruction.Unary(
@@ -913,6 +918,14 @@ internal sealed class Lowerer
             return LowerShortCircuit(expression);
         }
 
+        if (
+            expression.Operator is TokenKind.EqualEqual or TokenKind.BangEqual or TokenKind.EqualEqualEqual or TokenKind.BangEqualEqual &&
+            (expression.Left.Type.Kind == TypeKind.Null || expression.Right.Type.Kind == TypeKind.Null)
+        )
+        {
+            return LowerNullComparison(expression);
+        }
+
         int left = LowerExpression(expression.Left);
         int right = LowerExpression(expression.Right);
         int destination = CreateTemporary(expression.Type);
@@ -927,6 +940,32 @@ internal sealed class Lowerer
         );
 
         return destination;
+    }
+
+    private int LowerNullComparison(BoundExpression.Binary expression)
+    {
+        BoundExpression operand = expression.Left.Type.Kind == TypeKind.Null
+            ? expression.Right
+            : expression.Left;
+        bool negate = expression.Operator is TokenKind.BangEqual or TokenKind.BangEqualEqual;
+
+        if (operand.Type.Kind == TypeKind.Null)
+        {
+            int result = CreateTemporary(TypeSymbols.Bool);
+            builder.Emit(new IrInstruction.Constant(expression.Span, result, TypeSymbols.Bool, !negate));
+            return result;
+        }
+
+        int source = LowerExpression(operand);
+        int isNull = CreateTemporary(TypeSymbols.Bool);
+        builder.Emit(new IrInstruction.IsNull(expression.Span, isNull, source));
+
+        if (!negate)
+            return isNull;
+
+        int isNotNull = CreateTemporary(TypeSymbols.Bool);
+        builder.Emit(new IrInstruction.Unary(expression.Span, isNotNull, IrUnaryOperator.LogicalNot, isNull));
+        return isNotNull;
     }
 
     private int LowerShortCircuit(BoundExpression.Binary expression)
@@ -1083,11 +1122,11 @@ internal sealed class Lowerer
         int key = LowerExpression(expression.Key);
         int destination = CreateTemporary(TypeSymbols.Bool);
         builder.Emit(
-            new IrInstruction.HasProperty(
+            new IrInstruction.HasItem(
                 expression.Span,
                 destination,
                 target,
-                key
+                new IrItemKey.Computed(key)
             )
         );
 
@@ -1241,71 +1280,138 @@ internal sealed class Lowerer
     private int LowerMemberAccess(BoundExpression.MemberAccess expression)
     {
         int target = LowerExpression(expression.Target);
-        int destination = CreateTemporary(expression.Type);
-        builder.Emit(
-            new IrInstruction.GetProperty(
-                expression.Span,
-                destination,
-                target,
-                expression.Name,
-                expression.IsOptional,
-                expression.IsArrayLength
-            )
-        );
+        IrItemKey? key = expression.IsLength
+            ? null
+            : new IrItemKey.Named(expression.Name);
+        TypeSymbol itemType = expression.IsLength
+            ? TypeSymbols.Int
+            : expression.Property?.Type ?? TypeSymbols.Nullable(TypeSymbols.Unknown);
 
-        return destination;
+        return LowerItemRead(
+            expression,
+            expression.Target,
+            target,
+            () => key,
+            itemType,
+            expression.IsOptional,
+            expression.IsDynamic || expression.Property?.IsOptional == true
+        );
     }
 
     private int LowerElementAccess(BoundExpression.ElementAccess expression)
     {
         int target = LowerExpression(expression.Target);
+        TypeSymbol targetType = expression.Target.Type is NullableTypeSymbol nullable
+            ? nullable.UnderlyingType
+            : expression.Target.Type;
+        TypeSymbol itemType = targetType is ArrayTypeSymbol arrayType
+            ? arrayType.ElementType
+            : expression.Property?.Type ?? TypeSymbols.Nullable(TypeSymbols.Unknown);
 
-        if (expression is { IsOptional: true, Target.Type: NullableTypeSymbol })
-        {
-            return LowerOptionalElementAccess(expression, target);
-        }
-
-        int index = LowerExpression(expression.Index);
-        int destination = CreateTemporary(expression.Type);
-        builder.Emit(
-            new IrInstruction.GetElement(
-                expression.Span,
-                destination,
-                target,
-                index,
-                expression.IsObjectAccess,
-                expression.IsOptional
-            )
+        return LowerItemRead(
+            expression,
+            expression.Target,
+            target,
+            () => new IrItemKey.Computed(LowerExpression(expression.Index)),
+            itemType,
+            expression.IsOptional,
+            expression.IsObjectAccess &&
+            (expression.IsDynamic || expression.Property?.IsOptional == true)
         );
-
-        return destination;
     }
 
-    private int LowerOptionalElementAccess(
-        BoundExpression.ElementAccess expression,
-        int target
+    private int LowerItemRead(
+        BoundExpression expression,
+        BoundExpression targetExpression,
+        int target,
+        Func<IrItemKey?> lowerKey,
+        TypeSymbol itemType,
+        bool isOptional,
+        bool mayBeMissing
     )
     {
+        bool checksNull = isOptional && targetExpression.Type is NullableTypeSymbol;
+        bool checksPresence = isOptional && mayBeMissing;
+
+        if (!checksNull && !checksPresence)
+        {
+            int destination = CreateTemporary(expression.Type);
+            builder.Emit(CreateItemRead(expression.Span, destination, target, lowerKey()));
+            return destination;
+        }
+
         int result = CreateTemporary(expression.Type);
-        int isNull = CreateTemporary(TypeSymbols.Bool);
-        builder.Emit(
-            new IrInstruction.IsNull(
-                expression.Target.Span,
-                isNull,
-                target
-            )
-        );
         int nullBlock = builder.CreateBlock();
-        int valueBlock = builder.CreateBlock();
+
+        if (checksNull)
+        {
+            int isNull = CreateTemporary(TypeSymbols.Bool);
+            builder.Emit(
+                new IrInstruction.IsNull(
+                    targetExpression.Span,
+                    isNull,
+                    target
+                )
+            );
+            int presentBlock = builder.CreateBlock();
+            builder.Terminate(
+                new IrTerminator.Branch(
+                    targetExpression.Span,
+                    isNull,
+                    nullBlock,
+                    presentBlock
+                )
+            );
+            builder.SwitchTo(presentBlock);
+        }
+
+        IrItemKey? key = lowerKey();
+
+        if (checksPresence)
+        {
+            int isPresent = CreateTemporary(TypeSymbols.Bool);
+            builder.Emit(
+                new IrInstruction.HasItem(
+                    expression.Span,
+                    isPresent,
+                    target,
+                    key ?? throw new InvalidOperationException("A length read cannot be missing.")
+                )
+            );
+            int valueBlock = builder.CreateBlock();
+            builder.Terminate(
+                new IrTerminator.Branch(
+                    expression.Span,
+                    isPresent,
+                    valueBlock,
+                    nullBlock
+                )
+            );
+            builder.SwitchTo(valueBlock);
+        }
+
         int mergeBlock = builder.CreateBlock();
-        builder.Terminate(
-            new IrTerminator.Branch(
-                expression.Target.Span,
-                isNull,
-                nullBlock,
-                valueBlock
-            )
-        );
+
+        if (TypeRelations.AreEquivalent(itemType, expression.Type))
+        {
+            builder.Emit(CreateItemRead(expression.Span, result, target, key));
+        }
+        else
+        {
+            int value = CreateTemporary(itemType);
+            builder.Emit(CreateItemRead(expression.Span, value, target, key));
+            builder.Emit(
+                new IrInstruction.Convert(
+                    expression.Span,
+                    result,
+                    value,
+                    expression.Type,
+                    IrConversionKind.ValueConversion
+                )
+            );
+        }
+
+        builder.Terminate(new IrTerminator.Jump(expression.Span, mergeBlock));
 
         builder.SwitchTo(nullBlock);
         builder.Emit(
@@ -1317,24 +1423,19 @@ internal sealed class Lowerer
             )
         );
         builder.Terminate(new IrTerminator.Jump(expression.Span, mergeBlock));
-
-        builder.SwitchTo(valueBlock);
-        int index = LowerExpression(expression.Index);
-        builder.Emit(
-            new IrInstruction.GetElement(
-                expression.Span,
-                result,
-                target,
-                index,
-                expression.IsObjectAccess,
-                true
-            )
-        );
-        builder.Terminate(new IrTerminator.Jump(expression.Span, mergeBlock));
         builder.SwitchTo(mergeBlock);
 
         return result;
     }
+
+    private static IrInstruction CreateItemRead(
+        TextSpan span,
+        int destination,
+        int target,
+        IrItemKey? key
+    ) => key is null
+        ? new IrInstruction.Length(span, destination, target)
+        : new IrInstruction.GetItem(span, destination, target, key);
 
     private int GetLocalSlot(LocalSymbol local)
     {
@@ -1388,7 +1489,7 @@ internal sealed class Lowerer
     {
         return kind switch
         {
-            TokenKind.Plus => IrUnaryOperator.Identity,
+
             TokenKind.Minus => IrUnaryOperator.Negate,
             TokenKind.Bang => IrUnaryOperator.LogicalNot,
             TokenKind.Tilde => IrUnaryOperator.BitwiseNot,

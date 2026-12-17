@@ -87,6 +87,10 @@ signatures. MuIR consultation uses IR slot-category defaults; a source profile's
 local-default setting cannot be recovered from its opaque fingerprint.
 MuIR 3 `store-global` exposes opcode documentation and records its source slot
 as a read without inventing a navigable declaration for the provider ID.
+The format 3 item instructions and `length` record their destination as a
+write and their target, key, and source slots as reads. The property, element,
+and `identity` instructions of formats 1 and 2 keep their documentation, noting
+that they are limited to those formats.
 Function signatures prefer the simple
 source name, then the qualified source name, then the quoted MuIR identifier.
 
@@ -106,8 +110,9 @@ command name, short description, and an **Arguments** list. Argument numbering
 starts at `#1`; the two serialized source-span integers are grouped as one
 `sourceSpan: span` argument, labeled `#1A #1B`. Tagged constants use
 `#NA #NB?`, where N is the logical argument index and the optional second
-component is the payload, omitted for null. Slot lists use `[slot]`, and
-property-value lists use `[string: slot]`. Each entry includes its pseudo-name,
+component is the payload, omitted for null. Slot lists use `[slot]`,
+property-value lists use `[string: slot]`, and item keys use
+`string | slot`. Each entry includes its pseudo-name,
 pseudo-type, and description. Pseudo-types describe wire operands rather than
 the types of values in slots. Binary operators, unary operators, and conversion
 kinds show their own category, name, and short description without an argument list.

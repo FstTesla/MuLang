@@ -47,7 +47,7 @@ compatibility inputs, not downlevel output targets.
 
 1. **Stabilize and release.** Validate the language server and VSIX across
    supported Visual Studio versions, retain cross-platform compiler and package
-   validation, verify compatibility against published `0.5.0-alpha.3`, document
+   validation, verify compatibility against the latest published prerelease, document
    intentional breaks, and complete the release checks before tagging or
    publishing. This work does not itself authorize either operation.
 
@@ -96,6 +96,14 @@ The canonical context factory puts cancellation last and retains the exact
 obsolete old signature as a forwarding bridge. Uniform fingerprints change for
 all versions; caches and persisted compilation artifacts must be regenerated.
 MuIR 3 is canonical and includes `store-global`; readers 1 and 2 remain.
+
+`0.5.0-alpha.4` revises MuIR 3 in place: unified `get-item`, `set-item`,
+`remove-item`, and `has-item` instructions with static or computed keys
+replace the property and element instructions, `length` serves strings and
+arrays, optional access lowers to explicit control flow, and unary `identity`
+is removed. Formats 1 and 2 convert to the revised instructions. MuLang 1.3
+adds the intrinsic string `length` property, and the standard-library
+`stringLength` function is retired after MuLang 1.2.
 
 ## Future declaration work
 

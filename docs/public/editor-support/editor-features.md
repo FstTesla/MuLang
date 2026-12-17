@@ -48,8 +48,9 @@ In MuIR, instruction and terminator names show a short description and a
 numbered **Arguments** list with pseudo-names and pseudo-types. The source span
 is presented as one argument combining its start offset and length, labeled
 `#1A #1B`. Constants distinguish their tag and optional payload using A and B?
-suffixes on the logical argument index. Slot lists use `[slot]`, and
-property-value lists use `[string: slot]`. Binary
+suffixes on the logical argument index. Slot lists use `[slot]`,
+property-value lists use `[string: slot]`, and item keys, which are either a
+static property name or a slot, use `string | slot`. Binary
 operators, unary operators, and conversion kinds show their category, name,
 and short description. Descriptions use normal text, with code font reserved
 for names, argument signatures, indices, and inline code tokens.
@@ -130,8 +131,9 @@ that document. Slot, block, and region identities also stay within their
 containing function. Equal numeric IDs or original names do not join unrelated
 symbols, and structurally equivalent wire types keep separate definitions.
 Instruction slot reads and definitions are distinguished.
-MuIR 3 `store-global` has opcode/operand documentation and a source-slot read
-reference. Mutable parameters display `%` in slot and function signatures;
+MuIR 3 `store-global`, item, and `length` instructions have opcode/operand
+documentation and slot read and write references. Instructions limited to
+formats 1 and 2 remain documented for those documents. Mutable parameters display `%` in slot and function signatures;
 read-only parameters and catch slots show no redundant `$`. Other read-only
 local slots display `$`, and assignments are write occurrences.
 

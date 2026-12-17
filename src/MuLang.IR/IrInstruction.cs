@@ -125,12 +125,22 @@ public abstract record IrInstruction(TextSpan Span)
     /// <param name="Span">The source span.</param>
     /// <param name="Destination">The destination slot.</param>
     /// <param name="Target">The object slot.</param>
-    /// <param name="Key">The property-name slot.</param>
-    public sealed record HasProperty(
+    /// <param name="Key">The property key.</param>
+    public sealed record HasItem(
         TextSpan Span,
         int Destination,
         int Target,
-        int Key
+        IrItemKey Key
+    ) : IrInstruction(Span);
+
+    /// <summary>Reads the length of a string or array.</summary>
+    /// <param name="Span">The source span.</param>
+    /// <param name="Destination">The destination slot.</param>
+    /// <param name="Source">The string or array slot.</param>
+    public sealed record Length(
+        TextSpan Span,
+        int Destination,
+        int Source
     ) : IrInstruction(Span);
 
     /// <summary>Creates an array value.</summary>
@@ -162,82 +172,38 @@ public abstract record IrInstruction(TextSpan Span)
         IReadOnlyCollection<ObjectPropertyValue> Properties
     ) : IrInstruction(Span);
 
-    /// <summary>Reads a named property.</summary>
+    /// <summary>Reads an array element or object property.</summary>
     /// <param name="Span">The source span.</param>
     /// <param name="Destination">The destination slot.</param>
     /// <param name="Target">The target slot.</param>
-    /// <param name="Name">The property name.</param>
-    /// <param name="IsOptional">Whether null propagates through the access.</param>
-    /// <param name="IsArrayLength">Whether the access represents an array length operation.</param>
-    public sealed record GetProperty(
+    /// <param name="Key">The array index or property key.</param>
+    public sealed record GetItem(
         TextSpan Span,
         int Destination,
         int Target,
-        string Name,
-        bool IsOptional,
-        bool IsArrayLength
+        IrItemKey Key
     ) : IrInstruction(Span);
 
-    /// <summary>Writes a named property.</summary>
+    /// <summary>Writes an array element or object property.</summary>
     /// <param name="Span">The source span.</param>
     /// <param name="Target">The target slot.</param>
-    /// <param name="Name">The property name.</param>
+    /// <param name="Key">The array index or property key.</param>
     /// <param name="Value">The value slot.</param>
-    public sealed record SetProperty(
+    public sealed record SetItem(
         TextSpan Span,
         int Target,
-        string Name,
+        IrItemKey Key,
         int Value
     ) : IrInstruction(Span);
 
-    /// <summary>Removes a named property.</summary>
+    /// <summary>Removes an object property.</summary>
     /// <param name="Span">The source span.</param>
     /// <param name="Target">The target slot.</param>
-    /// <param name="Name">The property name.</param>
-    public sealed record RemoveProperty(
+    /// <param name="Key">The property key.</param>
+    public sealed record RemoveItem(
         TextSpan Span,
         int Target,
-        string Name
-    ) : IrInstruction(Span);
-
-    /// <summary>Reads an indexed element or dynamic object property.</summary>
-    /// <param name="Span">The source span.</param>
-    /// <param name="Destination">The destination slot.</param>
-    /// <param name="Target">The target slot.</param>
-    /// <param name="Index">The index or key slot.</param>
-    /// <param name="IsObjectAccess">Whether the target is an object.</param>
-    /// <param name="IsOptional">Whether null propagates through the access.</param>
-    public sealed record GetElement(
-        TextSpan Span,
-        int Destination,
-        int Target,
-        int Index,
-        bool IsObjectAccess,
-        bool IsOptional
-    ) : IrInstruction(Span);
-
-    /// <summary>Writes an indexed element or dynamic object property.</summary>
-    /// <param name="Span">The source span.</param>
-    /// <param name="Target">The target slot.</param>
-    /// <param name="Index">The index or key slot.</param>
-    /// <param name="Value">The value slot.</param>
-    /// <param name="IsObjectAccess">Whether the target is an object.</param>
-    public sealed record SetElement(
-        TextSpan Span,
-        int Target,
-        int Index,
-        int Value,
-        bool IsObjectAccess
-    ) : IrInstruction(Span);
-
-    /// <summary>Removes a dynamically named object property.</summary>
-    /// <param name="Span">The source span.</param>
-    /// <param name="Target">The target slot.</param>
-    /// <param name="Key">The property-name slot.</param>
-    public sealed record RemoveElementProperty(
-        TextSpan Span,
-        int Target,
-        int Key
+        IrItemKey Key
     ) : IrInstruction(Span);
 
     /// <summary>Invokes a provider function.</summary>

@@ -1344,6 +1344,27 @@ public sealed class LanguageServerTests
         }
     }
 
+    [TestCase("v3", "complete.muir", "get-item", new[] { "sourceSpan", "destination", "target", "key" })]
+    [TestCase("v3", "complete.muir", "set-item", new[] { "sourceSpan", "target", "key", "value" })]
+    [TestCase("v3", "complete.muir", "remove-item", new[] { "sourceSpan", "target", "key" })]
+    [TestCase("v3", "complete.muir", "has-item", new[] { "sourceSpan", "destination", "target", "key" })]
+    [TestCase("v3", "optional-access.muir", "length", new[] { "sourceSpan", "destination", "source" })]
+    [TestCase("v2", "complete.muir", "get-property", new[] { "sourceSpan", "destination", "target", "name", "isOptional", "isArrayLength" })]
+    public void MuIrItemInstructionsProvideQuickInfo(string version, string fileName, string opcode, string[] arguments)
+    {
+        string source = ReadMuIrFixture(version, fileName);
+        MuIrEditorDocument document = new (source, SourceText.From(source));
+        EditorHoverItem instruction = document.GetHover(source.IndexOf($"ins {opcode} ", StringComparison.Ordinal) + "ins ".Length)!
+            .Items
+            .Single();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(instruction.Content, Is.EqualTo(opcode));
+            Assert.That(instruction.Arguments.Select(static argument => argument.Name), Is.EqualTo(arguments));
+        }
+    }
+
     [TestCase(false)]
     [TestCase(true)]
     public async Task ReturnsHoverWithUtf16Ranges(bool useVisualStudioClassifications)

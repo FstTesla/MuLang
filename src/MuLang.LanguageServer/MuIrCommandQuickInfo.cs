@@ -85,8 +85,23 @@ internal static class MuIrCommandQuickInfo
                     Argument("source", "slot", "Slot containing the value to test."),
                 ]
             ),
-            "has-property" => (
+            "has-item" => (
                 "Tests whether an object contains a property.",
+                [
+                    Argument("destination", "slot", "Slot receiving the Boolean result."),
+                    Argument("target", "slot", "Slot containing the object."),
+                    ItemKey("Static property name, or slot containing the property name."),
+                ]
+            ),
+            "length" => (
+                "Reads the length of a string or array.",
+                [
+                    Argument("destination", "slot", "Slot receiving the length."),
+                    Argument("source", "slot", "Slot containing the string or array."),
+                ]
+            ),
+            "has-property" => (
+                "Tests whether an object contains a property. Available only in MuIR formats 1 and 2.",
                 [
                     Argument("destination", "slot", "Slot receiving the Boolean result."),
                     Argument("target", "slot", "Slot containing the object."),
@@ -109,8 +124,31 @@ internal static class MuIrCommandQuickInfo
                     Argument("properties", "[string: slot]", "Property names paired with slots containing their values."),
                 ]
             ),
+            "get-item" => (
+                "Reads an array element or object property.",
+                [
+                    Argument("destination", "slot", "Slot receiving the value."),
+                    Argument("target", "slot", "Slot containing the target array or object."),
+                    ItemKey("Static property name, or slot containing the array index or property name."),
+                ]
+            ),
+            "set-item" => (
+                "Writes an array element or object property.",
+                [
+                    Argument("target", "slot", "Slot containing the target array or object."),
+                    ItemKey("Static property name, or slot containing the array index or property name."),
+                    Argument("value", "slot", "Slot containing the value to assign."),
+                ]
+            ),
+            "remove-item" => (
+                "Removes an object property.",
+                [
+                    Argument("target", "slot", "Slot containing the target object."),
+                    ItemKey("Static property name, or slot containing the property name."),
+                ]
+            ),
             "get-property" => (
-                "Reads a named property or an array's length.",
+                "Reads a named property or an array's length. Available only in MuIR formats 1 and 2.",
                 [
                     Argument("destination", "slot", "Slot receiving the property value."),
                     Argument("target", "slot", "Slot containing the target object or array."),
@@ -120,7 +158,7 @@ internal static class MuIrCommandQuickInfo
                 ]
             ),
             "set-property" => (
-                "Writes a named object property.",
+                "Writes a named object property. Available only in MuIR formats 1 and 2.",
                 [
                     Argument("target", "slot", "Slot containing the target object."),
                     Argument("name", "string", "Name of the property to write."),
@@ -128,14 +166,14 @@ internal static class MuIrCommandQuickInfo
                 ]
             ),
             "remove-property" => (
-                "Removes a named object property.",
+                "Removes a named object property. Available only in MuIR formats 1 and 2.",
                 [
                     Argument("target", "slot", "Slot containing the target object."),
                     Argument("name", "string", "Name of the property to remove."),
                 ]
             ),
             "get-element" => (
-                "Reads an array element or a dynamically named object property.",
+                "Reads an array element or a dynamically named object property. Available only in MuIR formats 1 and 2.",
                 [
                     Argument("destination", "slot", "Slot receiving the value."),
                     Argument("target", "slot", "Slot containing the target array or object."),
@@ -145,7 +183,7 @@ internal static class MuIrCommandQuickInfo
                 ]
             ),
             "set-element" => (
-                "Writes an array element or a dynamically named object property.",
+                "Writes an array element or a dynamically named object property. Available only in MuIR formats 1 and 2.",
                 [
                     Argument("target", "slot", "Slot containing the target array or object."),
                     Argument("index", "slot", "Slot containing the array index or property name."),
@@ -154,7 +192,7 @@ internal static class MuIrCommandQuickInfo
                 ]
             ),
             "remove-element-property" => (
-                "Removes a dynamically named object property.",
+                "Removes a dynamically named object property. Available only in MuIR formats 1 and 2.",
                 [
                     Argument("target", "slot", "Slot containing the target object."),
                     Argument("key", "slot", "Slot containing the name of the property to remove."),
@@ -312,7 +350,7 @@ internal static class MuIrCommandQuickInfo
         SemanticHoverPartKind.Operator,
         name switch
         {
-            "identity" => "Returns the operand unchanged.",
+            "identity" => "Returns the operand unchanged. Available only in MuIR formats 1 and 2.",
             "negate" => "Negates a numeric operand.",
             "logical-not" => "Applies logical negation to a Boolean operand.",
             "bitwise-not" => "Inverts each bit of an integer operand.",
@@ -358,6 +396,9 @@ internal static class MuIrCommandQuickInfo
 
     private static EditorHoverArgument Argument(string name, string type, string description) =>
         new (name, type, [ new EditorHoverPart(SemanticHoverPartKind.Text, description) ]);
+
+    private static EditorHoverArgument ItemKey(string description) =>
+        Argument("key", "string | slot", description);
 
     private static EditorHoverArgument OptionalSlot(string name, string description, string operation) =>
         new (

@@ -49,15 +49,15 @@ entry "$entry" t0 bb0 slots 12 blocks 4 lifetime-regions 1 exception-regions 0 {
     ins truthiness 13 1 %1 %8
     ins type-test 14 1 %1 %8 t6
     ins is-null 15 1 %1 %2
-    ins has-property 16 1 %1 %6 %4
+    ins has-item 16 1 %1 %6 %4
     ins create-array 17 1 %5 t5 [%0]
     ins create-object 18 1 %6 t6 ["value": %0]
-    ins get-property 19 1 %0 %6 "value" false false
-    ins set-property 20 1 %6 "value" %0
-    ins remove-property 21 1 %6 "value"
-    ins get-element 22 1 %0 %5 %0 false true
-    ins set-element 23 1 %5 %0 %0 false
-    ins remove-element-property 24 1 %6 %4
+    ins get-item 19 1 %0 %6 "value"
+    ins set-item 20 1 %6 "value" %0
+    ins remove-item 21 1 %6 "value"
+    ins get-item 22 1 %0 %5 %0
+    ins set-item 23 1 %5 %0 %0
+    ins remove-item 24 1 %6 %4
     ins provider-call 25 1 %0 "provider.call" t0 [%0]
     ins user-call 26 1 none "user.call" t12 [%0]
     term branch 27 1 %1 bb1 bb2

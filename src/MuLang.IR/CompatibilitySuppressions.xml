@@ -1,4 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Baseline: 0.5.0-alpha.3. No compatibility suppressions required. -->
+<!-- https://learn.microsoft.com/dotnet/fundamentals/package-validation/diagnostic-ids -->
+<!-- Baseline: 0.5.0-alpha.3. Intentional replacement of property and element instructions and removal of the unary identity operator. -->
 <Suppressions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:MuLang.IR.IrInstruction.GetElement</Target>
+    <Left>lib/net10.0/MuLang.IR.dll</Left>
+    <Right>lib/net10.0/MuLang.IR.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:MuLang.IR.IrInstruction.GetProperty</Target>
+    <Left>lib/net10.0/MuLang.IR.dll</Left>
+    <Right>lib/net10.0/MuLang.IR.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:MuLang.IR.IrInstruction.HasProperty</Target>
+    <Left>lib/net10.0/MuLang.IR.dll</Left>
+    <Right>lib/net10.0/MuLang.IR.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:MuLang.IR.IrInstruction.RemoveElementProperty</Target>
+    <Left>lib/net10.0/MuLang.IR.dll</Left>
+    <Right>lib/net10.0/MuLang.IR.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:MuLang.IR.IrInstruction.RemoveProperty</Target>
+    <Left>lib/net10.0/MuLang.IR.dll</Left>
+    <Right>lib/net10.0/MuLang.IR.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:MuLang.IR.IrInstruction.SetElement</Target>
+    <Left>lib/net10.0/MuLang.IR.dll</Left>
+    <Right>lib/net10.0/MuLang.IR.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:MuLang.IR.IrInstruction.SetProperty</Target>
+    <Left>lib/net10.0/MuLang.IR.dll</Left>
+    <Right>lib/net10.0/MuLang.IR.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>F:MuLang.IR.IrUnaryOperator.Identity</Target>
+    <Left>lib/net10.0/MuLang.IR.dll</Left>
+    <Right>lib/net10.0/MuLang.IR.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
 </Suppressions>

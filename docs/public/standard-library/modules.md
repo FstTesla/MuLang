@@ -242,7 +242,7 @@ provide any required runtime service when binding it.
 - `isWhiteSpace`
 - `startsWith`
 - `stringContains`
-- `stringLength`
+- `stringLength` (MuLang 1 through 1.2)
 
 ## String.Replacement
 

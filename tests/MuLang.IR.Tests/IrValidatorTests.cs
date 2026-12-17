@@ -334,7 +334,7 @@ public sealed class IrValidatorTests
                 new IrInstruction.CreateArray(default, 0, readOnlyType, [ ]),
                 new IrInstruction.Constant(default, 1, TypeSymbols.Int, 0L),
                 new IrInstruction.Constant(default, 2, TypeSymbols.Int, 1L),
-                new IrInstruction.SetElement(default, 0, 1, 2, false),
+                new IrInstruction.SetItem(default, 0, new IrItemKey.Computed(1), 2),
             ],
             null
         );
@@ -343,6 +343,58 @@ public sealed class IrValidatorTests
             IrValidator.Validate(program, environment)
                 .Select(static diagnostic => diagnostic.Code),
             Does.Contain(IrDiagnosticCodes.TypeMismatch)
+        );
+    }
+
+    [TestCase("get-named-array", false)]
+    [TestCase("get-int-object", false)]
+    [TestCase("has-array", false)]
+    [TestCase("remove-array", false)]
+    [TestCase("length-int", false)]
+    [TestCase("length-nullable-string", true)]
+    [TestCase("get-computed-array", true)]
+    [TestCase("has-named-object", true)]
+    public void ValidatesItemAndLengthOperandTypes(string scenario, bool isValid)
+    {
+        EnvironmentSchema environment = new EnvironmentBuilder()
+            .Build(LanguageVersion.Version1_3);
+        ArrayTypeSymbol arrayType = TypeSymbols.Array(TypeSymbols.Int);
+        IrInstruction instruction = scenario switch
+        {
+            "get-named-array" => new IrInstruction.GetItem(default, 0, 2, new IrItemKey.Named("value")),
+            "get-int-object" => new IrInstruction.GetItem(default, 0, 3, new IrItemKey.Computed(0)),
+            "has-array" => new IrInstruction.HasItem(default, 1, 2, new IrItemKey.Computed(0)),
+            "remove-array" => new IrInstruction.RemoveItem(default, 2, new IrItemKey.Computed(0)),
+            "length-int" => new IrInstruction.Length(default, 0, 0),
+            "length-nullable-string" => new IrInstruction.Length(default, 0, 4),
+            "get-computed-array" => new IrInstruction.GetItem(default, 0, 2, new IrItemKey.Computed(0)),
+            "has-named-object" => new IrInstruction.HasItem(default, 1, 3, new IrItemKey.Named("value")),
+            _ => throw new ArgumentOutOfRangeException(nameof(scenario)),
+        };
+        IrProgram program = CreateProgram(
+            environment,
+            TypeSymbols.Void,
+            [
+                CreateTemporarySlot(0, TypeSymbols.Int),
+                CreateTemporarySlot(1, TypeSymbols.Bool),
+                CreateTemporarySlot(2, arrayType),
+                CreateTemporarySlot(3, TypeSymbols.Object),
+                CreateTemporarySlot(4, TypeSymbols.Nullable(TypeSymbols.String)),
+            ],
+            [
+                new IrInstruction.Constant(default, 0, TypeSymbols.Int, 0L),
+                new IrInstruction.CreateArray(default, 2, arrayType, [ ]),
+                new IrInstruction.Constant(default, 4, TypeSymbols.Nullable(TypeSymbols.String), null),
+                instruction,
+            ],
+            null
+        );
+
+        Assert.That(
+            IrValidator.Validate(program, environment)
+                .Select(static diagnostic => diagnostic.Code)
+                .Contains(IrDiagnosticCodes.TypeMismatch),
+            Is.EqualTo(!isValid)
         );
     }
 
@@ -425,13 +477,11 @@ public sealed class IrValidatorTests
                 new IrBasicBlock(
                     1,
                     [
-                        new IrInstruction.GetProperty(
+                        new IrInstruction.GetItem(
                             default,
                             1,
                             0,
-                            "code",
-                            false,
-                            false
+                            new IrItemKey.Named("code")
                         ),
                     ],
                     new IrTerminator.Return(default, 1),

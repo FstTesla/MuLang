@@ -8,9 +8,15 @@ namespace MuLang.StandardLibrary;
 /// <summary>Represents a normalized selection of standard-library symbols.</summary>
 public sealed class StandardLibrarySelection
 {
-    private StandardLibrarySelection(IReadOnlyList<IStandardLibrarySymbol> symbols)
+    internal IReadOnlySet<string> ExplicitSymbolIds { get; }
+
+    private StandardLibrarySelection(
+        IReadOnlyList<IStandardLibrarySymbol> symbols,
+        IReadOnlySet<string> explicitSymbolIds
+    )
     {
         Symbols = symbols;
+        ExplicitSymbolIds = explicitSymbolIds;
         Types = new ReadOnlyCollection<StandardLibraryType>(
             [ .. symbols.OfType<StandardLibraryType>() ]
         );
@@ -132,7 +138,8 @@ public sealed class StandardLibrarySelection
         }
 
         return new StandardLibrarySelection(
-            new ReadOnlyCollection<IStandardLibrarySymbol>([ .. ordered ])
+            new ReadOnlyCollection<IStandardLibrarySymbol>([ .. ordered ]),
+            explicitSymbols.Select(static symbol => symbol.Id).ToHashSet(StringComparer.Ordinal)
         );
 
         void Visit(IStandardLibrarySymbol symbol)
@@ -196,6 +203,10 @@ public sealed class StandardLibrarySelection
             symbol.MinimumLanguageVersion,
             symbol.Capability
         );
+        StandardLibrarySymbolValidation.ValidateMaximumLanguageVersion(
+            symbol.MaximumLanguageVersion,
+            symbol.MinimumLanguageVersion
+        );
 
         if (symbol.Dependencies is null)
         {
@@ -219,6 +230,7 @@ public sealed class StandardLibrarySelection
             left.GetType() != right.GetType() ||
             left.Name != right.Name ||
             left.MinimumLanguageVersion != right.MinimumLanguageVersion ||
+            left.MaximumLanguageVersion != right.MaximumLanguageVersion ||
             left.Capability != right.Capability ||
             !left.Dependencies.Select(static dependency => dependency.Id)
                 .SequenceEqual(
