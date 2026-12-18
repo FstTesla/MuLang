@@ -203,6 +203,11 @@ An array representation defines:
 - length;
 - logical identity.
 
+An array adapter MUST support reads at every index from zero up to, but not
+including, its reported length. A successful read of a `null` element is
+distinct from a failed read. In particular, [structural equality](09-operators.md#99-structural-equality)
+requires successful reads of the elements it compares.
+
 A value of type `T[]` MUST support element writes. A value of type `T[]$` requires only element reads. A mutable array MAY also be observed through a read-only view that preserves its logical identity.
 
 A value declared as `error` MUST implement the host error-value contract. The

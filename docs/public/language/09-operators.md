@@ -58,6 +58,9 @@ When `+` or `-` immediately precedes a numeric token or non-finite float keyword
 
 Arithmetic operators operate on `int`, `float`, and `number`.
 
+Unary `+` evaluates its operand once and returns its numeric value unchanged.
+The [nullable operand rules](08-expressions.md#89-nullable-operands) still apply.
+
 When both operands are `int`, the result is `int`, except where this specification explicitly requires another result.
 
 When either concrete operand is `float`, an `int` operand is implicitly converted to `float` and the result is `float`.
@@ -271,6 +274,9 @@ For primitive values, structural equality compares values.
 For `==` and `!=`, numeric operands use value equality. When an `int` is compared with a `float`, the `int` is converted to `float` before comparison. Values with static type `number` follow the same rule according to their concrete runtime kinds.
 
 For arrays, structural equality compares lengths and corresponding elements in order.
+If an adapter fails to read an element within the reported bounds during
+comparison, the operation raises a [runtime contract error](12-errors-and-diagnostics.md#122-runtime-errors)
+instead of treating the element as `null` or returning `false`.
 
 For objects, structural equality compares the complete set of visible properties and recursively compares corresponding values. Property order is irrelevant.
 

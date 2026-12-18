@@ -36,10 +36,13 @@ The portable IR compilation unit SHOULD contain:
 - source-span associations.
 
 The IR MUST encode evaluation order and short-circuit behavior explicitly.
-Item instructions do not propagate `null` or tolerate absent properties:
-optional source access is lowered to explicit `IsNull`, `HasItem`, and branch
-control flow that assigns `null` on the short-circuit path. Unary plus has no
-IR operator because it never changes its numeric operand.
+`GetItem` reports an error on a null target or an absent property.
+Optional source access uses `IsNull` for nullable targets and `HasItem` for
+properties that may be absent. A failed presence test or a null target
+branches to a path that assigns `null` without performing the read.
+Unary plus has no IR operator because it never changes its numeric operand.
+Comparisons with the `null` literal can use `IsNull` and, for inequality,
+logical negation without allocating a slot of the internal null type.
 
 `GetItem`, `SetItem`, `RemoveItem`, and `HasItem` take an `IrItemKey`, which is
 either a static property name or a computed slot. The static type of the

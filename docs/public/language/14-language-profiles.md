@@ -31,18 +31,21 @@ It selects the full object-literal property grammar, uses strict Boolean
 conditions, defaults unmodified locals to mutable, and prohibits variable shadowing.
 
 Declaration ordering and terminators, reserved keywords, literal forms, and
-the availability of intrinsic types are determined by the language version,
+the availability of intrinsic types and properties are determined by the language version,
 not additional feature flags. The relevant syntax and type rules are defined
 in the preceding sections.
 
 `LanguageProfiles.Latest`, the default profile builder, the default environment
-builder, standalone standard-library composition, and editor defaults select
-version 1.3. Hosts targeting an earlier version MUST select matching explicit
-environment and profile versions.
+builder, [standard-library selection](../standard-library/index.md#explicit-composition),
+and editor defaults select version 1.3. Hosts targeting an earlier version
+MUST select matching environment and profile versions. When using the standard
+library, the selection must target that same version.
 
 > [!EARLIER]
 > Earlier standard profiles differ as follows; settings
 > not listed retain the standard values described above.
+> All earlier versions lack the intrinsic string [`length`](08-expressions.md#851-intrinsic-length)
+> property. Array `length` is available in every version.
 >
 > | Version | Differences from the current standard profile and language rules |
 > |---|---|

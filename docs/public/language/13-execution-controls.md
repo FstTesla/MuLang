@@ -17,6 +17,12 @@ operations MUST NOT provide an unmetered path around execution controls.
 Each advancement of a provider-facing object-property enumeration consumes
 budget and observes cancellation.
 
+Counting Unicode scalar values for [string `length`](08-expressions.md#851-intrinsic-length)
+at runtime MUST consume budget in proportion to the work performed and
+observe cancellation during traversal. A length already computed by
+[constant evaluation](08-expressions.md#811-compile-time-constant-evaluation)
+requires no runtime traversal.
+
 The exact accounting units are implementation-defined. For a given implementation, language version, profile, source program, input values, and host-function behavior, accounting MUST be deterministic.
 
 Cancellation MUST be observed at deterministic safe points frequently enough to interrupt loops, calls, and deep value traversal. Observing cancellation produces a runtime error.

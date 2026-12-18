@@ -199,9 +199,9 @@ known property.
 
 Dot access requires a statically known property name.
 
-Element-style property access accepts a string expression as the property key.
+Element-style property access on objects accepts a string expression as the property key.
 
-Arrays support dot access only for the intrinsic `length` property.
+Strings and arrays support dot access only for the intrinsic `length` property.
 
 Access to a known property has the type declared by the structured object schema.
 
@@ -222,6 +222,40 @@ Access to a member through a nullable value is statically permitted but produces
 > item.name == item["name"]
 > ```
 
+### 8.5.1. Intrinsic `length`
+
+`length` is a read-only property of type `int`. Its value is non-negative:
+
+- For a `string`, it counts Unicode scalar values in the decoded string.
+  A supplementary scalar counts once. A combining mark counts separately.
+- For an array, it counts the current elements, regardless of the array's
+  write capability.
+
+The host cannot override this property. It requires no standard-library
+selection or host function. `length` is an ordinary identifier, not a keyword;
+an object property with that name follows the object's own declaration.
+
+Only dot access and optional dot access select the intrinsic property.
+Strings do not support indexing, and array indexes must be integers.
+Neither strings nor arrays are valid targets of `has`.
+
+| Static target type | `.length` | `?.length` |
+|---|---|---|
+| Non-nullable string or array | `int` | `int` (redundant optional access) |
+| Nullable string or array | `int`; runtime error on `null` | `int?`; returns `null` on `null` |
+
+> [!EXAMPLE]
+> This expression produces `4`, because the emoji is one Unicode scalar value:
+>
+> ```mulang
+> "a😀bc".length
+> ```
+
+> [!EARLIER]
+> In MuLang 1 through 1.2, accessing `length` on a string is a compile-time
+> error. Hosts can select [`stringLength`](../standard-library/functions.md#stringlength)
+> from `String.Inspection` for those versions. Array `length` is unchanged.
+
 ## 8.6. Optional access
 
 Optional property access uses `target?.property`.
@@ -236,11 +270,15 @@ When the target is `null`, optional access:
 - produces `null`;
 - has a nullable result type.
 
-When a dynamically named property is absent, optional access produces `null`.
+On a non-null object, optional access produces `null` if a declared optional
+property or a dynamic property is absent. A present property whose value is
+`null` also yields `null`; `has` distinguishes the two cases.
 
-Optional access to a known required property only affects a nullable target; it does not change the property schema.
+Optional access to a known required property protects only against a null
+target. If a non-null object lacks that property at the time of the read,
+the read produces a missing-property runtime error, even on an open object.
 
-Optional access to a required property or array operation produces a warning when the target is statically known never to be `null`. It is not considered redundant when it can still handle an absent optional or dynamic property. Optional access produces a warning when its target is statically known always to be `null`.
+Optional access to a required property, intrinsic `length`, or an array element produces a warning when the target is statically known never to be `null`. It is not considered redundant when it can still handle an absent optional or dynamic property. Optional access produces a warning when its target is statically known always to be `null`.
 
 > [!EXAMPLE]
 > Given `item` of a nullable structured type with a `name: string` property, this expression has type `string?` and produces `null` when `item` is `null`:
@@ -260,22 +298,13 @@ Optional access to a required property or array operation produces a warning whe
 
 Array indexes have type `int`.
 
-An index outside the valid array range produces a runtime error.
+An index outside the valid array range produces a runtime error, even with
+optional access. A null target short-circuits optional access before the
+index expression is evaluated.
 
 Array element access through a nullable array is statically permitted and produces a runtime error when the array is `null`, unless optional access is used.
 
-The intrinsic `length` property returns the current number of elements as a non-negative `int`.
-
-Access to `length` through a nullable array is statically permitted and produces a runtime error when the array is `null`. Optional access through `array?.length` produces `null` for a null array and otherwise returns its length, giving the expression type `int?`.
-
-Array element syntax cannot be used to access `length`; array indexes always require `int`.
-
-The intrinsic `length` property is not considered an object property and is not visible to the `has` operator.
-
-Strings also expose an intrinsic read-only `length` property. It returns the number of Unicode scalar values as a non-negative `int`, consistently with the scalar-based indexes of the standard-library string functions. The nullability and optional-access rules of array `length` apply unchanged: `text?.length` has type `int?` for a nullable `text`. Assigning or removing `length` is invalid.
-
-> [!EARLIER]
-> Before MuLang 1.3, strings have no `length` property, and `text.length` is an unknown-property error. The standard-library function `stringLength` provides the same count in those versions.
+For the element count, see [intrinsic `length`](#851-intrinsic-length).
 
 Every array element read validates the retrieved value against the statically expected element type. A mutation through another alias that invalidates the current shape therefore causes a runtime type error on the later read.
 
@@ -285,12 +314,6 @@ Every array element read validates the retrieved value against the statically ex
 > ```mulang
 > var values = [1, 2];
 > return values[0] + values.length;
-> ```
->
-> This expression produces `4`, because the emoji is one Unicode scalar value:
->
-> ```mulang
-> "a😀bc".length
 > ```
 >
 > This expression produces an invalid-index runtime error:
@@ -377,6 +400,7 @@ When compile-time constant evaluation is enabled by the selected language profil
 A constant primitive expression is a primitive literal or an expression whose required operands have been reduced to primitive literals. Compile-time evaluation applies to:
 
 - intrinsic unary and binary primitive operators;
+- intrinsic [`length`](#851-intrinsic-length) when the target reduces to a string literal;
 - primitive value conversions and checked casts;
 - primitive type tests and truthiness normalization;
 - null coalescing;
@@ -385,7 +409,12 @@ A constant primitive expression is a primitive literal or an expression whose re
 
 Compile-time evaluation MUST preserve source evaluation order and short-circuit behavior. An operand or conditional branch that is known not to be evaluated MUST NOT be evaluated and MUST NOT produce a constant-evaluation diagnostic.
 
-Host-provided calls, user-defined calls, global or local reads, array and object creation, member access, and element access are not constant expressions. Constant subexpressions within them MAY still be evaluated during compilation.
+Host-provided calls, user-defined calls, global or local reads, array and
+object creation, and element access are not constant expressions. Member
+access is not constant either, except for string `length` as defined above.
+In particular, array `length` is not constant, even on an array literal.
+Constant subexpressions within these expressions MAY still be evaluated
+during compilation.
 
 If evaluating a required constant subexpression produces integer overflow, integer division or remainder by zero, an invalid shift count, or a failed checked cast, compilation MUST report an error and MUST NOT produce an executable result.
 

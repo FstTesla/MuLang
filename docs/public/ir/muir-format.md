@@ -317,14 +317,14 @@ equal the element type, the declared property type, or `unknown?` for an
 undeclared property of an open object or a property of `object`. A dynamic
 property read checks the value against the destination type at run time.
 `set-item` requires a mutable array or a writable property and a value of the
-declared type. `remove-item` requires an optional, writable, or dynamic
-property, and `has-item` writes a `bool`. Static names on arrays, integer keys
+declared type. `remove-item` cannot remove a required or read-only property.
+`has-item` writes a `bool`: `false` for an absent property and `true` for a
+present property, even if its value is `null`. Static names on arrays, integer keys
 on objects, and array targets of `remove-item` or `has-item` are invalid.
 
-Item instructions do not propagate `null`. A null target or an absent property
-produces a runtime error; an index outside the array bounds also produces a
-runtime error. Optional source access is lowered explicitly, as described
-below.
+All item instructions reject a null target. Reading or removing an absent
+property produces a runtime error, as does an out-of-bounds array index.
+Optional source access is lowered explicitly, as described below.
 
 `length` writes, as `int`, the element count of an array or the number of
 Unicode scalar values of a string. Its source slot MUST have a string or array
@@ -338,15 +338,16 @@ emits explicit control flow that assigns one result slot on every path:
 
 1. When the target type is nullable, `is-null` and `branch` select a block that
    assigns `null`.
-2. When the property can be absent, because it is optional, belongs to an open
-   object or to `object`, or uses a dynamic key, `has-item` and `branch` select
-   the same null-result block.
+2. For an optional or dynamically resolved property, `has-item` and `branch`
+   select the null-result block if the property is absent. A statically known
+   required property needs no presence test, even on an open object.
 3. Otherwise, `get-item` or `length` reads the value. When the result type
    differs from the read type, a `convert ... value` instruction widens it to
    the nullable result type.
 
-All paths then continue in a merge block. Key and index expressions are
-evaluated only after the null check.
+When a check is needed, the paths join in a merge block. Key and index
+expressions are evaluated only after any target null check. If neither check
+is needed, the compiler emits a plain read.
 
 > [!EXAMPLE]
 > `item?.label`, where the global `item` has a nullable object type with an

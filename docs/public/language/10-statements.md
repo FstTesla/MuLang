@@ -100,7 +100,7 @@ Valid assignment targets are:
 
 The availability of object-property and array-element assignment depends on the language profile as defined in [Section 14.5](14-language-profiles.md#145-mutations). Dynamic object-property assignment additionally depends on [Section 14.4](14-language-profiles.md#144-open-objects).
 
-The intrinsic array `length` property is not an assignment target.
+The intrinsic `length` property of strings and arrays is not an assignment target.
 
 An element accessed through a read-only array type is not an assignment target, independently of the language profile's mutable-array mutation setting.
 
@@ -147,7 +147,7 @@ A known read-only property cannot be removed, regardless of optionality.
 
 Array elements cannot be removed with this statement.
 
-The intrinsic array `length` property cannot be removed.
+The intrinsic `length` property of strings and arrays cannot be removed.
 
 Removal of an absent property produces a runtime error.
 

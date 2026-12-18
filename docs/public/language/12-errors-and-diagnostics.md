@@ -79,6 +79,8 @@ Runtime errors include:
 - division or remainder by integer zero;
 - invalid shift count;
 - invalid array index;
+- failure to read an in-bounds array element during structural comparison
+  (`MUL6015`, uncatchable `RuntimeContract`);
 - absent property access;
 - prohibited property or array mutation;
 - prohibited property removal;

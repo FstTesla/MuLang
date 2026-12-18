@@ -579,7 +579,7 @@ culture-independently. Invalid or unrepresentable input returns `null`.
 **Maximum MuLang:** 1.2
 
 **Behavior:** Returns the Unicode scalar count. MuLang 1.3 replaces it with the
-intrinsic string `length` property.
+intrinsic string [`length`](../language/08-expressions.md#851-intrinsic-length) property.
 
 ## substring
 

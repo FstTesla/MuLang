@@ -84,7 +84,7 @@ Changes from language version 1.2.
   remains the host default. Earlier targets reject any environment containing
   a mutable global, even when unused.
 - Strings expose an intrinsic read-only
-  [`length`](08-expressions.md#87-array-access) property counting Unicode
+  [`length`](08-expressions.md#851-intrinsic-length) property counting Unicode
   scalar values, including optional access through nullable strings.
 
 ## 1.2
