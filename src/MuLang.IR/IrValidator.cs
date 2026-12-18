@@ -1135,7 +1135,7 @@ public static class IrValidator
     {
         foreach (IrBasicBlock source in function.Blocks)
         {
-            owners.TryGetValue(source.Id, out ExceptionBlockOwner? sourceOwner);
+            ExceptionBlockOwner? sourceOwner = owners.GetValueOrDefault(source.Id);
 
             if (
                 source.Terminator is IrTerminator.Return &&
@@ -1170,10 +1170,7 @@ public static class IrValidator
                     continue;
                 }
 
-                owners.TryGetValue(
-                    successorId,
-                    out ExceptionBlockOwner? targetOwner
-                );
+                ExceptionBlockOwner? targetOwner = owners.GetValueOrDefault(successorId);
 
                 if (
                     targetOwner?.Part is

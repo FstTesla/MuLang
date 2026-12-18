@@ -26,7 +26,7 @@ The guidelines in this section can be applied to any C#-like or JavaScript-like 
 
 ## Specific style guidelines
 
-- Prefer write-once locals: assign each binding at most once per execution path; assignments in mutually exclusive branches are fine. Keep initialization required for definite assignment and mutation that clearly represents loop, callback, or error/cleanup state. This applies to the binding, not the referenced object.
+- Prefer write-once local variables and input parameters: assign each binding at most once per execution path. Input parameters count as already assigned on entry. Assignments in mutually exclusive branches are fine. Keep initialization required for definite assignment and mutation that clearly represents loop, callback, or error/cleanup state. This applies to the binding, not the referenced object.
 - Write "terminating" control statements (`return`, `break`, `continue`, etc.) on separate lines.
 - Do not use hungarian notation or leading underscores for variable names.
 - Always use braces for flow control statements. `if` statements may omit braces if their body consists in a single "terminating" statement.

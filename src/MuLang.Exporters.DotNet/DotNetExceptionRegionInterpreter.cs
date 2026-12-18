@@ -527,12 +527,11 @@ internal sealed class DotNetExceptionRegionInterpreter
             );
         }
 
-        completion = completion with
+        pending = completion with
         {
             CleanupEntries = cleanupEntries,
             CleanupIndex = 1,
         };
-        pending = completion;
         blockId = cleanupEntries[0];
         return true;
     }

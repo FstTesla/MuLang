@@ -853,8 +853,7 @@ internal sealed class Parser
 
     private ExpressionSyntax ParseExpression(int parentPrecedence = 0)
     {
-        ExpressionSyntax left = ParsePrefixExpression();
-        left = ParsePostfixExpression(left);
+        ExpressionSyntax left = ParsePostfixExpression(ParsePrefixExpression());
         ISet<int> usedNonAssociativePrecedences = new HashSet<int>();
 
         while (true)
@@ -919,7 +918,7 @@ internal sealed class Parser
             SyntaxToken colonToken = Match(TokenKind.Colon);
             ExpressionSyntax whenFalse = ParseExpression();
 
-            left = new ConditionalExpressionSyntax(
+            return new ConditionalExpressionSyntax(
                 left,
                 questionToken,
                 whenTrue,

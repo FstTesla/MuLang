@@ -111,26 +111,16 @@ public sealed class IrAttributeCollection
     /// <param name="slotId">The function-local slot identifier.</param>
     /// <param name="attributes">When this method returns, contains the slot attributes, if found.</param>
     /// <returns><c>true</c> if attributes were found; otherwise, <c>false</c>.</returns>
-    public bool TryGetSlot(
-        string functionId,
-        int slotId,
-        [NotNullWhen(true)] out IrSlotAttributes? attributes
-    )
+    public bool TryGetSlot(string functionId, int slotId, [NotNullWhen(true)] out IrSlotAttributes? attributes)
     {
-        return Slots.TryGetValue(
-            new IrSlotAttributeTarget(functionId, slotId),
-            out attributes
-        );
+        return Slots.TryGetValue(new IrSlotAttributeTarget(functionId, slotId), out attributes);
     }
 
     /// <summary>Gets the attributes for a projected type.</summary>
     /// <param name="type">The projected type.</param>
     /// <param name="attributes">When this method returns, contains the type attributes, if found.</param>
     /// <returns><c>true</c> if attributes were found; otherwise, <c>false</c>.</returns>
-    public bool TryGetType(
-        TypeSymbol type,
-        [NotNullWhen(true)] out IrTypeAttributes? attributes
-    )
+    public bool TryGetType(TypeSymbol type, [NotNullWhen(true)] out IrTypeAttributes? attributes)
     {
         return Types.TryGetValue(type, out attributes);
     }

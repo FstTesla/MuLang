@@ -138,30 +138,14 @@ internal static class IrTypeProjector
         foreach (KeyValuePair<TypeSymbol, ObjectTypeGraphReference> item in references)
         {
             TypeSymbol projectedType = projected[item.Value];
-            SortedSet<string>? names = null;
-
-            if (
-                item.Key is ObjectTypeSymbol objectType &&
-                objectType.Name != "<anonymous>"
-            )
+            if (item.Key is ObjectTypeSymbol { Name: not "<anonymous>" } objectType)
             {
-                names = GetNames(projectedType);
-                names.Add(objectType.Name);
+                GetNames(projectedType).Add(objectType.Name);
             }
 
-            if (
-                program.Attributes.TryGetType(
-                    item.Key,
-                    out IrTypeAttributes? sourceAttributes
-                )
-            )
+            if (program.Attributes.TryGetType(item.Key, out IrTypeAttributes? sourceAttributes))
             {
-                names ??= GetNames(projectedType);
-
-                foreach (string name in sourceAttributes.SourceNames)
-                {
-                    names.Add(name);
-                }
+                GetNames(projectedType).UnionWith(sourceAttributes.SourceNames);
             }
         }
 

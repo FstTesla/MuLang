@@ -18,14 +18,10 @@ public sealed class DotNetStandardLibrary
         GuidStandardLibraryOptions? guidOptions = null
     )
     {
-        randomOptions ??= new RandomStandardLibraryOptions();
-        clockOptions ??= new ClockStandardLibraryOptions();
-        guidOptions ??= new GuidStandardLibraryOptions();
-
         services = new DotNetStandardLibraryServices(
-            randomOptions.RandomSource ?? DotNetStandardLibraryRegistry.DefaultRandomSource,
-            clockOptions.TimeProvider,
-            guidOptions.TimeProvider
+            randomOptions?.RandomSource ?? DotNetStandardLibraryRegistry.DefaultRandomSource,
+            (clockOptions ?? new ClockStandardLibraryOptions()).TimeProvider,
+            (guidOptions ?? new GuidStandardLibraryOptions()).TimeProvider
         );
     }
 

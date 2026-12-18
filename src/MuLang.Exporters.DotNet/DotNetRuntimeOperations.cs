@@ -599,8 +599,13 @@ internal static class DotNetRuntimeOperations
 
             for (int index = 0; index < leftCount; index++)
             {
-                TryGetArrayElement(left!, index, out object? leftValue);
-                TryGetArrayElement(right!, index, out object? rightValue);
+                if (
+                    !TryGetArrayElement(left!, index, out object? leftValue) ||
+                    !TryGetArrayElement(right!, index, out object? rightValue)
+                )
+                {
+                    throw InvalidValue($"Cannot read array element at declared index {index}.", span);
+                }
 
                 if (!StructuralEquals(
                         context,

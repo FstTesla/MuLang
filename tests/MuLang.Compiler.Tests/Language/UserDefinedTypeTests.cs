@@ -311,15 +311,15 @@ public sealed class UserDefinedTypeTests
         LanguageProfile? profile = null
     )
     {
-        profile ??= LanguageProfiles.Version1_2;
-        environment ??= new EnvironmentBuilder().Build(profile.LanguageVersion);
+        LanguageProfile effectiveProfile = profile ?? LanguageProfiles.Version1_2;
+        EnvironmentSchema effectiveEnvironment = environment ?? new EnvironmentBuilder().Build(effectiveProfile.LanguageVersion);
         SyntaxTree tree = Parser.Parse(
             SourceText.From(source),
             CompilationMode.Program,
-            profile
+            effectiveProfile
         );
 
-        return Binder.Bind(tree, environment, TypeSymbols.Void);
+        return Binder.Bind(tree, effectiveEnvironment, TypeSymbols.Void);
     }
 
     private static CompilationResult CompileProgram(string source)

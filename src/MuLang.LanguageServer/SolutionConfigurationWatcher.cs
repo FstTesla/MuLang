@@ -55,7 +55,7 @@ internal sealed class SolutionConfigurationWatcher : IAsyncDisposable
         watcher.Renamed -= OnRenamed;
         watcher.Dispose();
         cancellation.Cancel();
-        changes.Writer.TryComplete();
+        _ = changes.Writer.TryComplete();
 
         try
         {
@@ -91,7 +91,7 @@ internal sealed class SolutionConfigurationWatcher : IAsyncDisposable
             )
         )
         {
-            changes.Writer.TryWrite(file);
+            _ = changes.Writer.TryWrite(file);
         }
     }
 

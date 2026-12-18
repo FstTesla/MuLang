@@ -71,11 +71,11 @@ internal static class WorkspaceConfigurationValidation
                 }
             }
 
-            offset = (int)Math.Min(
+            int errorOffset = (int)Math.Min(
                 utf8.Length,
                 offset + (exception.BytePositionInLine ?? 0)
             );
-            int start = Encoding.UTF8.GetString(utf8, 0, offset)
+            int start = Encoding.UTF8.GetString(utf8, 0, errorOffset)
                 .EnumerateRunes()
                 .Count();
             int length = start < text.EnumerateRunes().Count() ? 1 : 0;

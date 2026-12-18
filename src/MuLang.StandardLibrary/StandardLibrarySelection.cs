@@ -228,8 +228,6 @@ public sealed class StandardLibrarySelection
                         $"Conflicting standard-library symbol identifier '{symbol.Id}'."
                     );
                 }
-
-                symbol = existing;
             }
             else
             {

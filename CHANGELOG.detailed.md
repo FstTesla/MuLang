@@ -51,6 +51,7 @@ Each release heading identifies the incremental version range covered by the sec
 
 ### Fixes
 
+- Structural array comparisons now report `InvalidRuntimeValue` if an adapter fails to read an element within its declared bounds. A successfully read `null` remains a valid element.
 - Fixed comparisons against the `null` literal (`==`, `!=`, `===`, `!==`) producing invalid IR when not folded. The compiler now tests the other operand for null without creating a slot of the internal null type.
 
 ## `0.5.0-alpha.2` → `0.5.0-alpha.3` - 2026-12-10

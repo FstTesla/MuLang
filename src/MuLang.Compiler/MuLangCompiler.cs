@@ -29,20 +29,20 @@ public static class MuLangCompiler
         MuLangCompilationOptions? options = null
     )
     {
-        options ??= MuLangCompilationOptions.Default;
+        MuLangCompilationOptions effectiveOptions = options ?? MuLangCompilationOptions.Default;
 
-        SourceText sourceText = CreateSourceText(source, options.SourceDocument);
+        SourceText sourceText = CreateSourceText(source, effectiveOptions.SourceDocument);
         (BindingResult _, DiagnosticCollection diagnostics) = BindAndOptimize(
             sourceText,
             environment,
             compilationMode,
-            options.ExpectedResultType,
-            options.Profile
+            effectiveOptions.ExpectedResultType,
+            effectiveOptions.Profile
         );
 
         return new AnalysisResult(
             diagnostics,
-            options.SourceDocument,
+            effectiveOptions.SourceDocument,
             sourceText.LineMap
         );
     }
@@ -62,8 +62,7 @@ public static class MuLangCompiler
             throw new ArgumentNullException(nameof(source));
         }
 
-        profile ??= LanguageProfiles.Latest;
-        LexResult lexing = Lexer.Lex(SourceText.From(source), profile);
+        LexResult lexing = Lexer.Lex(SourceText.From(source), profile ?? LanguageProfiles.Latest);
         IReadOnlyList<SourceClassification> classifications =
         [
             .. lexing.Tokens
@@ -144,17 +143,17 @@ public static class MuLangCompiler
         MuLangCompilationOptions? options = null
     )
     {
-        options ??= MuLangCompilationOptions.Default;
+        MuLangCompilationOptions effectiveOptions = options ?? MuLangCompilationOptions.Default;
         SourceText sourceText = CreateSourceText(
             source,
-            options.SourceDocument
+            effectiveOptions.SourceDocument
         );
         BindingResult binding = Bind(
             sourceText,
             environment,
             compilationMode,
-            options.ExpectedResultType,
-            options.Profile
+            effectiveOptions.ExpectedResultType,
+            effectiveOptions.Profile
         );
 
         DocumentStructureBuilder structure = DocumentStructureBuilder.Build(
@@ -164,7 +163,7 @@ public static class MuLangCompiler
         return new SemanticDocumentResult(
             SemanticDocumentBuilder.Build(binding),
             binding.Diagnostics,
-            options.SourceDocument,
+            effectiveOptions.SourceDocument,
             sourceText.LineMap,
             structure.Symbols,
             structure.FoldingSpans
@@ -214,9 +213,9 @@ public static class MuLangCompiler
         MuLangCompilationOptions? options = null
     )
     {
-        options ??= MuLangCompilationOptions.Default;
+        MuLangCompilationOptions effectiveOptions = options ?? MuLangCompilationOptions.Default;
 
-        SourceText sourceText = CreateSourceText(source, options.SourceDocument);
+        SourceText sourceText = CreateSourceText(source, effectiveOptions.SourceDocument);
         (
             BindingResult optimizedBinding,
             DiagnosticCollection analysisDiagnostics
@@ -224,8 +223,8 @@ public static class MuLangCompiler
             sourceText,
             environment,
             compilationMode,
-            options.ExpectedResultType,
-            options.Profile
+            effectiveOptions.ExpectedResultType,
+            effectiveOptions.Profile
         );
 
         if (analysisDiagnostics.HasErrors)
@@ -233,7 +232,7 @@ public static class MuLangCompiler
             return new CompilationResult(
                 null,
                 analysisDiagnostics,
-                options.SourceDocument,
+                effectiveOptions.SourceDocument,
                 sourceText.LineMap
             );
         }
@@ -241,7 +240,7 @@ public static class MuLangCompiler
         LoweringResult lowering = Lowerer.Lower(
             optimizedBinding,
             environment,
-            options.SourceDocument,
+            effectiveOptions.SourceDocument,
             sourceText.LineMap
         );
         DiagnosticCollection diagnostics = DiagnosticCollection.Create(
@@ -251,7 +250,7 @@ public static class MuLangCompiler
         return new CompilationResult(
             lowering.Program,
             diagnostics,
-            options.SourceDocument,
+            effectiveOptions.SourceDocument,
             sourceText.LineMap
         );
     }
@@ -337,9 +336,9 @@ public static class MuLangCompiler
             throw new ArgumentOutOfRangeException(nameof(compilationMode));
         }
 
-        profile ??= LanguageProfiles.Latest;
+        LanguageProfile effectiveProfile = profile ?? LanguageProfiles.Latest;
 
-        if (environment.LanguageVersion != profile.LanguageVersion)
+        if (environment.LanguageVersion != effectiveProfile.LanguageVersion)
         {
             throw new ArgumentException(
                 "The language profile version must match the environment language version.",
@@ -359,7 +358,7 @@ public static class MuLangCompiler
         }
 
         if (
-            profile.LanguageVersion < LanguageVersion.Version1_2 &&
+            effectiveProfile.LanguageVersion < LanguageVersion.Version1_2 &&
             expectedResultType is not null &&
             ContainsPrimitive(expectedResultType)
         )
@@ -373,7 +372,7 @@ public static class MuLangCompiler
         SyntaxTree syntaxTree = Parser.Parse(
             source,
             compilationMode,
-            profile
+            effectiveProfile
         );
         return Binder.Bind(
             syntaxTree,

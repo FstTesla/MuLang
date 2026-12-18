@@ -479,7 +479,7 @@ internal sealed class Binder
             contextualProperties,
             wellKnownErrorProperties
         );
-        userFunctionCalls.TryAdd(
+        _ = userFunctionCalls.TryAdd(
             function.Id,
             new HashSet<string>(StringComparer.Ordinal)
         );
@@ -487,7 +487,7 @@ internal sealed class Binder
 
         foreach (UserParameterSymbol parameter in function.Parameters)
         {
-            functionBinder.scope.TryDeclare(parameter);
+            _ = functionBinder.scope.TryDeclare(parameter);
         }
 
         BoundStatement body = functionBinder.BindStatement(function.Declaration.Body, state);
@@ -636,7 +636,7 @@ internal sealed class Binder
 
         if (!hasCurrentLocal)
         {
-            scope.TryDeclare(local);
+            _ = scope.TryDeclare(local);
         }
 
         if (initializer is not null)
@@ -2035,9 +2035,10 @@ internal sealed class Binder
             string name = propertySyntax.NameToken.Kind == TokenKind.StringLiteral
                 ? propertySyntax.NameToken.Value ?? ""
                 : GetText(propertySyntax.NameToken);
-            ObjectPropertySymbol? expectedProperty = null;
-
-            _ = expectedObject?.TryGetProperty(name, out expectedProperty);
+            ObjectPropertySymbol? expectedProperty =
+                expectedObject is not null && expectedObject.TryGetProperty(name, out ObjectPropertySymbol? matchingProperty)
+                    ? matchingProperty
+                    : null;
 
             TypeSymbol? declaredType = propertySyntax.Type is null
                 ? null
@@ -2224,7 +2225,7 @@ internal sealed class Binder
                 )
                 {
                     contextualProperties[property] = expectedProperty;
-                    propertyOwners.TryAdd(expectedProperty, expectedObject);
+                    _ = propertyOwners.TryAdd(expectedProperty, expectedObject);
                 }
 
                 if (
@@ -2408,19 +2409,19 @@ internal sealed class Binder
             );
         }
 
-        ApplyBinaryConversions(
+        TypeSymbol? operandType = GetBinaryOperandType(
             syntax.OperatorToken.Kind,
             resultType,
-            ref left,
-            ref right
+            leftType,
+            rightType
         );
 
         BoundExpression.Binary result = new (
             syntax,
             resultType,
-            left,
+            operandType is null ? left : ConvertRequiredOperand(left, operandType),
             syntax.OperatorToken.Kind,
-            right
+            operandType is null ? right : ConvertRequiredOperand(right, operandType)
         );
         ReportLogicalExpression(result, syntax.OperatorToken);
         ReportConstantNullComparison(result, syntax.OperatorToken);
@@ -3940,99 +3941,44 @@ internal sealed class Binder
         );
     }
 
-    private static void ApplyBinaryConversions(
+    private static TypeSymbol? GetBinaryOperandType(
         TokenKind operatorKind,
         TypeSymbol resultType,
-        ref BoundExpression left,
-        ref BoundExpression right
+        TypeSymbol leftType,
+        TypeSymbol rightType
     )
     {
-        TypeSymbol leftType = GetNonNullable(left.Type);
-        TypeSymbol rightType = GetNonNullable(right.Type);
-        bool isArithmeticOrRelational =
+        if (
             operatorKind is
                 TokenKind.Plus or
                 TokenKind.Minus or
                 TokenKind.Asterisk or
                 TokenKind.Slash or
                 TokenKind.Percent or
+                TokenKind.EqualEqual or
+                TokenKind.BangEqual or
                 TokenKind.LessThan or
                 TokenKind.LessThanOrEqual or
                 TokenKind.GreaterThan or
                 TokenKind.GreaterThanOrEqual &&
-            IsNumeric(leftType) &&
-            IsNumeric(rightType);
-
-        if (isArithmeticOrRelational)
-        {
-            TypeSymbol operandType = GetNumericResultType(leftType, rightType);
-            left = ConvertRequiredOperand(left, operandType);
-            right = ConvertRequiredOperand(right, operandType);
-            return;
-        }
-
-        if (operatorKind == TokenKind.Plus && resultType.Kind == TypeKind.String)
-        {
-            left = ConvertRequiredOperand(left, TypeSymbols.String);
-            right = ConvertRequiredOperand(right, TypeSymbols.String);
-            return;
-        }
-
-        if (
-            operatorKind is
-            TokenKind.LeftShift or
-            TokenKind.RightShift
-        )
-        {
-            left = ConvertRequiredOperand(left, TypeSymbols.Int);
-            right = ConvertRequiredOperand(right, TypeSymbols.Int);
-            return;
-        }
-
-        if (
-            operatorKind is
-            TokenKind.Ampersand or
-            TokenKind.Caret or
-            TokenKind.Pipe
-        )
-        {
-            left = ConvertRequiredOperand(left, resultType);
-            right = ConvertRequiredOperand(right, resultType);
-            return;
-        }
-
-        if (operatorKind is TokenKind.AmpersandAmpersand or TokenKind.PipePipe)
-        {
-            left = ConvertRequiredOperand(left, TypeSymbols.Bool);
-            right = ConvertRequiredOperand(right, TypeSymbols.Bool);
-            return;
-        }
-
-        if (
-            operatorKind is
-                TokenKind.LessThan or
-                TokenKind.LessThanOrEqual or
-                TokenKind.GreaterThan or
-                TokenKind.GreaterThanOrEqual &&
-            leftType.Kind == TypeKind.String &&
-            rightType.Kind == TypeKind.String
-        )
-        {
-            left = ConvertRequiredOperand(left, TypeSymbols.String);
-            right = ConvertRequiredOperand(right, TypeSymbols.String);
-            return;
-        }
-
-        if (
-            operatorKind is TokenKind.EqualEqual or TokenKind.BangEqual &&
             IsNumeric(leftType) &&
             IsNumeric(rightType)
         )
         {
-            TypeSymbol operandType = GetNumericResultType(leftType, rightType);
-            left = ConvertRequiredOperand(left, operandType);
-            right = ConvertRequiredOperand(right, operandType);
+            return GetNumericResultType(leftType, rightType);
         }
+
+        return operatorKind switch
+        {
+            TokenKind.Plus when resultType.Kind == TypeKind.String => TypeSymbols.String,
+            TokenKind.LeftShift or TokenKind.RightShift => TypeSymbols.Int,
+            TokenKind.Ampersand or TokenKind.Caret or TokenKind.Pipe => resultType,
+            TokenKind.AmpersandAmpersand or TokenKind.PipePipe => TypeSymbols.Bool,
+            TokenKind.LessThan or TokenKind.LessThanOrEqual or
+                TokenKind.GreaterThan or TokenKind.GreaterThanOrEqual
+                when leftType.Kind == TypeKind.String && rightType.Kind == TypeKind.String => TypeSymbols.String,
+            _ => null,
+        };
     }
 
     private static BoundExpression ConvertRequiredOperand(

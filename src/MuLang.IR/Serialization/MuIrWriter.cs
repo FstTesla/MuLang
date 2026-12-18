@@ -428,18 +428,14 @@ public static class MuIrWriter
 
                 foreach (IrSlot slot in function.Slots.OrderBy(static slot => slot.Id))
                 {
-                    program.Attributes.TryGetSlot(
-                        function.Id,
-                        slot.Id,
-                        out IrSlotAttributes? slotAttributes
-                    );
-                    string? sourceName = slotAttributes?.SourceName;
+                    if (!program.Attributes.TryGetSlot(function.Id, slot.Id, out IrSlotAttributes? slotAttributes))
+                        continue;
 
                     string slotTarget = isEntry
                         ? $"entry %{slot.Id.ToString(CultureInfo.InvariantCulture)}"
                         : $"user {Quote(function.Id)} %{slot.Id.ToString(CultureInfo.InvariantCulture)}";
 
-                    if (slotAttributes?.DeclarationSpan is { } declarationSpan)
+                    if (slotAttributes.DeclarationSpan is { } declarationSpan)
                     {
                         values.Add(
                             $"attribute slot {slotTarget} declaration-span " +
@@ -447,7 +443,7 @@ public static class MuIrWriter
                         );
                     }
 
-                    if (sourceName is not null)
+                    if (slotAttributes.SourceName is { } sourceName)
                     {
                         values.Add(
                             $"attribute slot {slotTarget} source-name " +

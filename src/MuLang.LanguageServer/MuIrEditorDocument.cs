@@ -54,14 +54,12 @@ internal sealed class MuIrEditorDocument : EditorDocument
                 MuIrSymbolKind.Slot => 3,
                 _ => 5,
             };
-            SemanticClassificationModifiers modifiers = occurrence.Role == MuIrOccurrenceRole.Declaration
+            SemanticClassificationModifiers declarationModifier = occurrence.Role == MuIrOccurrenceRole.Declaration
                 ? SemanticClassificationModifiers.Declaration
                 : SemanticClassificationModifiers.None;
-
-            if (slot?.Mutability == IrSlotMutability.ReadOnly)
-            {
-                modifiers |= SemanticClassificationModifiers.ReadOnly;
-            }
+            SemanticClassificationModifiers readOnlyModifier = slot?.Mutability == IrSlotMutability.ReadOnly
+                ? SemanticClassificationModifiers.ReadOnly
+                : SemanticClassificationModifiers.None;
 
             occurrences.Add(
                 new EditorOccurrence(
@@ -74,7 +72,7 @@ internal sealed class MuIrEditorDocument : EditorDocument
                         MuIrOccurrenceRole.Write => SemanticOccurrenceRole.Write,
                         _ => SemanticOccurrenceRole.Reference,
                     },
-                    modifiers,
+                    declarationModifier | readOnlyModifier,
                     ConvertRange(source, occurrence.SelectionRange),
                     [ CreateHover(occurrence, document, program, function, slot, typeDisplay) ],
                     ConvertRange(source, declaration.SelectionRange),

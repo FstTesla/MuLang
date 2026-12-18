@@ -108,7 +108,7 @@ internal static class SemanticDocumentBuilder
         {
             if (symbol is not null)
             {
-                definitions.TryAdd(symbol, span);
+                _ = definitions.TryAdd(symbol, span);
             }
         }
 
@@ -311,7 +311,7 @@ internal static class SemanticDocumentBuilder
             {
                 case NamedTypeSyntax named:
                 {
-                    binding.Types.TryGetValue(named, out TypeSymbol? type);
+                    TypeSymbol? type = binding.Types.GetValueOrDefault(named);
                     SemanticSymbolKey? symbol = type is null
                         ? null
                         : TypeKey(type);
@@ -346,10 +346,7 @@ internal static class SemanticDocumentBuilder
 
             foreach (ObjectTypePropertySyntax propertySyntax in body.Properties)
             {
-                binding.Properties.TryGetValue(
-                    propertySyntax,
-                    out ObjectPropertySymbol? property
-                );
+                ObjectPropertySymbol? property = binding.Properties.GetValueOrDefault(propertySyntax);
                 SemanticSymbolKey? symbol = property is null
                     ? null
                     : PropertyKey(property, owner);
@@ -1000,10 +997,7 @@ internal static class SemanticDocumentBuilder
                         in syntax.Properties
                     )
                     {
-                        binding.Properties.TryGetValue(
-                            propertySyntax,
-                            out ObjectPropertySymbol? property
-                        );
+                        ObjectPropertySymbol? property = binding.Properties.GetValueOrDefault(propertySyntax);
                         ObjectTypeSymbol owner =
                             property is not null &&
                             binding.PropertyOwners.TryGetValue(
@@ -1436,10 +1430,7 @@ internal static class SemanticDocumentBuilder
 
                 foreach (TypeDeclarationSyntax declaration in root.Types)
                 {
-                    binding.Types.TryGetValue(
-                        declaration,
-                        out TypeSymbol? type
-                    );
+                    TypeSymbol? type = binding.Types.GetValueOrDefault(declaration);
                     SemanticSymbolKey? symbol = type is null
                         ? null
                         : TypeKey(type);

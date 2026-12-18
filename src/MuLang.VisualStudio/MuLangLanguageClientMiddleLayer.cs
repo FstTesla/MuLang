@@ -75,7 +75,7 @@ internal sealed class MuLangLanguageClientMiddleLayer
                 JObject parameters = (JObject)methodParam.DeepClone();
                 parameters["_muLang_solutionDocumentUris"] =
                     new JArray(documentUris);
-                methodParam = parameters;
+                return sendRequest(parameters);
             }
         }
 

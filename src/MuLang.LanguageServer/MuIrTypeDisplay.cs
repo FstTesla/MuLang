@@ -18,7 +18,7 @@ internal sealed class MuIrTypeDisplay
 
         for (int index = 0; index < types.Count; index++)
         {
-            ids.TryAdd(types[index], index);
+            _ = ids.TryAdd(types[index], index);
         }
 
         typeIds = ids;

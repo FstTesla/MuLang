@@ -481,13 +481,13 @@ public sealed class SemanticWarningTests
         LanguageProfile? profile = null
     )
     {
-        environment ??= CreateEmptyEnvironment(
+        EnvironmentSchema effectiveEnvironment = environment ?? CreateEmptyEnvironment(
             profile?.LanguageVersion ?? LanguageProfiles.Latest.LanguageVersion
         );
 
         return MuLangCompiler.Analyze(
             source,
-            environment,
+            effectiveEnvironment,
             CompilationMode.Expression,
             new MuLangCompilationOptions
             {
@@ -502,13 +502,13 @@ public sealed class SemanticWarningTests
         LanguageProfile? profile = null
     )
     {
-        environment ??= CreateEmptyEnvironment(
+        EnvironmentSchema effectiveEnvironment = environment ?? CreateEmptyEnvironment(
             profile?.LanguageVersion ?? LanguageProfiles.Latest.LanguageVersion
         );
 
         return MuLangCompiler.Analyze(
             source,
-            environment,
+            effectiveEnvironment,
             CompilationMode.Program,
             new MuLangCompilationOptions
             {

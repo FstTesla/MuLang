@@ -2426,7 +2426,7 @@ public sealed class DotNetExporterTests
                     "function.mutate",
                     (_, _) =>
                     {
-                        values.TrySetElement(0, "invalid");
+                        Assert.That(values.TrySetElement(0, "invalid"), Is.True);
                         return null;
                     }
                 ),
@@ -3779,6 +3779,35 @@ public sealed class DotNetExporterTests
         Assert.That(compiled(context), Is.True);
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public void StructuralEqualityRejectsUnreadableArrayElements(bool unreadableLeft)
+    {
+        DotNetRuntimeContext context = CreateContext(CreateEmptyEnvironment());
+        IDotNetReadOnlyArrayValue readable = new ReadOnlyArrayValue([ null ]);
+        IDotNetReadOnlyArrayValue unreadable = new UnreadableArrayValue();
+        MuLangRuntimeException exception = RequireRuntimeException(
+            () => DotNetRuntimeOperations.StructuralEquals(
+                context,
+                unreadableLeft ? unreadable : readable,
+                unreadableLeft ? readable : unreadable,
+                default
+            )
+        );
+
+        Assert.That(exception.Code, Is.EqualTo(DotNetRuntimeErrorCodes.InvalidRuntimeValue));
+    }
+
+    [Test]
+    public void StructuralEqualityAcceptsPresentNullArrayElements()
+    {
+        DotNetRuntimeContext context = CreateContext(CreateEmptyEnvironment());
+        ReadOnlyArrayValue left = new ([ null ]);
+        ReadOnlyArrayValue right = new ([ null ]);
+
+        Assert.That(DotNetRuntimeOperations.StructuralEquals(context, left, right, default), Is.True);
+    }
+
     [Test]
     public void ChargesDeepStructuralEqualityToTheBudget()
     {
@@ -4361,6 +4390,19 @@ public sealed class DotNetExporterTests
 
             elements[index] = value;
             return true;
+        }
+    }
+
+    private sealed class UnreadableArrayValue : IDotNetReadOnlyArrayValue
+    {
+        public object Identity => this;
+
+        public int Count => 1;
+
+        public bool TryGetElement(int index, out object? value)
+        {
+            value = null;
+            return false;
         }
     }
 

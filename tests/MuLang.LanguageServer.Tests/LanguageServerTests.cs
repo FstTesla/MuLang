@@ -4952,8 +4952,8 @@ public sealed class LanguageServerTests
     {
         string source = ReadMuIrFixture("v2", "user-function-names.muir")
             .Replace("user.double", "user{😀}", StringComparison.Ordinal);
-        prefix = prefix.Replace("user.double", "user{😀}", StringComparison.Ordinal);
-        int position = source.IndexOf($"{prefix}{name}", StringComparison.Ordinal) + prefix.Length;
+        string targetPrefix = prefix.Replace("user.double", "user{😀}", StringComparison.Ordinal);
+        int position = source.IndexOf($"{targetPrefix}{name}", StringComparison.Ordinal) + targetPrefix.Length;
         SourceText text = SourceText.From(source);
         MuIrEditorDocument document = new (source, text);
         EditorHover? hover = document.GetHover(EditorPositions.GetScalarOffset(text, position));
