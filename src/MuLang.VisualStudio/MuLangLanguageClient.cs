@@ -60,33 +60,12 @@ internal sealed class MuLangLanguageClient
         string extensionDirectory = Path.GetDirectoryName(
             Assembly.GetExecutingAssembly().Location
         )!;
-        string serverPath = Path.Combine(
-            extensionDirectory,
-            "LanguageServer",
-            "MuLang.LanguageServer.exe"
-        );
-
-        if (!File.Exists(serverPath))
-        {
-            throw new FileNotFoundException(
-                "The bundled MuLang language server was not found.",
-                serverPath
-            );
-        }
-
         string? solutionRoot = GetSolutionRoot();
-        ProcessStartInfo startInfo = new ()
-        {
-            FileName = serverPath,
-            Arguments = solutionRoot is null
-                ? "--visual-studio"
-                : $"--visual-studio --workspace-root={solutionRoot}",
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = false,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
+        ProcessStartInfo startInfo = await MuLangLanguageServerLauncher.CreateStartInfoAsync(
+            extensionDirectory,
+            solutionRoot,
+            token
+        );
         Process process = new ()
         {
             StartInfo = startInfo,

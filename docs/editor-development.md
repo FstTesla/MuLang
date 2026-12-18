@@ -9,8 +9,8 @@ and language-server integration are documented under
 
 The integration consists of:
 
-- `MuLang.LanguageServer`, a reusable .NET 10 language server communicating
-  through standard input and output;
+- `MuLang.LanguageServer`, a reusable .NET 10 and .NET 11 language server
+  communicating through standard input and output;
 - `MuLang.VisualStudio`, a Visual Studio 2022 and 2026 VSIX that starts the
   server;
 - MuLang and MuIR TextMate grammars for immediate lexical highlighting;
@@ -74,12 +74,24 @@ The resulting package is written to:
 src\MuLang.VisualStudio\bin\Debug\net472\MuLang.VisualStudio.vsix
 ```
 
-The build publishes the language server and embeds its executable, runtime
-configuration, compiler assemblies, both grammars, language configurations, and
-registration file in the VSIX.
+The build reads the language server's target frameworks and publishes each
+build into a separate `LanguageServer\<target-framework>` folder in the VSIX.
+Each folder contains the executable, runtime configuration, and compiler
+assemblies. The package also embeds both grammars, language configurations, and
+the registration file.
+
+At activation, the launcher resolves a .NET host from architecture-specific
+`DOTNET_ROOT` settings, `DOTNET_ROOT`, the standard installation directory, or
+`PATH`, in that order. It queries that host's installed runtimes and launches the
+newest matching bundled build through the same host, keeping runtime discovery
+and execution in the same installation and architecture. Only stable
+`Microsoft.NETCore.App` runtimes with the same major version qualify; the normal
+minor/patch roll-forward policy is unchanged. Missing hosts or matching runtimes
+produce an explicit activation error.
 
 Run `eng\Verify-Vsix.ps1 -Path <vsix-path> -Version <manifest-version>` to check
-the package identity and required assets, including both MuIR JSON resources.
+the package identity, both target-framework payloads and their runtime
+configurations, and required assets, including both MuIR JSON resources.
 Inspect the packaged `MuLang.pkgdef` for `source.muir`, `MuIR`, and the `.muir`
 icon registration. A successful package check does not verify editor UI behavior.
 

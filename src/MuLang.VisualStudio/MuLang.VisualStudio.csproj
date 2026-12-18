@@ -62,14 +62,25 @@
   <Target Name="PublishLanguageServer" BeforeTargets="GetVsixSourceItems">
     <MSBuild
       Projects="..\MuLang.LanguageServer\MuLang.LanguageServer.csproj"
-      Targets="Publish"
-      Properties="Configuration=$(Configuration);PublishDir=$(LanguageServerPublishDirectory);SelfContained=false" />
+      Targets="GetTargetFrameworks">
+      <Output TaskParameter="TargetOutputs" ItemName="LanguageServerProject" />
+    </MSBuild>
 
     <ItemGroup>
-      <Content
-        Include="$(LanguageServerPublishDirectory)**\*"
-        Exclude="$(LanguageServerPublishDirectory)**\*.pdb;$(LanguageServerPublishDirectory)**\*.xml">
-        <Link>LanguageServer\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <LanguageServerFramework Include="%(LanguageServerProject.TargetFrameworks)" />
+    </ItemGroup>
+
+    <MSBuild
+      Projects="..\MuLang.LanguageServer\MuLang.LanguageServer.csproj"
+      Targets="Publish"
+      Properties="Configuration=$(Configuration);TargetFramework=%(LanguageServerFramework.Identity);PublishDir=$(LanguageServerPublishDirectory)%(LanguageServerFramework.Identity)\;SelfContained=false" />
+
+    <ItemGroup>
+      <LanguageServerContent
+        Include="$(LanguageServerPublishDirectory)%(LanguageServerFramework.Identity)\**\*"
+        Exclude="$(LanguageServerPublishDirectory)**\*.pdb;$(LanguageServerPublishDirectory)**\*.xml" />
+      <Content Include="@(LanguageServerContent)">
+        <Link>LanguageServer\$([MSBuild]::MakeRelative('$(LanguageServerPublishDirectory)', '%(LanguageServerContent.FullPath)'))</Link>
         <IncludeInVSIX>true</IncludeInVSIX>
       </Content>
     </ItemGroup>

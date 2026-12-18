@@ -19,14 +19,25 @@ try
         'extension.vsixmanifest'
         'Grammars/MuLang.tmLanguage.json'
         'Grammars/MuIR.tmLanguage.json'
-        'LanguageServer/MuLang.LanguageServer.dll'
-        'LanguageServer/MuLang.LanguageServer.exe'
-        'LanguageServer/MuLang.LanguageServer.runtimeconfig.json'
         'MuLang-language-configuration.json'
         'MuIR-language-configuration.json'
         'MuLang.pkgdef'
         'MuLang.VisualStudio.dll'
     )
+
+    foreach ($framework in 'net10.0', 'net11.0')
+    {
+        $requiredEntries += @(
+            "LanguageServer/$framework/MuLang.LanguageServer.dll"
+            "LanguageServer/$framework/MuLang.LanguageServer.exe"
+            "LanguageServer/$framework/MuLang.LanguageServer.deps.json"
+            "LanguageServer/$framework/MuLang.LanguageServer.runtimeconfig.json"
+            "LanguageServer/$framework/MuLang.Core.dll"
+            "LanguageServer/$framework/MuLang.IR.dll"
+            "LanguageServer/$framework/MuLang.Compiler.dll"
+        )
+    }
+
     $missingEntries = @(
         $requiredEntries |
             Where-Object { $_ -notin $entryNames }
@@ -35,6 +46,37 @@ try
     if ($missingEntries.Count -gt 0)
     {
         throw "VSIX '$resolvedPath' is missing '$($missingEntries -join ', ')'."
+    }
+
+    foreach ($framework in 'net10.0', 'net11.0')
+    {
+        $configurationEntry = $archive.GetEntry(
+            "LanguageServer/$framework/MuLang.LanguageServer.runtimeconfig.json"
+        )
+        $reader = [System.IO.StreamReader]::new($configurationEntry.Open())
+
+        try
+        {
+            $configuration = $reader.ReadToEnd() | ConvertFrom-Json
+        }
+        finally
+        {
+            $reader.Dispose()
+        }
+
+        if (
+            $configuration.runtimeOptions.tfm -ne $framework -or
+            $configuration.runtimeOptions.framework.name -ne 'Microsoft.NETCore.App' -or
+            $configuration.runtimeOptions.framework.version -ne "$($framework.Substring(3)).0"
+        )
+        {
+            throw "VSIX '$resolvedPath' contains an incorrect runtime configuration for '$framework'."
+        }
+    }
+
+    if ($entryNames -match '^LanguageServer/[^/]+$')
+    {
+        throw "VSIX '$resolvedPath' contains obsolete language-server files outside the target-framework folders."
     }
 
     $unexpectedSymbols = @(

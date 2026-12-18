@@ -21,7 +21,12 @@ for the features available in a particular release.
 The extension requires:
 
 - Visual Studio 2022 or Visual Studio 2026;
-- a .NET 10 runtime.
+- a stable .NET 10 or .NET 11 runtime.
+
+The extension bundles separate language-server builds for .NET 10 and .NET 11.
+It selects the newest bundled build with a matching installed runtime, using
+.NET 11 when both runtime versions are available. Preview runtimes are not
+selected, and newer major runtime versions do not replace a matching runtime.
 
 Download the VSIX attached to the desired
 [GitHub Release](https://github.com/FstTesla/MuLang/releases).

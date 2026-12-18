@@ -138,29 +138,41 @@ function Assert-PackageDependencies
         [string[]] $Expected
     )
 
-    $dependencyNodes = @(
+    $dependencyGroups = @(
         $Metadata.Document.SelectNodes(
-            '/n:package/n:metadata/n:dependencies/n:group/n:dependency',
+            '/n:package/n:metadata/n:dependencies/n:group',
             $Metadata.Namespace
         )
     )
-    $actual = @(
-        $dependencyNodes |
-            ForEach-Object id |
-            Sort-Object
-    )
-    $expectedSorted = @($Expected | Sort-Object)
+    $frameworks = @($dependencyGroups | ForEach-Object targetFramework)
 
-    if (Compare-Object $actual $expectedSorted)
+    if (Compare-Object $frameworks @('net10.0', 'net11.0'))
     {
-        throw "Package dependencies differ. Expected '$($expectedSorted -join ', ')', got '$($actual -join ', ')'."
+        throw "Package dependency frameworks differ. Expected 'net10.0, net11.0', got '$($frameworks -join ', ')'."
     }
 
-    foreach ($dependency in $dependencyNodes)
+    $expectedSorted = @($Expected | Sort-Object)
+
+    foreach ($group in $dependencyGroups)
     {
-        Assert-Equal "Package dependency '$($dependency.id)' version" `
-            $dependency.version `
-            $Version
+        $dependencyNodes = @($group.SelectNodes('n:dependency', $Metadata.Namespace))
+        $actual = @(
+            $dependencyNodes |
+                ForEach-Object id |
+                Sort-Object
+        )
+
+        if (Compare-Object $actual $expectedSorted)
+        {
+            throw "Package dependencies for '$($group.targetFramework)' differ. Expected '$($expectedSorted -join ', ')', got '$($actual -join ', ')'."
+        }
+
+        foreach ($dependency in $dependencyNodes)
+        {
+            Assert-Equal "Package dependency '$($dependency.id)' version" `
+                $dependency.version `
+                $Version
+        }
     }
 }
 
@@ -275,7 +287,7 @@ function Invoke-ConsumerTest
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
@@ -392,15 +404,19 @@ $credentials
             throw "Could not restore the MuLang package set at version $Version from '$Source'."
         }
 
-        & dotnet run `
-            --project $projectPath `
-            --configuration Release `
-            --no-restore `
-            --nologo
-
-        if ($LASTEXITCODE -ne 0)
+        foreach ($framework in 'net10.0', 'net11.0')
         {
-            throw "The consumer test failed for the MuLang package set at version $Version from '$Source'."
+            & dotnet run `
+                --project $projectPath `
+                --configuration Release `
+                --framework $framework `
+                --no-restore `
+                --nologo
+
+            if ($LASTEXITCODE -ne 0)
+            {
+                throw "The consumer test failed for '$framework' for the MuLang package set at version $Version from '$Source'."
+            }
         }
     }
     finally
@@ -482,13 +498,19 @@ try
             'MuLang.png',
             'README.md',
             "lib/net10.0/$PackageId.dll",
-            "lib/net10.0/$PackageId.xml"
+            "lib/net10.0/$PackageId.xml",
+            "lib/net11.0/$PackageId.dll",
+            "lib/net11.0/$PackageId.xml"
         ) `
-        @("lib/net10.0/$PackageId.dll")
+        @(
+            "lib/net10.0/$PackageId.dll",
+            "lib/net11.0/$PackageId.dll"
+        )
     Assert-PackageContents $symbolPackage.FullName `
         @(
             "$PackageId.nuspec",
-            "lib/net10.0/$PackageId.pdb"
+            "lib/net10.0/$PackageId.pdb",
+            "lib/net11.0/$PackageId.pdb"
         ) `
         @()
     Expand-Package $package.FullName $packageDirectory

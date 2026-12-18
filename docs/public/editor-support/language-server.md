@@ -3,16 +3,17 @@
 This page is for users integrating MuLang with an LSP-compatible editor.
 Visual Studio users do not need to configure or launch the server separately.
 
-`MuLang.LanguageServer` requires .NET 10 and communicates through standard input
-and output. See [release availability](index.md#release-availability) for the
-versions covered by this documentation.
+`MuLang.LanguageServer` targets .NET 10 and .NET 11 and communicates through
+standard input and output. See
+[release availability](index.md#release-availability) for the versions covered
+by this documentation.
 
 ## Starting the server
 
 Configure the client to launch the `MuLang.LanguageServer` executable from a
 build or publish output and connect its standard-input and standard-output
 streams using standard LSP message framing. The framework-dependent server
-requires a .NET 10 runtime.
+requires a runtime matching the selected build's target framework.
 
 The executable accepts two optional arguments:
 
