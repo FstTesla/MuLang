@@ -1,0 +1,15 @@
+{
+  "lspServers": {
+    "mulang": {
+      "command": "dotnet",
+      "args": [
+        "src\\MuLang.LanguageServer\\bin\\Release\\net11.0\\MuLang.LanguageServer.dll"
+      ],
+      "fileExtensions": {
+        ".mu": "mulang",
+        ".mulang": "mulang",
+        ".muir": "muir"
+      }
+    }
+  }
+}
