@@ -1,7 +1,7 @@
 using MuLang.Core.Text;
 using MuLang.Core.Types;
 
-namespace MuLang.IR.Serialization;
+namespace MuLang.IR.Serialization.Legacy;
 
 internal static class MuIrLegacyOptionalAccessRewriter
 {

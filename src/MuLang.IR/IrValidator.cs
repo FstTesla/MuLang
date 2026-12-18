@@ -2012,32 +2012,8 @@ public static class IrValidator
 
         if (item.Key is IrItemKey.Named named)
         {
-            isValid = IsValidNamedWrite(targetType, named.Name, value);
-        }
-        else if (targetType is ArrayTypeSymbol arrayType)
-        {
-            isValid =
-                !arrayType.IsReadOnly &&
-                AreType(key!, TypeSymbols.Int) &&
-                TypeRelations.AreEquivalent(value.Type, arrayType.ElementType);
-        }
-        else
-        {
-            isValid = IsValidComputedObjectWrite(program, targetType, key!, value);
-        }
+            string name = named.Name;
 
-        if (!isValid)
-        {
-            Report(
-                diagnostics,
-                IrDiagnosticCodes.TypeMismatch,
-                item.Span,
-                "IR item write has incompatible target, key, or value types."
-            );
-        }
-
-        bool IsValidNamedWrite(TypeSymbol targetType, string name, IrSlot value)
-        {
             TypeSymbol? expectedType;
 
             if (
@@ -2076,8 +2052,29 @@ public static class IrValidator
                 expectedType = null;
             }
 
-            return expectedType is not null &&
+            isValid = expectedType is not null &&
                 TypeRelations.AreEquivalent(value.Type, expectedType);
+        }
+        else if (targetType is ArrayTypeSymbol arrayType)
+        {
+            isValid =
+                !arrayType.IsReadOnly &&
+                AreType(key!, TypeSymbols.Int) &&
+                TypeRelations.AreEquivalent(value.Type, arrayType.ElementType);
+        }
+        else
+        {
+            isValid = IsValidComputedObjectWrite(program, targetType, key!, value);
+        }
+
+        if (!isValid)
+        {
+            Report(
+                diagnostics,
+                IrDiagnosticCodes.TypeMismatch,
+                item.Span,
+                "IR item write has incompatible target, key, or value types."
+            );
         }
 
         static bool IsValidComputedObjectWrite(

@@ -150,6 +150,35 @@ public sealed class MuIrSerializationTests
     }
 
     [Test]
+    public void LegacyExpansionPreservesOnlyOriginalDocumentOccurrences()
+    {
+        string text = File.ReadAllText(
+            Path.Combine(TestContext.CurrentContext.TestDirectory, "Serialization", "Fixtures", "v2", "optional-access.muir")
+        );
+        MuIrAnalysisResult analysis = MuIrReader.Analyze(text);
+        IrFunction function = analysis.ReadResult.Program!.UserFunctions.Single();
+        MuIrDocument document = analysis.Document!;
+        MuIrOccurrence[] occurrences =
+        [
+            .. document.Occurrences.Where(occurrence => occurrence.FunctionId == function.Id),
+        ];
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(document.FormatVersion, Is.EqualTo(2));
+            Assert.That(function.Slots.Count, Is.GreaterThan(14));
+            Assert.That(function.Blocks.Count, Is.GreaterThan(3));
+            Assert.That(OriginalIds(MuIrSymbolKind.Slot), Is.EquivalentTo(Enumerable.Range(0, 14)));
+            Assert.That(OriginalIds(MuIrSymbolKind.Block), Is.EquivalentTo(Enumerable.Range(0, 3)));
+        }
+
+        IEnumerable<int> OriginalIds(MuIrSymbolKind kind) => occurrences
+            .Where(occurrence => occurrence.Kind == kind)
+            .Select(static occurrence => int.Parse(occurrence.Id, CultureInfo.InvariantCulture))
+            .Distinct();
+    }
+
+    [Test]
     public void LegacyOptionalAccessesBecomeValidExplicitControlFlow()
     {
         string text = File.ReadAllText(
