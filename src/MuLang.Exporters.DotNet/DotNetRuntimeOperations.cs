@@ -370,7 +370,7 @@ internal static class DotNetRuntimeOperations
 
     public static object? GetProperty(
         object? target,
-        string name,
+        object? key,
         TypeSymbol expectedType,
         TextSpan span
     )
@@ -379,6 +379,8 @@ internal static class DotNetRuntimeOperations
         {
             throw NullTarget(span);
         }
+
+        string name = RequireString(key, span);
 
         if (TryGetProperty(target, name, out object? value))
         {
@@ -429,7 +431,7 @@ internal static class DotNetRuntimeOperations
 
     public static void SetProperty(
         object? target,
-        string name,
+        object? key,
         object? value,
         TextSpan span
     )
@@ -439,6 +441,7 @@ internal static class DotNetRuntimeOperations
             throw NullTarget(span);
         }
 
+        string name = RequireString(key, span);
         bool updated = target is IDotNetObjectValue objectValue && objectValue.TrySetProperty(name, value);
 
         if (!updated)
@@ -455,10 +458,12 @@ internal static class DotNetRuntimeOperations
 
     public static void RemoveProperty(
         object? target,
-        string name,
+        object? key,
         TextSpan span
     )
     {
+        string name = RequireString(key, span);
+
         if (target is null)
         {
             throw NullTarget(span);
@@ -482,7 +487,6 @@ internal static class DotNetRuntimeOperations
         DotNetRuntimeContext context,
         object? target,
         object? index,
-        bool isObjectAccess,
         TypeSymbol expectedType,
         TextSpan span
     )
@@ -490,16 +494,6 @@ internal static class DotNetRuntimeOperations
         if (target is null)
         {
             throw NullTarget(span);
-        }
-
-        if (isObjectAccess)
-        {
-            return GetProperty(
-                target,
-                RequireString(index, span),
-                expectedType,
-                span
-            );
         }
 
         int arrayIndex = RequireIndex(index, span);
@@ -522,19 +516,12 @@ internal static class DotNetRuntimeOperations
         object? target,
         object? index,
         object? value,
-        bool isObjectAccess,
         TextSpan span
     )
     {
         if (target is null)
         {
             throw NullTarget(span);
-        }
-
-        if (isObjectAccess)
-        {
-            SetProperty(target, RequireString(index, span), value, span);
-            return;
         }
 
         int arrayIndex = RequireIndex(index, span);
@@ -550,15 +537,6 @@ internal static class DotNetRuntimeOperations
                 span
             );
         }
-    }
-
-    public static void RemoveDynamicProperty(
-        object? target,
-        object? key,
-        TextSpan span
-    )
-    {
-        RemoveProperty(target, RequireString(key, span), span);
     }
 
     public static bool HasProperty(object? target, object? key, TextSpan span)

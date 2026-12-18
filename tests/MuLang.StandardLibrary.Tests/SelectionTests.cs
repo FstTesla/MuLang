@@ -127,7 +127,7 @@ public sealed class SelectionTests
                 TypeSymbols.Int
             ),
             LanguageVersion.Version1_1,
-            StandardLibraryCapability.Clock
+            capability: StandardLibraryCapability.Clock
         );
         StandardLibraryFunction function = new (
             new FunctionSymbol(
@@ -148,6 +148,30 @@ public sealed class SelectionTests
         {
             Assert.That(module.Symbols, Is.EqualTo([ function ]));
             Assert.That(module.MinimumLanguageVersion, Is.EqualTo(LanguageVersion.Version1_1));
+            Assert.That(module.Capability, Is.EqualTo(StandardLibraryCapability.Clock));
+        }
+    }
+
+    [Test]
+    public void RetiredModuleMembersDoNotImportTheirDependenciesOrCapabilities()
+    {
+        StandardLibraryGlobal dependency = CreateGlobal("dependency");
+        StandardLibraryFunction retired = new (
+            new FunctionSymbol("mulang.std.test.function.old", "old", [ ], TypeSymbols.Int),
+            LanguageVersion.Version1_1,
+            LanguageVersion.Version1_2,
+            StandardLibraryCapability.Clock,
+            [ dependency ]
+        );
+        StandardLibraryGlobal active = CreateGlobal("active");
+        StandardLibraryModule module = new ("mulang.std.test", "Test", [ retired, active ]);
+        StandardLibrarySelection selection = StandardLibrarySelection.CreateFromModules([ module ]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(selection.Symbols, Is.EqualTo([ active ]));
+            Assert.That(selection.Capability, Is.EqualTo(StandardLibraryCapability.Deterministic));
+            Assert.That(selection.MinimumLanguageVersion, Is.EqualTo(LanguageVersion.Version1));
             Assert.That(module.Capability, Is.EqualTo(StandardLibraryCapability.Clock));
         }
     }
@@ -186,6 +210,8 @@ public sealed class SelectionTests
         public string Name { get; } = name;
 
         public LanguageVersion MinimumLanguageVersion { get; } = LanguageVersion.Version1;
+
+        public LanguageVersion? MaximumLanguageVersion => null;
 
         public StandardLibraryCapability Capability { get; } =
             StandardLibraryCapability.Deterministic;

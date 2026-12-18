@@ -3,9 +3,7 @@ namespace MuLang.IR;
 /// <summary>Represents the key of an item access on an array or object.</summary>
 public abstract record IrItemKey
 {
-    private IrItemKey()
-    {
-    }
+    private IrItemKey() { }
 
     /// <summary>Represents a statically named object property.</summary>
     /// <param name="Name">The property name.</param>

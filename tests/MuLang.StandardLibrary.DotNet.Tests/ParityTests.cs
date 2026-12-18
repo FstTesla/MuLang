@@ -1,15 +1,20 @@
+using MuLang.Core;
+using MuLang.Core.Environment;
 using MuLang.Core.Types;
 
 namespace MuLang.StandardLibrary.DotNet.Tests;
 
 public sealed class ParityTests
 {
-    [Test]
-    public void CompleteCatalogHasExactImplementationParity()
+    [TestCase(LanguageVersion.Version1_2)]
+    [TestCase(LanguageVersion.Version1_3)]
+    public void CompleteCatalogHasExactImplementationParity(LanguageVersion version)
     {
-        StandardLibrarySelection selection = StandardLibrarySelection.Create(
-            StandardLibraryCatalog.Symbols
+        StandardLibrarySelection selection = StandardLibrarySelection.CreateFromModules(
+            StandardLibraryCatalog.Modules.All,
+            version
         );
+        EnvironmentSchema environment = StandardLibraryComposer.Compose(selection);
         DotNetStandardLibraryBindings bindings = DotNetStandardLibrary.Default.Bind(selection);
 
         using (Assert.EnterMultipleScope())
@@ -20,10 +25,22 @@ public sealed class ParityTests
             );
             Assert.That(
                 bindings.Functions.Keys,
-                Is.EquivalentTo(StandardLibraryCatalog.Functions.All.Select(static function => function.Id))
+                Is.EquivalentTo(environment.Functions.Select(static function => function.Id))
+            );
+            Assert.That(
+                bindings.Functions.Keys,
+                Is.EquivalentTo(
+                    StandardLibraryCatalog.Functions.All
+                        .Where(function => function.MaximumLanguageVersion is null || version <= function.MaximumLanguageVersion)
+                        .Select(static function => function.Id)
+                )
             );
             Assert.That(bindings.Globals, Has.Count.EqualTo(StandardLibraryCatalog.Globals.All.Count));
-            Assert.That(bindings.Functions, Has.Count.EqualTo(StandardLibraryCatalog.Functions.All.Count));
+            Assert.That(environment.LanguageVersion, Is.EqualTo(version));
+            Assert.That(
+                bindings.Functions.ContainsKey(StandardLibraryCatalog.Functions.StringLength.Id),
+                Is.EqualTo(version == LanguageVersion.Version1_2)
+            );
         }
 
         foreach (StandardLibraryGlobal global in StandardLibraryCatalog.Globals.All)

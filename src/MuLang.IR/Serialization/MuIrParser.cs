@@ -1674,7 +1674,6 @@ internal static class MuIrParser
 
             return value switch
             {
-
                 "negate" => IrUnaryOperator.Negate,
                 "logical-not" => IrUnaryOperator.LogicalNot,
                 "bitwise-not" => IrUnaryOperator.BitwiseNot,

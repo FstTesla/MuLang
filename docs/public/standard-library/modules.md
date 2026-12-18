@@ -1,8 +1,8 @@
 # Standard-library modules
 
-Modules are proposed groups of canonical symbols. Selecting a module selects
-all its symbols and their dependencies. The minimum MuLang version and runtime
-capability are derived from those symbols.
+Modules are proposed groups of canonical symbols. Module metadata describes
+all members and their dependencies. A selection excludes members retired
+before its target version and expands only the dependencies of active members.
 
 Capability metadata is descriptive. Hosts must explicitly select a module and
 provide any required runtime service when binding it.

@@ -8,15 +8,13 @@ namespace MuLang.StandardLibrary;
 /// <summary>Represents a normalized selection of standard-library symbols.</summary>
 public sealed class StandardLibrarySelection
 {
-    internal IReadOnlySet<string> ExplicitSymbolIds { get; }
-
     private StandardLibrarySelection(
         IReadOnlyList<IStandardLibrarySymbol> symbols,
-        IReadOnlySet<string> explicitSymbolIds
+        LanguageVersion languageVersion
     )
     {
         Symbols = symbols;
-        ExplicitSymbolIds = explicitSymbolIds;
+        LanguageVersion = languageVersion;
         Types = new ReadOnlyCollection<StandardLibraryType>(
             [ .. symbols.OfType<StandardLibraryType>() ]
         );
@@ -26,14 +24,30 @@ public sealed class StandardLibrarySelection
         Functions = new ReadOnlyCollection<StandardLibraryFunction>(
             [ .. symbols.OfType<StandardLibraryFunction>() ]
         );
-        MinimumLanguageVersion = symbols.Count == 0
+        (MinimumLanguageVersion, Capability) = GetMetadata(symbols);
+    }
+
+    private static (LanguageVersion Minimum, StandardLibraryCapability Capability) GetMetadata(
+        IReadOnlyList<IStandardLibrarySymbol> symbols
+    )
+    {
+        LanguageVersion minimum = symbols.Count == 0
             ? LanguageVersion.Version1
             : symbols.Max(static symbol => symbol.MinimumLanguageVersion);
-        Capability = symbols.Aggregate(
+        StandardLibraryCapability capability = symbols.Aggregate(
             StandardLibraryCapability.Deterministic,
             static (capability, symbol) => capability | symbol.Capability
         );
+
+        return (minimum, capability);
     }
+
+    internal static (LanguageVersion Minimum, StandardLibraryCapability Capability) GetModuleMetadata(
+        IReadOnlyList<IStandardLibrarySymbol> symbols
+    ) => GetMetadata(Expand(symbols, null));
+
+    /// <summary>Gets the target language version shared by composition and runtime binding.</summary>
+    public LanguageVersion LanguageVersion { get; }
 
     /// <summary>Gets the selected symbols in dependencies-first order.</summary>
     public IReadOnlyList<IStandardLibrarySymbol> Symbols { get; }
@@ -63,8 +77,17 @@ public sealed class StandardLibrarySelection
         IEnumerable<IStandardLibrarySymbol> symbols
     )
     {
-        return Create(symbols, [ ]);
+        return Create(symbols, [ ], LanguageProfiles.Latest.LanguageVersion);
     }
+
+    /// <summary>Creates a selection of explicit symbols for a target language version.</summary>
+    /// <param name="symbols">The explicitly selected symbols.</param>
+    /// <param name="languageVersion">The target language version.</param>
+    /// <returns>The normalized selection.</returns>
+    public static StandardLibrarySelection Create(
+        IEnumerable<IStandardLibrarySymbol> symbols,
+        LanguageVersion languageVersion
+    ) => Create(symbols, [ ], languageVersion);
 
     /// <summary>Creates a normalized selection from modules.</summary>
     /// <param name="modules">The selected modules.</param>
@@ -76,8 +99,17 @@ public sealed class StandardLibrarySelection
         IEnumerable<StandardLibraryModule> modules
     )
     {
-        return Create([ ], modules);
+        return Create([ ], modules, LanguageProfiles.Latest.LanguageVersion);
     }
+
+    /// <summary>Creates a selection from modules, excluding members retired before the target version.</summary>
+    /// <param name="modules">The selected modules.</param>
+    /// <param name="languageVersion">The target language version.</param>
+    /// <returns>The normalized selection.</returns>
+    public static StandardLibrarySelection CreateFromModules(
+        IEnumerable<StandardLibraryModule> modules,
+        LanguageVersion languageVersion
+    ) => Create([ ], modules, languageVersion);
 
     /// <summary>Creates a normalized selection from symbols and modules.</summary>
     /// <param name="symbols">The explicitly selected symbols.</param>
@@ -89,6 +121,21 @@ public sealed class StandardLibrarySelection
     public static StandardLibrarySelection Create(
         IEnumerable<IStandardLibrarySymbol> symbols,
         IEnumerable<StandardLibraryModule> modules
+    ) => Create(symbols, modules, LanguageProfiles.Latest.LanguageVersion);
+
+    /// <summary>Resolves explicit symbols, active module members, and dependencies for a target language version.</summary>
+    /// <param name="symbols">The explicitly selected symbols.</param>
+    /// <param name="modules">The selected modules.</param>
+    /// <param name="languageVersion">The target language version.</param>
+    /// <returns>The normalized selection.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when a collection is <c>null</c>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the language version is undefined.</exception>
+    /// <exception cref="ArgumentException">Thrown when a module or symbol is invalid.</exception>
+    /// <exception cref="InvalidOperationException">Thrown for incompatible symbols, identifier conflicts, or dependency cycles.</exception>
+    public static StandardLibrarySelection Create(
+        IEnumerable<IStandardLibrarySymbol> symbols,
+        IEnumerable<StandardLibraryModule> modules,
+        LanguageVersion languageVersion
     )
     {
         if (symbols is null)
@@ -99,6 +146,11 @@ public sealed class StandardLibrarySelection
         if (modules is null)
         {
             throw new ArgumentNullException(nameof(modules));
+        }
+
+        if (!Enum.IsDefined(languageVersion))
+        {
+            throw new ArgumentOutOfRangeException(nameof(languageVersion));
         }
 
         IStandardLibrarySymbol[] explicitSymbols = [ .. symbols ];
@@ -120,11 +172,21 @@ public sealed class StandardLibrarySelection
             );
         }
 
-        IReadOnlyList<IStandardLibrarySymbol> roots =
-        [
-            .. explicitSymbols,
-            .. selectedModules.SelectMany(static module => module.Symbols),
-        ];
+        IEnumerable<IStandardLibrarySymbol> activeMembers = selectedModules
+            .SelectMany(static module => module.Symbols)
+            .Where(symbol => symbol.MaximumLanguageVersion is not { } maximum || languageVersion <= maximum);
+
+        return new StandardLibrarySelection(
+            Expand(explicitSymbols.Concat(activeMembers), languageVersion),
+            languageVersion
+        );
+    }
+
+    private static IReadOnlyList<IStandardLibrarySymbol> Expand(
+        IEnumerable<IStandardLibrarySymbol> roots,
+        LanguageVersion? languageVersion
+    )
+    {
         IDictionary<string, IStandardLibrarySymbol> symbolsById =
             new Dictionary<string, IStandardLibrarySymbol>(StringComparer.Ordinal);
         IDictionary<string, VisitState> states =
@@ -137,14 +199,26 @@ public sealed class StandardLibrarySelection
             Visit(symbol);
         }
 
-        return new StandardLibrarySelection(
-            new ReadOnlyCollection<IStandardLibrarySymbol>([ .. ordered ]),
-            explicitSymbols.Select(static symbol => symbol.Id).ToHashSet(StringComparer.Ordinal)
-        );
+        return new ReadOnlyCollection<IStandardLibrarySymbol>([ .. ordered ]);
 
         void Visit(IStandardLibrarySymbol symbol)
         {
             ValidateSymbol(symbol);
+
+            if (languageVersion < symbol.MinimumLanguageVersion)
+            {
+                throw new InvalidOperationException(
+                    $"Standard-library symbol '{symbol.Name}' ({symbol.Id}) requires language version {symbol.MinimumLanguageVersion}, but {languageVersion} was selected."
+                );
+            }
+
+            if (languageVersion > symbol.MaximumLanguageVersion)
+            {
+                string origin = path.Count == 0 ? "" : $"Dependency of '{path[^1]}': ";
+                throw new InvalidOperationException(
+                    $"{origin}Standard-library symbol '{symbol.Name}' ({symbol.Id}) is available through {symbol.MaximumLanguageVersion}, but {languageVersion} was selected."
+                );
+            }
 
             if (symbolsById.TryGetValue(symbol.Id, out IStandardLibrarySymbol? existing))
             {
@@ -201,11 +275,8 @@ public sealed class StandardLibrarySelection
             symbol.Id,
             symbol.Name,
             symbol.MinimumLanguageVersion,
-            symbol.Capability
-        );
-        StandardLibrarySymbolValidation.ValidateMaximumLanguageVersion(
             symbol.MaximumLanguageVersion,
-            symbol.MinimumLanguageVersion
+            symbol.Capability
         );
 
         if (symbol.Dependencies is null)

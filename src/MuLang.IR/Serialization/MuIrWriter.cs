@@ -883,7 +883,6 @@ public static class MuIrWriter
         {
             return value switch
             {
-
                 IrUnaryOperator.Negate => "negate",
                 IrUnaryOperator.LogicalNot => "logical-not",
                 IrUnaryOperator.BitwiseNot => "bitwise-not",

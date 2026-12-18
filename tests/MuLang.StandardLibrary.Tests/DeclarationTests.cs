@@ -65,6 +65,7 @@ public sealed class DeclarationTests
                 TypeSymbols.Int
             ),
             LanguageVersion.Version1_1,
+            null,
             StandardLibraryCapability.Clock,
             dependencies
         );

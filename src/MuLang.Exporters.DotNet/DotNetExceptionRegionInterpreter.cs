@@ -393,12 +393,12 @@ internal sealed class DotNetExceptionRegionInterpreter
                 break;
             }
 
-            case IrInstruction.GetItem { Key: IrItemKey.Named named } item:
+            case IrInstruction.GetItem item when !DotNetExporter.IsArrayTarget(function.Slots, item.Target):
             {
                 slots[item.Destination] =
                     DotNetRuntimeOperations.GetProperty(
                         slots[item.Target],
-                        named.Name,
+                        GetKey(item.Key),
                         function.Slots[item.Destination].Type,
                         item.Span
                     );
@@ -411,18 +411,17 @@ internal sealed class DotNetExceptionRegionInterpreter
                     context,
                     slots[item.Target],
                     slots[computed.Slot],
-                    !DotNetExporter.IsArrayTarget(function.Slots, item.Target),
                     function.Slots[item.Destination].Type,
                     item.Span
                 );
                 break;
             }
 
-            case IrInstruction.SetItem { Key: IrItemKey.Named named } item:
+            case IrInstruction.SetItem item when !DotNetExporter.IsArrayTarget(function.Slots, item.Target):
             {
                 DotNetRuntimeOperations.SetProperty(
                     slots[item.Target],
-                    named.Name,
+                    GetKey(item.Key),
                     slots[item.Value],
                     item.Span
                 );
@@ -435,27 +434,16 @@ internal sealed class DotNetExceptionRegionInterpreter
                     slots[item.Target],
                     slots[computed.Slot],
                     slots[item.Value],
-                    !DotNetExporter.IsArrayTarget(function.Slots, item.Target),
                     item.Span
                 );
                 break;
             }
 
-            case IrInstruction.RemoveItem { Key: IrItemKey.Named named } item:
+            case IrInstruction.RemoveItem item:
             {
                 DotNetRuntimeOperations.RemoveProperty(
                     slots[item.Target],
-                    named.Name,
-                    item.Span
-                );
-                break;
-            }
-
-            case IrInstruction.RemoveItem { Key: IrItemKey.Computed computed } item:
-            {
-                DotNetRuntimeOperations.RemoveDynamicProperty(
-                    slots[item.Target],
-                    slots[computed.Slot],
+                    GetKey(item.Key),
                     item.Span
                 );
                 break;

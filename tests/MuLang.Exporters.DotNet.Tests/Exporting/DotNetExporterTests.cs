@@ -2833,7 +2833,7 @@ public sealed class DotNetExporterTests
         );
         IEnumerable<KeyValuePair<string, object?>> globals =
         [
-            new KeyValuePair<string, object?>("global.text", new string('a', 100_000)),
+            new ("global.text", new string('a', 100_000)),
         ];
 
         using (Assert.EnterMultipleScope())

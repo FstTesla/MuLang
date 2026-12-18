@@ -20,9 +20,11 @@ packages do not depend on either standard-library package.
 
 Hosts select canonical symbols through `StandardLibraryCatalog.Types`,
 `Globals`, and `Functions`, or expand proposed groups from
-`StandardLibraryCatalog.Modules`. `StandardLibrarySelection` normalizes the
-chosen symbols, expands dependencies, removes duplicates, and derives their
-minimum language version and runtime capabilities.
+`StandardLibraryCatalog.Modules`. `StandardLibrarySelection.Create` and
+`CreateFromModules` resolve the selection for a target `LanguageVersion`,
+defaulting to the latest version (MuLang 1.3). They omit retired module
+members before expanding dependencies, remove duplicates, and derive the
+minimum version and runtime capabilities from the remaining symbols.
 
 `StandardLibraryComposer` creates an environment from the selection, optionally
 combined with a completed host environment. A configured
@@ -48,10 +50,10 @@ module. Each nested `Types`, `Globals`, `Functions`, and `Modules` catalog also
 provides `All`, `TryGetById`, and ordinal case-sensitive `TryGetByName`.
 
 Modules reference the same canonical symbols exposed by the typed catalogs.
-Their minimum language version is the maximum required by their members, and
-their capability is the union of member capabilities. A symbol may also declare
-a maximum language version; composition for a later version omits it from the module, so a
-module remains usable after one of its members is retired. Selecting `isGuid`
+Module metadata covers all declared members and their dependencies, independently
+of the target. Each symbol declares `MinimumLanguageVersion` and
+`MaximumLanguageVersion`. Both bounds are inclusive; a `null` maximum means
+there is no upper bound. Selecting `isGuid`
 alone is deterministic, while the complete Guid module requires randomness and
 clock access.
 
@@ -103,17 +105,16 @@ declaration is nullable. Non-nullable operations do not substitute defaults.
 
 ## Validation and collisions
 
-Standalone composition defaults to MuLang `1.3`. Use the explicit
-language-version overload to target an earlier version; composition with an
-existing host environment retains that environment's language version.
+Selection rejects conflicting identifiers, dependency cycles, and symbols
+requiring a newer language version. A retired symbol is an error when requested
+explicitly or required by an active symbol, even if also included in a module.
+For MuLang 1.3, selecting `String.Inspection` therefore excludes `stringLength`
+from both the environment and the .NET bindings.
 
-Selection rejects conflicting provider identifiers and dependency cycles.
-Declaration composition rejects incompatible language versions, duplicate
-language names, duplicate provider identifiers, and conflicts with host
-declarations. It rejects explicitly selected symbols whose maximum language
-version precedes the target, even when also selected through a module.
-It omits retired module members and rejects remaining symbols that depend on them. Diagnostics identify
-the conflicting symbols.
+`StandardLibraryComposer.Compose` uses `selection.LanguageVersion`. When
+composing with an existing host, pass `host.LanguageVersion` to the selection
+factory. Composition rejects a version mismatch, duplicate language names,
+duplicate provider identifiers, and conflicts with host declarations.
 
 .NET binding rejects unsupported or noncanonical symbols. Runtime identifier
 collisions with host values and functions remain enforced by

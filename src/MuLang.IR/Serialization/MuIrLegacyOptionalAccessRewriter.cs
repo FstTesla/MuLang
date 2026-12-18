@@ -75,12 +75,11 @@ internal static class MuIrLegacyOptionalAccessRewriter
                 index++;
             }
 
-            blocks[currentBlock] = new IrBasicBlock(
-                currentBlock,
-                currentInstructions,
-                original.Terminator,
-                original.LifetimeRegion
-            );
+            blocks[currentBlock] = original with
+            {
+                Id = currentBlock,
+                Instructions = currentInstructions,
+            };
         }
 
         (int Block, List<IrInstruction> Instructions) Expand(
@@ -211,7 +210,7 @@ internal static class MuIrLegacyOptionalAccessRewriter
                 : new IrInstruction.GetItem(span, readDestination, request.Target, request.Key);
         }
 
-        TypeSymbol? GetItemType(TypeSymbol targetType, IrItemKey? key) => key switch
+        static TypeSymbol? GetItemType(TypeSymbol targetType, IrItemKey? key) => key switch
         {
             null => TypeSymbols.Int,
             IrItemKey.Named named => IrItemSemantics.GetPropertyReadType(targetType, named.Name),

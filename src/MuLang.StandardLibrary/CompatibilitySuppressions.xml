@@ -1,4 +1,40 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Baseline: 0.5.0-alpha.3. No compatibility suppressions required. -->
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- https://learn.microsoft.com/dotnet/fundamentals/package-validation/diagnostic-ids -->
+<!-- Baseline: 0.5.0-alpha.3. Symbol version bounds and target selection before composition. -->
 <Suppressions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:MuLang.StandardLibrary.StandardLibraryComposer.Compose(MuLang.StandardLibrary.StandardLibrarySelection,MuLang.Core.LanguageVersion)</Target>
+    <Left>lib/net10.0/MuLang.StandardLibrary.dll</Left>
+    <Right>lib/net10.0/MuLang.StandardLibrary.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:MuLang.StandardLibrary.StandardLibraryFunction.#ctor(MuLang.Core.Symbols.FunctionSymbol,MuLang.Core.LanguageVersion,MuLang.StandardLibrary.StandardLibraryCapability,System.Collections.Generic.IEnumerable{MuLang.StandardLibrary.IStandardLibrarySymbol})</Target>
+    <Left>lib/net10.0/MuLang.StandardLibrary.dll</Left>
+    <Right>lib/net10.0/MuLang.StandardLibrary.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:MuLang.StandardLibrary.StandardLibraryGlobal.#ctor(MuLang.Core.Symbols.GlobalSymbol,MuLang.Core.LanguageVersion,MuLang.StandardLibrary.StandardLibraryCapability,System.Collections.Generic.IEnumerable{MuLang.StandardLibrary.IStandardLibrarySymbol})</Target>
+    <Left>lib/net10.0/MuLang.StandardLibrary.dll</Left>
+    <Right>lib/net10.0/MuLang.StandardLibrary.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:MuLang.StandardLibrary.StandardLibraryType.#ctor(MuLang.Core.Types.ObjectTypeSymbol,MuLang.Core.LanguageVersion,MuLang.StandardLibrary.StandardLibraryCapability,System.Collections.Generic.IEnumerable{MuLang.StandardLibrary.IStandardLibrarySymbol})</Target>
+    <Left>lib/net10.0/MuLang.StandardLibrary.dll</Left>
+    <Right>lib/net10.0/MuLang.StandardLibrary.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>P:MuLang.StandardLibrary.IStandardLibrarySymbol.MaximumLanguageVersion</Target>
+    <Left>lib/net10.0/MuLang.StandardLibrary.dll</Left>
+    <Right>lib/net10.0/MuLang.StandardLibrary.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
 </Suppressions>

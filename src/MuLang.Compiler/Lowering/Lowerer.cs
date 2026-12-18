@@ -1489,7 +1489,6 @@ internal sealed class Lowerer
     {
         return kind switch
         {
-
             TokenKind.Minus => IrUnaryOperator.Negate,
             TokenKind.Bang => IrUnaryOperator.LogicalNot,
             TokenKind.Tilde => IrUnaryOperator.BitwiseNot,

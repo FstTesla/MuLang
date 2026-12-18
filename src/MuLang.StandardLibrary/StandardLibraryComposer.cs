@@ -1,4 +1,3 @@
-using MuLang.Core;
 using MuLang.Core.Environment;
 using MuLang.Core.Symbols;
 using MuLang.Core.Types;
@@ -6,7 +5,6 @@ using MuLang.Core.Types;
 namespace MuLang.StandardLibrary;
 
 /// <summary>Composes selected standard-library symbols into MuLang environments.</summary>
-/// <remarks>Retired module members are omitted unless explicitly requested, in which case composition fails.</remarks>
 public static class StandardLibraryComposer
 {
     /// <summary>Creates an environment from a symbol selection.</summary>
@@ -16,22 +14,7 @@ public static class StandardLibraryComposer
     /// <exception cref="InvalidOperationException">Thrown when symbols are incompatible or declarations collide.</exception>
     public static EnvironmentSchema Compose(StandardLibrarySelection selection)
     {
-        return ComposeCore(null, selection, LanguageProfiles.Latest.LanguageVersion);
-    }
-
-    /// <summary>Creates an environment from a symbol selection.</summary>
-    /// <param name="selection">The normalized symbol selection.</param>
-    /// <param name="languageVersion">The target language version.</param>
-    /// <returns>The composed environment schema.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="selection" /> is <c>null</c>.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="languageVersion" /> is not defined.</exception>
-    /// <exception cref="InvalidOperationException">Thrown when symbols are incompatible or declarations collide.</exception>
-    public static EnvironmentSchema Compose(
-        StandardLibrarySelection selection,
-        LanguageVersion languageVersion
-    )
-    {
-        return ComposeCore(null, selection, languageVersion);
+        return ComposeCore(null, selection);
     }
 
     /// <summary>Creates an environment by adding a symbol selection to a host schema.</summary>
@@ -47,13 +30,12 @@ public static class StandardLibraryComposer
     {
         return host is null
             ? throw new ArgumentNullException(nameof(host))
-            : ComposeCore(host, selection, host.LanguageVersion);
+            : ComposeCore(host, selection);
     }
 
     private static EnvironmentSchema ComposeCore(
         EnvironmentSchema? host,
-        StandardLibrarySelection selection,
-        LanguageVersion languageVersion
+        StandardLibrarySelection selection
     )
     {
         if (selection is null)
@@ -61,53 +43,11 @@ public static class StandardLibraryComposer
             throw new ArgumentNullException(nameof(selection));
         }
 
-        if (!Enum.IsDefined(languageVersion))
+        if (host is not null && host.LanguageVersion != selection.LanguageVersion)
         {
-            throw new ArgumentOutOfRangeException(nameof(languageVersion));
-        }
-
-        HashSet<string> retiredIds = new (StringComparer.Ordinal);
-
-        foreach (IStandardLibrarySymbol symbol in selection.Symbols)
-        {
-            if (languageVersion < symbol.MinimumLanguageVersion)
-            {
-                throw new InvalidOperationException(
-                    $"Standard-library symbol '{symbol.Name}' ({symbol.Id}) requires language version {symbol.MinimumLanguageVersion}, but {languageVersion} was selected."
-                );
-            }
-
-            if (symbol.MaximumLanguageVersion is { } maximum && languageVersion > maximum)
-            {
-                if (selection.ExplicitSymbolIds.Contains(symbol.Id))
-                {
-                    throw new InvalidOperationException(
-                        $"Standard-library symbol '{symbol.Name}' ({symbol.Id}) is available through {maximum}, but {languageVersion} was selected."
-                    );
-                }
-
-                retiredIds.Add(symbol.Id);
-            }
-        }
-
-        if (retiredIds.Count > 0)
-        {
-            IStandardLibrarySymbol[] available =
-            [
-                .. selection.Symbols.Where(symbol => !retiredIds.Contains(symbol.Id)),
-            ];
-            IStandardLibrarySymbol? dependent = available.FirstOrDefault(
-                symbol => symbol.Dependencies.Any(dependency => retiredIds.Contains(dependency.Id))
+            throw new InvalidOperationException(
+                $"The host targets {host.LanguageVersion}, but the standard-library selection targets {selection.LanguageVersion}."
             );
-
-            if (dependent is not null)
-            {
-                throw new InvalidOperationException(
-                    $"Standard-library symbol '{dependent.Name}' ({dependent.Id}) depends on a symbol that is unavailable in language version {languageVersion}."
-                );
-            }
-
-            selection = StandardLibrarySelection.Create(available);
         }
 
         EnvironmentBuilder builder = new ();
@@ -120,7 +60,7 @@ public static class StandardLibraryComposer
 
         ValidateSelection(registry, selection);
         AddSelection(builder, selection);
-        return builder.Build(languageVersion);
+        return builder.Build(selection.LanguageVersion);
     }
 
     private static void AddHost(

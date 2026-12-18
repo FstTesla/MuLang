@@ -38,7 +38,7 @@ internal static class IrItemSemantics
             return false;
         }
 
-        if (key is not IrItemKey.Named { Name: string name })
+        if (key is not IrItemKey.Named { Name: { } name })
         {
             return true;
         }

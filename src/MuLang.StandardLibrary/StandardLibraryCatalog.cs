@@ -262,12 +262,8 @@ public static class StandardLibraryCatalog
         /// <summary>Gets the <c>stringLength</c> function.</summary>
         public static StandardLibraryFunction StringLength { get; } = new (
             CreateDeclaration("string.inspection", "stringLength", TypeSymbols.Int, ("value", TypeSymbols.String)),
-            LanguageVersion.Version1,
-            StandardLibraryCapability.Deterministic
-        )
-        {
-            MaximumLanguageVersion = LanguageVersion.Version1_2,
-        };
+            maximumLanguageVersion: LanguageVersion.Version1_2
+        );
 
         /// <summary>Gets the <c>charAt</c> function.</summary>
         public static StandardLibraryFunction CharAt { get; } = Create(
@@ -549,7 +545,7 @@ public static class StandardLibraryCatalog
             return new StandardLibraryFunction(
                 CreateDeclaration(module, name, returnType, parameters),
                 minimumLanguageVersion,
-                capability
+                capability: capability
             );
         }
 

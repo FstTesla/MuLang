@@ -85,8 +85,7 @@ public sealed class ComposerTests
     public void OmitsStringLengthAfterMuLangOnePointTwo(LanguageVersion languageVersion, bool isAvailable)
     {
         EnvironmentSchema schema = StandardLibraryComposer.Compose(
-            StandardLibrarySelection.CreateFromModules([ StandardLibraryCatalog.Modules.StringInspection ]),
-            languageVersion
+            StandardLibrarySelection.CreateFromModules([ StandardLibraryCatalog.Modules.StringInspection ], languageVersion)
         );
 
         Assert.That(
@@ -100,13 +99,13 @@ public sealed class ComposerTests
     public void RejectsExplicitRetiredSymbolEvenWhenIncludedByModule(bool includeModule)
     {
         StandardLibraryFunction function = StandardLibraryCatalog.Functions.StringLength;
-        StandardLibrarySelection selection = StandardLibrarySelection.Create(
-            [ function ],
-            includeModule ? [ StandardLibraryCatalog.Modules.StringInspection ] : [ ]
-        );
 
         Assert.That(
-            () => StandardLibraryComposer.Compose(selection, LanguageVersion.Version1_3),
+            () => StandardLibrarySelection.Create(
+                [ function ],
+                includeModule ? [ StandardLibraryCatalog.Modules.StringInspection ] : [ ],
+                LanguageVersion.Version1_3
+            ),
             Throws.InvalidOperationException.With.Message.Contains(function.Id)
         );
     }
@@ -120,10 +119,7 @@ public sealed class ComposerTests
         );
 
         Assert.That(
-            () => StandardLibraryComposer.Compose(
-                StandardLibrarySelection.Create([ dependent ]),
-                LanguageVersion.Version1_3
-            ),
+            () => StandardLibrarySelection.Create([ dependent ], LanguageVersion.Version1_3),
             Throws.InvalidOperationException.With.Message.Contains(dependent.Id)
         );
     }
@@ -134,10 +130,7 @@ public sealed class ComposerTests
         FunctionSymbol declaration = new ("test.function", "function", [ ], TypeSymbols.Int);
 
         Assert.That(
-            () => new StandardLibraryFunction(declaration, LanguageVersion.Version1_2)
-            {
-                MaximumLanguageVersion = LanguageVersion.Version1_1,
-            },
+            () => new StandardLibraryFunction(declaration, LanguageVersion.Version1_2, LanguageVersion.Version1_1),
             Throws.TypeOf<ArgumentOutOfRangeException>()
         );
     }
@@ -148,16 +141,24 @@ public sealed class ComposerTests
         StandardLibraryFunction symbol = StandardLibraryCatalog.Functions.ArrayContains;
 
         Assert.That(
-            () => StandardLibraryComposer.Compose(
-                StandardLibrarySelection.Create([ symbol ]),
-                LanguageVersion.Version1
-            ),
+            () => StandardLibrarySelection.Create([ symbol ], LanguageVersion.Version1),
             Throws.InvalidOperationException
                 .With.Message.Contains(symbol.Name)
                 .And.Message.Contains(symbol.Id)
                 .And.Message.Contains(nameof(LanguageVersion.Version1_1))
                 .And.Message.Contains(nameof(LanguageVersion.Version1))
         );
+    }
+
+    [Test]
+    public void RejectsHostAndSelectionTargetingDifferentVersions()
+    {
+        EnvironmentSchema host = new EnvironmentBuilder().Build(LanguageVersion.Version1_2);
+        StandardLibrarySelection selection = StandardLibrarySelection.CreateFromModules(
+            [ StandardLibraryCatalog.Modules.StringInspection ]
+        );
+
+        Assert.That(() => StandardLibraryComposer.Compose(host, selection), Throws.InvalidOperationException);
     }
 
     [Test]
@@ -169,7 +170,7 @@ public sealed class ComposerTests
 
         EnvironmentSchema composed = StandardLibraryComposer.Compose(
             host,
-            StandardLibrarySelection.Create([ StandardLibraryCatalog.Functions.ParseInt ])
+            StandardLibrarySelection.Create([ StandardLibraryCatalog.Functions.ParseInt ], host.LanguageVersion)
         );
 
         using (Assert.EnterMultipleScope())

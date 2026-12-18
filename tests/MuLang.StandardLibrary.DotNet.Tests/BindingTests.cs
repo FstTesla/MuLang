@@ -69,6 +69,7 @@ public sealed class BindingTests
         StandardLibraryFunction noncanonical = new (
             canonical.Declaration,
             canonical.MinimumLanguageVersion,
+            canonical.MaximumLanguageVersion,
             canonical.Capability,
             canonical.Dependencies
         );

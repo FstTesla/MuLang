@@ -36,11 +36,11 @@ internal static class StandardLibraryTestRuntime
         StandardLibraryFunction function = module.Functions.Single(
             declaration => string.Equals(declaration.Name, name, StringComparison.Ordinal)
         );
-        StandardLibrarySelection selection = StandardLibrarySelection.Create([ function ]);
-        EnvironmentSchema environment = StandardLibraryComposer.Compose(
-            selection,
+        StandardLibrarySelection selection = StandardLibrarySelection.Create(
+            [ function ],
             function.MaximumLanguageVersion ?? LanguageProfiles.Latest.LanguageVersion
         );
+        EnvironmentSchema environment = StandardLibraryComposer.Compose(selection);
         DotNetStandardLibraryBindings bindings = (standardLibrary ?? DotNetStandardLibrary.Default)
             .Bind(selection);
         DotNetRuntimeContext context = DotNetRuntimeContext.Create(

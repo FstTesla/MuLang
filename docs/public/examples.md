@@ -110,7 +110,8 @@ StandardLibrarySelection selection = StandardLibrarySelection.CreateFromModules(
         StandardLibraryCatalog.Modules.MathBasic,
         StandardLibraryCatalog.Modules.MathRounding,
         StandardLibraryCatalog.Modules.StringTransform,
-    ]
+    ],
+    hostEnvironment.LanguageVersion
 );
 EnvironmentSchema environment =
     StandardLibraryComposer.Compose(hostEnvironment, selection);

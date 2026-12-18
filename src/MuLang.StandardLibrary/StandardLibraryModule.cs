@@ -74,7 +74,7 @@ public sealed class StandardLibraryModule
             );
         }
 
-        StandardLibrarySelection expanded = StandardLibrarySelection.Create(copy);
+        (MinimumLanguageVersion, Capability) = StandardLibrarySelection.GetModuleMetadata(copy);
 
         Id = id;
         DisplayName = displayName;
@@ -88,8 +88,6 @@ public sealed class StandardLibraryModule
         Functions = new ReadOnlyCollection<StandardLibraryFunction>(
             [ .. copy.OfType<StandardLibraryFunction>() ]
         );
-        MinimumLanguageVersion = expanded.MinimumLanguageVersion;
-        Capability = expanded.Capability;
     }
 
     /// <summary>Gets the stable module identifier.</summary>

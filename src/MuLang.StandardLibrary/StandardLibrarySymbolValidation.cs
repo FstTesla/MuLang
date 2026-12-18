@@ -9,6 +9,7 @@ internal static class StandardLibrarySymbolValidation
         string id,
         string name,
         LanguageVersion minimumLanguageVersion,
+        LanguageVersion? maximumLanguageVersion,
         StandardLibraryCapability capability
     )
     {
@@ -27,21 +28,18 @@ internal static class StandardLibrarySymbolValidation
             throw new ArgumentOutOfRangeException(nameof(minimumLanguageVersion));
         }
 
+        if (
+            maximumLanguageVersion is { } maximum &&
+            (!Enum.IsDefined(maximum) || maximum < minimumLanguageVersion)
+        )
+        {
+            throw new ArgumentOutOfRangeException(nameof(maximumLanguageVersion));
+        }
+
         if ((capability & ~StandardLibraryCapability.RandomnessAndClock) != 0)
         {
             throw new ArgumentOutOfRangeException(nameof(capability));
         }
-    }
-
-    public static LanguageVersion? ValidateMaximumLanguageVersion(
-        LanguageVersion? maximumLanguageVersion,
-        LanguageVersion minimumLanguageVersion
-    )
-    {
-        return maximumLanguageVersion is { } maximum &&
-            (!Enum.IsDefined(maximum) || maximum < minimumLanguageVersion)
-            ? throw new ArgumentOutOfRangeException(nameof(maximumLanguageVersion))
-            : maximumLanguageVersion;
     }
 
     public static IReadOnlyList<IStandardLibrarySymbol> CopyDependencies(
